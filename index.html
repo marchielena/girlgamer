@@ -1,20 +1,260 @@
 <!doctype html>
-<html>
+<html lang="it">
     <head>
-        <title><!-- inserire qui il titolo della pagina --></title>
+        <title>Panopticon</title>
         <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
         <!-- carica la libreria jQuery -->
         <script src="js/vendor/jquery-3.2.1.min.js"></script>
         <!-- carica la libraria batur -->
         <script src="js/vendor/batur-2.0.3.js"></script>
 
-        <!-- link al foglio di stile -->
+        <!-- link al foglio di stile (le font sono in fonts/, dichiarate nel CSS) -->
         <link rel="stylesheet" href="css/stili.css"/>
-
-        <!-- eventualmente inserire qui i <link> per le font -->
     </head>
     <body>
-        <!-- inserire qui l'HTML del gioco -->
+    <!-- Tutto il gioco sta in un'area fissa di 1900 x 1000, poi scalata alla finestra -->
+    <main id="gioco">
+
+        <!-- Attesa, prima che la partita cominci -->
+        <section id="s0" class="schermata attiva">
+            <h1>PANOPTICON</h1>
+            <p>In attesa della partita…</p>
+        </section>
+
+        <!-- S1: assegnazione del ruolo -->
+        <section id="s1" class="schermata">
+            <div id="carta">
+                <div class="carta-testa"><span id="carta-fascicolo">Fascicolo n. 0427</span><span class="timbro">RISERVATO</span></div>
+                <img id="carta-foto" alt="" />
+                <p class="etichetta">Ruolo assegnato</p>
+                <h1 id="carta-ruolo"></h1>
+                <p id="carta-chi"></p>
+                <p id="carta-obiettivo"></p>
+                <div id="carta-anello"></div>
+                <p class="carta-piede">Ruolo segreto. Non mostrarlo agli altri giocatori.</p>
+            </div>
+            <div id="barra-attesa"><div></div></div>
+            <p id="testo-attesa"></p>
+        </section>
+
+        <!-- S2: cella del prigioniero (con classe "informatore" diventa S2-I) -->
+        <section id="s2" class="schermata">
+            <header class="barra">
+                <p class="testo-round"></p>
+                <div class="timer"><span class="cuore" aria-hidden="true">♥</span><span class="tempo">--</span></div>
+                <p class="banner-piccolo" hidden></p>
+            </header>
+
+            <div class="scena" id="scena-cella">
+                <div class="quadro">
+                    <img id="img-cella" src="img/cella.jpg" alt="La tua cella" />
+                    <!-- manifesto-videocamera, disegnato con le stesse misure dell'immagine -->
+                    <svg id="manifesto" viewBox="0 0 1900 1069" aria-label="Il manifesto del Partito" role="img">
+                        <polygon class="foglio" points="1008,292 1234,268 1234,668 1008,606"/>
+                        <g transform="matrix(1,-0.03,0,1.08,1121,430)">
+                            <circle class="alone" r="70"/>
+                            <path class="bianco" d="M-58,0 Q0,-48 58,0 Q0,48 -58,0 Z"/>
+                            <g class="pupilla"><circle class="iride" r="21"/><circle class="riflesso" cx="6" cy="-6" r="5"/></g>
+                            <text y="120">IL PARTITO VEDE</text>
+                        </g>
+                    </svg>
+                </div>
+            </div>
+
+            <div id="memoria" class="scheda">
+                <p class="etichetta">Memoria, nascosta nell'angolo</p>
+                <div class="tessere"></div>
+                <p class="conto"></p>
+            </div>
+            <button id="bigliettini" class="scheda" type="button" hidden></button>
+            <div id="foglio-bigliettini" class="finestra" hidden>
+                <h2>Bigliettini ricevuti</h2>
+                <ul></ul>
+                <button type="button" class="btn chiudi">Chiudi</button>
+            </div>
+            <p id="attesa-torre" hidden>La Torre sta decidendo</p>
+            <button id="riservata" type="button" class="btn" hidden>Tieni premuto</button>
+
+            <aside class="pannello"></aside>
+            <div id="anello" class="riquadro"><p class="etichetta">Mini-anello</p><div class="celle"></div></div>
+            <div id="inventario" class="riquadro"><p class="etichetta">Inventario</p><div class="lista"></div></div>
+            <div id="marchi" class="riquadro"></div>
+            <div id="lasciapassare" class="riquadro" hidden>Lasciapassare attivo</div>
+            <div id="azioni">
+                <button type="button" class="btn" data-azione="obbedire" aria-pressed="false">Obbedire</button>
+                <button type="button" class="btn" data-azione="passare" aria-pressed="false">Passare</button>
+                <button type="button" class="btn" data-azione="ricostruire" aria-pressed="false">Ricostruire</button>
+            </div>
+            <div id="dettagli" class="riquadro">
+                <p class="etichetta">Dettagli dell'azione</p>
+                <p id="dettagli-vuoto"></p>
+                <div id="dettagli-passare" hidden>
+                    <p id="scelta-destinatario"></p>
+                    <p id="scelta-frammenti"></p>
+                    <label for="biglietto">Bigliettino (facoltativo, max 5 parole)</label>
+                    <div class="riga">
+                        <input id="biglietto" type="text" maxlength="80" autocomplete="off" />
+                        <span id="conta-parole">0/5 parole</span>
+                    </div>
+                </div>
+                <div id="dettagli-ricostruire" hidden>
+                    <div class="spazi"></div>
+                    <p class="avviso"></p>
+                </div>
+            </div>
+            <div id="blocco" hidden><p class="grande">Scelta inviata</p><p>Non si può più cambiare</p></div>
+            <p class="errore" role="alert" hidden></p>
+            <button type="button" id="conferma-prigioniero" class="btn conferma" disabled>Conferma</button>
+        </section>
+
+        <!-- S3: torre del Guardiano -->
+        <section id="s3" class="schermata">
+            <header class="barra">
+                <p class="testo-round"></p>
+                <div class="timer"><span class="cuore" aria-hidden="true">♥</span><span class="tempo">--</span></div>
+                <p class="banner-piccolo" hidden></p>
+                <div id="vigilanza"><span class="etichetta">Vigilanza</span><span class="punti"></span><span class="conto"></span></div>
+            </header>
+            <div class="scena" id="scena-torre">
+                <img id="img-torre" src="img/torre.jpg" alt="La sala monitor della Torre" />
+            </div>
+            <div id="monitor"></div>
+            <form id="editor-nota" class="finestra" hidden>
+                <h2></h2>
+                <label for="nota-testo">Nota (max 40 caratteri)</label>
+                <input id="nota-testo" type="text" maxlength="40" autocomplete="off" />
+                <div class="riga etichette">
+                    <button type="button" class="btn" data-etichetta="">Nessuna</button>
+                    <button type="button" class="btn" data-etichetta="sospetto">Sospetto</button>
+                    <button type="button" class="btn" data-etichetta="leale">Leale?</button>
+                    <button type="button" class="btn" data-etichetta="informatore">Informatore</button>
+                </div>
+                <div class="riga">
+                    <button type="submit" class="btn pieno">Salva</button>
+                    <button type="button" class="btn chiudi">Annulla</button>
+                </div>
+            </form>
+
+            <aside class="pannello"></aside>
+            <div id="schede">
+                <button type="button" class="btn" data-scheda="round" aria-pressed="true">Round</button>
+                <button type="button" class="btn" data-scheda="archivio" aria-pressed="false">Archivio</button>
+                <button type="button" class="btn" data-scheda="cifrario" aria-pressed="false">Cifrario</button>
+            </div>
+            <div id="contenuto-schede" class="riquadro">
+                <div data-contenuto="round"></div>
+                <div data-contenuto="archivio" hidden></div>
+                <div data-contenuto="cifrario" hidden></div>
+            </div>
+            <p class="etichetta" id="titolo-ordini">Ordini del Partito</p>
+            <div id="ordini">
+                <button type="button" class="btn" data-ordine="sorveglianza" aria-pressed="false"><b>Sorveglianza speciale</b><small></small></button>
+                <button type="button" class="btn" data-ordine="ispezione" aria-pressed="false"><b>Ispezione generale</b><small></small></button>
+                <button type="button" class="btn" data-ordine="silenzio" aria-pressed="false"><b>Silenzio</b><small></small></button>
+            </div>
+            <p class="errore" role="alert" hidden></p>
+            <button type="button" id="conferma-guardiano" class="btn conferma" disabled>Conferma osservazioni</button>
+        </section>
+
+        <!-- S4: postazione della Spia -->
+        <section id="s4" class="schermata">
+            <header class="barra">
+                <p class="testo-round"></p>
+                <div class="timer"><span class="cuore" aria-hidden="true">♥</span><span class="tempo">--</span></div>
+                <p class="banner-piccolo" hidden></p>
+                <p id="spia-chi"></p>
+            </header>
+            <div class="scena" id="scena-spia">
+                <img src="img/panopticon.jpg" alt="Il Panopticon visto dall'alto" />
+            </div>
+            <div id="celle-spia"></div>
+            <p id="spia-tu"></p>
+
+            <aside class="pannello"></aside>
+            <div id="legenda" class="riquadro"><p class="etichetta">Legenda dei glifi</p><div class="colonne"></div><p class="nota">Solo tu vedi questa legenda.</p></div>
+            <div id="esito-spia" class="riquadro"><p class="etichetta">Esito dello spionaggio</p><p class="testo"></p></div>
+            <div id="compositore" class="riquadro">
+                <p class="etichetta">Compositore del messaggio <span class="quando"></span></p>
+                <div class="riga">
+                    <div><span>Glifo cella</span><button type="button" class="slot" data-slot="cella" aria-label="Spazio glifo cella"></button></div>
+                    <div><span>Glifo azione</span><button type="button" class="slot" data-slot="azione" aria-label="Spazio glifo azione"></button></div>
+                    <p class="anteprima"></p>
+                </div>
+                <div class="tastiera"></div>
+            </div>
+            <p class="errore" role="alert" hidden></p>
+            <button type="button" id="conferma-bersaglio" class="btn conferma">Conferma bersaglio</button>
+            <button type="button" id="invia-spia" class="btn conferma" hidden>Invia</button>
+            <button type="button" id="salta-spia" class="btn conferma" hidden>Non inviare</button>
+        </section>
+
+        <!-- S5: rivelazione -->
+        <section id="s5" class="schermata">
+            <header id="esito"><h1></h1><p class="vincitori"></p><p class="memoria-finale"></p></header>
+            <nav id="linea-tempo" aria-label="Linea del tempo"></nav>
+            <div id="replay"></div>
+            <div id="controlli">
+                <button type="button" class="btn" id="indietro" aria-label="Indietro">◀</button>
+                <button type="button" class="btn pieno" id="play">Play</button>
+                <button type="button" class="btn" id="avanti" aria-label="Avanti">▶</button>
+                <span class="dove"></span>
+            </div>
+            <aside id="statistiche"><p class="etichetta">Statistiche</p><dl></dl></aside>
+            <button type="button" class="btn esci" id="esci">Esci</button>
+            <div id="titolone" hidden><h1></h1><div class="foto" hidden></div><p class="chi"></p><p class="mem"></p></div>
+            <div id="finale" hidden>
+                <p>Il potere più forte è quello che ci convince a sorvegliarci da soli.</p>
+                <div class="riga">
+                    <button type="button" class="btn pieno" id="rivedi">Rivedi la partita</button>
+                    <button type="button" class="btn esci">Esci</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- O2: Ora d'aria -->
+        <div id="o2" class="velo" hidden>
+            <div class="riquadro-o2" role="dialog" aria-label="Ora d'aria">
+                <header>
+                    <h2>Ora d'aria</h2>
+                    <span class="ascolta">LA TORRE ASCOLTA</span>
+                    <span class="momento"></span>
+                    <div class="timer"><span class="tempo">--</span></div>
+                </header>
+                <div id="o2-attesa" hidden><p class="grande"></p><p class="piccolo"></p></div>
+                <div id="o2-chat" hidden>
+                    <ul aria-live="polite"></ul>
+                    <form>
+                        <label for="chat-testo">Scrivi un messaggio</label>
+                        <div class="riga">
+                            <input id="chat-testo" type="text" maxlength="200" autocomplete="off" />
+                            <button type="submit" class="btn pieno">Invia</button>
+                        </div>
+                    </form>
+                    <p class="sola-lettura">Sola lettura: il Guardiano non può scrivere né votare.</p>
+                </div>
+                <div id="o2-voto" hidden>
+                    <p class="domanda"></p>
+                    <div class="schede-voto"></div>
+                    <p class="errore" role="alert" hidden></p>
+                    <button type="button" class="btn conferma" id="conferma-voto" disabled>Conferma voto</button>
+                </div>
+                <div id="o2-risultato" hidden>
+                    <p class="etichetta">Risultato pubblico della votazione</p>
+                    <ul></ul>
+                    <p class="verdetto"></p>
+                    <p class="per-te" hidden></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Banner dell'Ordine del Partito -->
+        <div id="banner-ordine" role="status" hidden></div>
+
+        <!-- O1: eventi, si chiudono da soli -->
+        <div id="o1" role="alert" hidden></div>
+
+    </main>
 
         <!-- carica i file javascript -->
         <script src="js/init.js"></script>
@@ -22,5 +262,7 @@
         <script src="js/master.js"></script>
         <script src="js/client.js"></script>
         <script src="js/connect.js"></script>
+        <!-- SOLO TEST: togliere prima di pubblicare -->
+        <script src="js/prova.js"></script>
     </body>
 </html>

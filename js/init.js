@@ -5,13 +5,17 @@
 // crea l'oggetto batur
 var batur = new BaturClient();
 
-// aumenta il livello di debugging (utile in fase di sviluppo)
-batur.debugLevel(255);
+// livello di debugging: 31 = test, errori, avvisi, connessione e messaggi
+// (senza i dettagli di temporizzazione, che riempiono la console).
+batur.debugLevel(31);
 
 // regola la temporizzazione del gioco.
-// a seconda del tipo di gioco, personalizzare le tre variabili seguenti.
-// vedere la documentazione di batur.js e la FAQ per spiegazioni.
+// Panopticon non è un gioco d'azione: un "tick" tra 100 e 200 ms basta.
 batur.tickDurationMin(100);
 batur.tickDurationMax(200);
 batur.skipEmptyChanges();
 
+// MODALITÀ DI PROVA: client e master girano nella stessa pagina, senza server.
+// PASSO 9 (pubblicazione): cancellare o commentare la riga qui sotto
+// e togliere anche js/prova.js da index.html.
+batur.testMode2();
