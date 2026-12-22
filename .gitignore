@@ -1,0 +1,8 @@
+.DS_Store
+*~
+.env
+node_modules/
+.claude/
+# Libreria del prof (tutti i diritti riservati): non va in una repository pubblica.
+# Si copia a mano da batur_skeleton-2.0.3/js/vendor/
+js/vendor/batur-2.0.3.js
