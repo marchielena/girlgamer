@@ -10,7 +10,7 @@
         <script src="js/vendor/batur-2.0.3.js"></script>
 
         <!-- link al foglio di stile (le font sono in fonts/, dichiarate nel CSS) -->
-        <link rel="stylesheet" href="css/stili.css?v=3"/>
+        <link rel="stylesheet" href="css/stili.css?v=5"/>
     </head>
     <body>
     <!-- Tutto il gioco sta in un'area fissa di 1900 x 1000, poi scalata alla finestra -->
@@ -38,74 +38,103 @@
             <p id="testo-attesa"></p>
         </section>
 
-        <!-- S2: cella del prigioniero (con classe "informatore" diventa S2-I) -->
+        <!-- S2: cella del prigioniero (con classe "informatore" diventa S2-I).
+             La stanza riempie tutta l'area: ogni cosa sta dentro un oggetto -->
         <section id="s2" class="schermata">
-            <header class="barra">
+            <div id="cella">
+                <div id="cella-sfondo" aria-hidden="true"></div>
+
+                <!-- manifesto-videocamera: l'iride segue il puntatore (client.js) -->
+                <svg id="manifesto" viewBox="0 0 1900 1000" aria-label="Il manifesto del Partito" role="img">
+                    <defs><clipPath id="mandorla"><path d="M-70,0 Q0,-84 70,0 Q0,84 -70,0 Z"/></clipPath></defs>
+                    <polygon class="foglio" points="1031,266 1226,225 1211,594 1031,528"/>
+                    <ellipse class="alone" cx="1125" cy="400" rx="82" ry="92"/>
+                    <g transform="translate(1125,400) rotate(-4)">
+                        <path class="bianco" d="M-70,0 Q0,-84 70,0 Q0,84 -70,0 Z"/>
+                        <g clip-path="url(#mandorla)">
+                            <g id="iride"><image href="img/iride.png" x="-33" y="-33" width="66" height="66"/></g>
+                        </g>
+                        <path class="palpebra" d="M-70,0 Q0,-84 70,0 Q0,84 -70,0 Z"/>
+                    </g>
+                    <text x="1122" y="525" transform="rotate(3 1122 525)">IL PARTITO VEDE</text>
+                </svg>
+
+                <button type="button" id="terminale" class="oggetto" disabled>
+                    <span class="vetro" aria-hidden="true"></span>
+                    <span class="etichetta-oggetto">Spento</span>
+                </button>
+                <button type="button" id="pila-frammenti" class="oggetto"><span class="etichetta-oggetto"></span></button>
+                <button type="button" id="quaderno-azione" class="oggetto" disabled><span class="etichetta-oggetto">In attesa</span></button>
+                <button type="button" id="bigliettini" hidden></button>
+                <div id="marchi"></div>
+                <div id="lasciapassare" hidden>Lasciapassare attivo</div>
+                <!-- solo Informatore -->
+                <div id="osservati" hidden></div>
+                <div id="memoria"><p class="conto"></p><div class="tessere"></div></div>
+                <p id="esito-cella" role="status" hidden></p>
+                <p id="attesa-torre" hidden>La Torre sta decidendo</p>
+                <button id="riservata" type="button" class="btn" hidden>Tieni premuto</button>
+            </div>
+
+            <header class="striscia">
                 <p class="testo-round"></p>
                 <div class="timer"><span class="cuore" aria-hidden="true">♥</span><span class="tempo">--</span></div>
                 <p class="banner-piccolo" hidden></p>
             </header>
 
-            <div class="scena" id="scena-cella">
-                <div class="quadro">
-                    <img id="img-cella" src="img/cella.jpg" alt="La tua cella" />
-                    <!-- manifesto-videocamera, disegnato con le stesse misure dell'immagine -->
-                    <svg id="manifesto" viewBox="0 0 1900 1069" aria-label="Il manifesto del Partito" role="img">
-                        <polygon class="foglio" points="1008,292 1234,268 1234,668 1008,606"/>
-                        <g transform="matrix(1,-0.03,0,1.08,1121,430)">
-                            <circle class="alone" r="70"/>
-                            <path class="bianco" d="M-58,0 Q0,-48 58,0 Q0,48 -58,0 Z"/>
-                            <g class="pupilla"><circle class="iride" r="21"/><circle class="riflesso" cx="6" cy="-6" r="5"/></g>
-                            <text y="120">IL PARTITO VEDE</text>
-                        </g>
-                    </svg>
-                </div>
-            </div>
+            <!-- pannello ingrandito: uno solo alla volta -->
+            <div id="velo-cella" hidden>
+                <div id="finestra-cella" role="dialog" aria-modal="true" aria-labelledby="titolo-cella" tabindex="-1">
+                    <header>
+                        <h2 id="titolo-cella"></h2>
+                        <button type="button" class="btn chiudi-pannello" aria-label="Chiudi">✕</button>
+                    </header>
 
-            <div id="memoria" class="scheda">
-                <p class="etichetta">Memoria, nascosta nell'angolo</p>
-                <div class="tessere"></div>
-                <p class="conto"></p>
-            </div>
-            <button id="bigliettini" class="scheda" type="button" hidden></button>
-            <div id="foglio-bigliettini" class="finestra" hidden>
-                <h2>Bigliettini ricevuti</h2>
-                <ul></ul>
-                <button type="button" class="btn chiudi">Chiudi</button>
-            </div>
-            <p id="attesa-torre" hidden>La Torre sta decidendo</p>
-            <button id="riservata" type="button" class="btn" hidden>Tieni premuto</button>
-
-            <aside class="pannello"></aside>
-            <div id="anello" class="riquadro"><p class="etichetta">Mini-anello</p><div class="celle"></div></div>
-            <div id="inventario" class="riquadro"><p class="etichetta">Inventario</p><div class="lista"></div></div>
-            <div id="marchi" class="riquadro"></div>
-            <div id="lasciapassare" class="riquadro" hidden>Lasciapassare attivo</div>
-            <div id="azioni">
-                <button type="button" class="btn" data-azione="obbedire" aria-pressed="false">Obbedire</button>
-                <button type="button" class="btn" data-azione="passare" aria-pressed="false">Passare</button>
-                <button type="button" class="btn" data-azione="ricostruire" aria-pressed="false">Ricostruire</button>
-            </div>
-            <div id="dettagli" class="riquadro">
-                <p class="etichetta">Dettagli dell'azione</p>
-                <p id="dettagli-vuoto"></p>
-                <div id="dettagli-passare" hidden>
-                    <p id="scelta-destinatario"></p>
-                    <p id="scelta-frammenti"></p>
-                    <label for="biglietto">Bigliettino (facoltativo, max 5 parole)</label>
-                    <div class="riga">
-                        <input id="biglietto" type="text" maxlength="80" autocomplete="off" />
-                        <span id="conta-parole">0/5 parole</span>
+                    <!-- quaderno aperto: a sinistra l'azione, a destra i dettagli -->
+                    <div id="corpo-quaderno" class="corpo-cella">
+                        <div class="pagina">
+                            <p class="etichetta">Scegli l'azione</p>
+                            <div id="azioni">
+                                <button type="button" class="btn" data-azione="obbedire" aria-pressed="false"><b>Obbedire</b><span></span></button>
+                                <button type="button" class="btn" data-azione="passare" aria-pressed="false"><b>Passare</b><span></span></button>
+                                <button type="button" class="btn" data-azione="ricostruire" aria-pressed="false"><b>Ricostruire</b><span></span></button>
+                            </div>
+                        </div>
+                        <div class="pagina">
+                            <p id="dettagli-vuoto"></p>
+                            <div id="dettagli-passare" hidden>
+                                <p class="etichetta">A chi passi</p>
+                                <div id="anello"><div class="celle"></div></div>
+                                <p id="scelta-destinatario"></p>
+                            </div>
+                            <div id="dettagli-ricostruire" hidden>
+                                <p class="etichetta">I tre spazi</p>
+                                <div class="spazi"></div>
+                                <p class="avviso"></p>
+                            </div>
+                            <div id="inventario" hidden>
+                                <p class="etichetta">Frammenti da scegliere</p>
+                                <div class="lista"></div>
+                                <p id="scelta-frammenti"></p>
+                            </div>
+                            <div id="dettagli-biglietto" hidden>
+                                <label for="biglietto">Bigliettino (facoltativo, max 5 parole)</label>
+                                <div class="riga">
+                                    <input id="biglietto" type="text" maxlength="80" autocomplete="off" />
+                                    <span id="conta-parole">0/5 parole</span>
+                                </div>
+                            </div>
+                            <div class="fondo-pagina">
+                                <p class="errore" role="alert" hidden></p>
+                                <p id="blocco" role="status" hidden>Scelta inviata, non si può più cambiare</p>
+                                <button type="button" id="conferma-prigioniero" class="btn conferma" disabled>Conferma</button>
+                            </div>
+                        </div>
                     </div>
-                </div>
-                <div id="dettagli-ricostruire" hidden>
-                    <div class="spazi"></div>
-                    <p class="avviso"></p>
+                    <div id="corpo-frammenti" class="corpo-cella" hidden></div>
+                    <div id="corpo-bigliettini" class="corpo-cella" hidden><ul></ul></div>
                 </div>
             </div>
-            <div id="blocco" hidden><p class="grande">Scelta inviata</p><p>Non si può più cambiare</p></div>
-            <p class="errore" role="alert" hidden></p>
-            <button type="button" id="conferma-prigioniero" class="btn conferma" disabled>Conferma</button>
         </section>
 
         <!-- S3: stanza del Guardiano. La stanza riempie tutta l'area:
@@ -215,6 +244,7 @@
                     <span class="ascolta">LA TORRE ASCOLTA</span>
                     <span class="momento"></span>
                     <div class="timer"><span class="tempo">--</span></div>
+                    <button type="button" class="btn chiudi-o2" aria-label="Chiudi" hidden>✕</button>
                 </header>
                 <div id="o2-attesa" hidden><p class="grande"></p><p class="piccolo"></p></div>
                 <div id="o2-chat" hidden>
@@ -251,12 +281,12 @@
     </main>
 
         <!-- carica i file javascript -->
-        <script src="js/init.js?v=3"></script>
-        <script src="js/utilities.js?v=3"></script>
-        <script src="js/master.js?v=3"></script>
-        <script src="js/client.js?v=3"></script>
-        <script src="js/connect.js?v=3"></script>
+        <script src="js/init.js?v=5"></script>
+        <script src="js/utilities.js?v=5"></script>
+        <script src="js/master.js?v=5"></script>
+        <script src="js/client.js?v=5"></script>
+        <script src="js/connect.js?v=5"></script>
         <!-- SOLO TEST: togliere prima di pubblicare -->
-        <script src="js/prova.js?v=3"></script>
+        <script src="js/prova.js?v=5"></script>
     </body>
 </html>

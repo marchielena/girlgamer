@@ -54,6 +54,10 @@ var c_timeout_evento = null;
 var c_timeout_banner = null;
 var c_timeout_replay = null;
 var c_timeout_titolo = null;
+var c_timeout_quaderno = null;
+var c_ritorno_cella = null;   // oggetto della cella che ha aperto il pannello
+var c_puntatore = null;       // ultima posizione del mouse o del tocco
+var c_occhio = { x: 0, y: 0, tx: 0, ty: 0, raf: 0, prima: 0 };
 
 // stato vuoto, a ogni nuova partita o riconnessione
 function c_stato_iniziale() {
@@ -64,6 +68,8 @@ function c_stato_iniziale() {
         // prigioniero
         inventario: [], marchi: 0, lasciapassare: false, bigliettini: [], nonLetti: 0,
         azione: null, destinatario: null, selezione: {}, esitoTesto: "", occhi: null,
+        // pannello della cella aperto, bigliettini da evidenziare, O2 chiusa dal prigioniero
+        pannelloCella: null, daLeggere: 0, o2Chiuso: false, o2Momento: null,
         // Guardiano
         vigilanza: 0, stato: {}, log: null, rapporti: null, ispezione: null, messaggi: [],
         ordiniDisponibili: [], note: {}, traduzioni: {}, archivio: [], diario: {},
@@ -114,7 +120,7 @@ $("#inventario").on("click", "button", function () {
     $("#inventario button" + (togli ? ".togli" : ".aggiungi") + '[data-colore="' + colore + '"]:enabled').focus();
 });
 
-$("#dettagli").on("click", ".spazi button", function () {
+$("#dettagli-ricostruire").on("click", ".spazi button", function () {
     if (c_puo_scegliere()) c_cambia_selezione($(this).data("colore"), -1);
 });
 
@@ -130,13 +136,39 @@ $("#conferma-prigioniero").on("click", function () {
         a === "passare" ? $("#biglietto").val().trim() : "");
 });
 
+// oggetti della cella che aprono un pannello
+$("#quaderno-azione").on("click", function () { c_apri_cella("quaderno"); });
+$("#pila-frammenti").on("click", function () { c_apri_cella("frammenti"); });
 $("#bigliettini").on("click", function () {
+    c_s.daLeggere = c_s.nonLetti;
     c_s.nonLetti = 0;
-    c_disegna_bigliettini();
-    $("#foglio-bigliettini").prop("hidden", false).find(".chiudi").focus();
+    c_apri_cella("bigliettini");
+});
+// si chiude con la X, con un click fuori o con Esc
+$("#velo-cella").on("click", function (e) { if (e.target === this) c_chiudi_cella(); });
+$("#finestra-cella").on("click", ".chiudi-pannello", function () { c_chiudi_cella(); });
+
+// il terminale riapre l'Ora d'aria, la X di O2 la chiude
+$("#terminale").on("click", c_riapri_o2);
+$("#o2 .chiudi-o2").on("click", c_chiudi_o2);
+
+// Esc e Tab del prigioniero: prima l'Ora d'aria, poi il pannello della cella
+$(document).on("keydown", function (e) {
+    if (c_s.fase === null || !c_e_prigioniero()) return;
+    var o2 = !$("#o2").prop("hidden");
+    if (!o2 && !c_s.pannelloCella) return;
+    if (e.key === "Escape") {
+        if (o2) c_chiudi_o2();
+        else c_chiudi_cella();
+    }
+    else if (e.key === "Tab") c_tieni_tab(o2 ? $("#o2 .riquadro-o2") : $("#finestra-cella"), e);
 });
 
-$(".finestra .chiudi").on("click", function () { $(this).closest(".finestra").prop("hidden", true); });
+// l'iride del manifesto segue il mouse (o l'ultimo tocco)
+$(window).on("pointermove pointerdown", function (e) {
+    c_puntatore = { x: e.clientX, y: e.clientY };
+    c_muovi_occhio();
+});
 
 $("#riservata")
     .on("pointerdown", function () { c_riservata(true); })
@@ -190,12 +222,7 @@ $(document).on("keydown", function (e) {
         else if (c_s.sceltaOrdine === "sorveglianza" && !c_bloccato()) $("#istruzione button").click();
     }
     // Tab resta dentro il pannello aperto
-    else if (e.key === "Tab" && c_s.pannello) {
-        var f = $("#finestra-torre").find("button, input, [tabindex='0']").filter(":enabled:visible");
-        var i = f.index(document.activeElement);
-        if (e.shiftKey && i <= 0) { f.last().focus(); e.preventDefault(); }
-        else if (!e.shiftKey && (i === f.length - 1 || i === -1)) { f.first().focus(); e.preventDefault(); }
-    }
+    else if (e.key === "Tab" && c_s.pannello) c_tieni_tab($("#finestra-torre"), e);
 });
 
 $("#finestra-torre").on("click", ".linguetta", function () {
@@ -394,6 +421,8 @@ batur.onChangeReceived("cambia_fase", function (fase, round, secondi) {
 
     c_imposta_timer(secondi);
     if (fase === "ruolo") c_avvia_attesa_ruolo(secondi);
+    // il quaderno serve solo durante la scelta
+    if (c_s.pannelloCella === "quaderno" && fase !== "scelta") c_chiudi_cella();
     c_disegna_tutto();
 
     // Guardiano: certi pannelli si chiudono o si aprono con la fase
@@ -480,12 +509,20 @@ batur.onChangeReceived("scelta_ricevuta", function () {
     if (c_s.fase === "scelta" && c_s.ruolo === "spia") c_s.spiato = c_s.bersaglio;
     $(".errore").prop("hidden", true);
     c_disegna_tutto();
+    // il quaderno mostra "Scelta inviata" e poi si chiude da solo
+    if (c_s.pannelloCella === "quaderno") {
+        clearTimeout(c_timeout_quaderno);
+        c_timeout_quaderno = setTimeout(c_chiudi_cella, 1200);
+    }
 });
 
 batur.onChangeReceived("scelta_rifiutata", function (motivo) {
     c_s.inviato = false;
     c_s.confermato = false;
+    c_s.o2Chiuso = false; // un voto rifiutato deve vedersi
     c_disegna_tutto();
+    // il rifiuto di un'azione si legge dentro il quaderno
+    if (c_e_prigioniero() && $("#o2").prop("hidden") && $("#s2").hasClass("attiva")) c_apri_cella("quaderno");
     // il motivo compare nella schermata visibile
     var dove = $("#o2").prop("hidden") ? $(".schermata.attiva") : $("#o2");
     dove.find(".errore").text(motivo).prop("hidden", false);
@@ -495,7 +532,9 @@ batur.onChangeReceived("scelta_rifiutata", function (motivo) {
 
 batur.onChangeReceived("aggiorna_inventario", function (colori) {
     c_s.inventario = colori;
-    c_s.selezione = {};
+    c_COLORI.forEach(function (x) {
+        if (c_s.selezione[x]) c_s.selezione[x] = Math.min(c_s.selezione[x], c_conta(x));
+    });
     c_disegna_cella();
 });
 
@@ -512,6 +551,11 @@ batur.onChangeReceived("aggiorna_lasciapassare", function (vero) {
 batur.onChangeReceived("ricevi_bigliettino", function (round, mittente, testo) {
     c_s.bigliettini.push({ round: round, mittente: mittente, testo: testo });
     c_s.nonLetti++;
+    // se il foglio è già aperto, il nuovo messaggio è subito letto
+    if (c_s.pannelloCella === "bigliettini") {
+        c_s.daLeggere++;
+        c_s.nonLetti = 0;
+    }
     c_disegna_bigliettini();
 });
 
@@ -704,6 +748,7 @@ batur.onChangeReceived("apri_ora_aria", function (round, silenzio, partecipanti)
     $("#o2-chat ul").empty();
     $("#chat-testo").val("");
     c_diario(round).chat = [];
+    c_s.o2Momento = null; // nuova Ora d'aria: O2 si apre da sola
     c_disegna_torre();
     c_disegna_oraaria();
 });
@@ -739,13 +784,15 @@ function c_azzera_vista() {
     c_ritorno_fuoco = null;
     c_s.bozze = {};
     c_chiudi_pannello();
+    c_ritorno_cella = null;
+    c_chiudi_cella();
     c_chiudi_eventi();
     c_ferma_replay();
     clearTimeout(c_timeout_banner);
     clearTimeout(c_timeout_titolo);
     c_imposta_timer(null);
     c_s = c_stato_iniziale();
-    $("#banner-ordine, .banner-piccolo, .errore, .finestra, #o2, #finale, #titolone").prop("hidden", true);
+    $("#banner-ordine, .banner-piccolo, .errore, #o2, #finale, #titolone").prop("hidden", true);
     $("#o2-chat ul, #replay, #linea-tempo").empty();
     $("#biglietto, #chat-testo").val("");
     $("#barra-attesa div").stop(true).css("width", 0);
@@ -783,6 +830,16 @@ function c_riquadro_glifo(codice) {
 
 function c_bloccato() { return c_s.inviato || c_s.confermato; }
 
+function c_e_prigioniero() { return c_s.ruolo === "leale" || c_s.ruolo === "informatore"; }
+
+// il tasto Tab resta dentro il riquadro aperto
+function c_tieni_tab(riquadro, e) {
+    var f = riquadro.find("button, input, [tabindex='0']").filter(":enabled:visible");
+    var i = f.index(document.activeElement);
+    if (e.shiftKey && i <= 0) { f.last().focus(); e.preventDefault(); }
+    else if (!e.shiftKey && (i === f.length - 1 || i === -1)) { f.first().focus(); e.preventDefault(); }
+}
+
 function c_invia_conferma() {
     c_s.inviato = true;
     $(".errore").prop("hidden", true);
@@ -801,6 +858,7 @@ function c_disegna_tutto() {
     else if (c_s.fase === "fine") id = "s5";
     else if (c_s.fase !== null) id = c_s.ruolo === "guardiano" ? "s3" : c_s.ruolo === "spia" ? "s4" : "s2";
     if (id !== "s3") c_chiudi_pannello();
+    if (id !== "s2") c_chiudi_cella();
     $(".schermata").removeClass("attiva");
     $("#" + id).addClass("attiva");
 
@@ -960,87 +1018,242 @@ function c_disegna_conferma_prigioniero() {
         .text(c_s.confermato ? "Scelta inviata" : c_s.inviato ? "Invio…" : "Conferma");
 }
 
+// le tessere sul letto, sotto la coperta
 function c_disegna_memoria() {
     var box = $("#memoria .tessere").empty();
     for (var i = 0; i < c_s.tessereTotali; i++) {
         var t = $("<span>").appendTo(box);
         if (i < c_s.memoria) t.addClass("scoperta").append($("<b>").text(i + 1));
     }
-    $("#memoria .conto").text(c_s.memoria + " di " + c_s.tessereTotali);
+    $("#memoria .conto").text("Memoria " + c_s.memoria + " di " + c_s.tessereTotali);
 }
 
+// il foglio davanti alla porta e la lista nel suo pannello
 function c_disegna_bigliettini() {
     var n = c_s.bigliettini.length;
-    var b = $("#bigliettini").prop("hidden", n === 0).empty();
-    b.append($("<span class='etichetta'>").text("Sotto la porta").css("color", "#2c4a3a"),
-        $("<b>").text(n === 1 ? "1 messaggio" : n + " messaggi"),
-        $("<span>").text(c_s.nonLetti ? c_s.nonLetti + " da leggere · apri" : "Click per rileggere"));
-    var lista = $("#foglio-bigliettini ul").empty();
-    c_s.bigliettini.slice().reverse().forEach(function (m) {
+    var b = $("#bigliettini").prop("hidden", n === 0).empty().toggleClass("nuovi", c_s.nonLetti > 0);
+    b.append($("<b>").text(n === 1 ? "1 messaggio" : n + " messaggi"),
+        $("<span>").text(c_s.nonLetti ? c_s.nonLetti + " da leggere" : "Click per rileggere"));
+    var lista = $("#corpo-bigliettini ul").empty();
+    c_s.bigliettini.slice().reverse().forEach(function (m, i) {
         var p = c_prigioniero(m.mittente);
-        lista.append($("<li>").append(
-            $("<div class='etichetta'>").text("Round " + m.round + " · da " + p.nome + " (" + c_maiuscola(p.colore) + ")"),
+        var nuovo = i < c_s.daLeggere;
+        lista.append($("<li>").toggleClass("nuovo", nuovo).append(
+            $("<div class='etichetta'>").text("Round " + m.round + " · da " + p.nome + " (" + c_maiuscola(p.colore) + ")" +
+                (nuovo ? " · nuovo" : "")),
             $("<div>").text(m.testo || "(nessuna parola)")));
     });
+}
+
+// i frammenti divisi per colore, solo da guardare
+function c_disegna_frammenti() {
+    var n = c_s.inventario.length;
+    $("#pila-frammenti .etichetta-oggetto").text("Frammenti · " + n);
+    var box = $("#corpo-frammenti").empty();
+    c_COLORI.forEach(function (colore) {
+        var quanti = c_conta(colore);
+        if (!quanti) return;
+        box.append($("<div class='dischetto'>").append(
+            $("<div class='disco' aria-hidden='true'>").append($("<img src='img/floppy.png' alt=''>"),
+                $("<i>").addClass("c-" + colore)),
+            $("<p>").text(c_maiuscola(colore)),
+            $("<b>").text("×" + quanti)));
+    });
+    if (!n) box.append($("<p>").text("Nessun frammento."));
+}
+
+// S2-I: chi è stato osservato nell'ultimo round, scritto sul muro
+function c_disegna_osservati() {
+    var informatore = c_s.ruolo === "informatore";
+    var nascosto = c_MODALITA_RISERVATA && !$("#s2").hasClass("caldo");
+    var box = $("#osservati").prop("hidden", !informatore || nascosto).empty();
+    if (!informatore) return;
+    if (!c_s.occhi) {
+        box.append($("<p class='etichetta'>").text("◉ Osservati"), $("<p>").text("Nessun dato"));
+        return;
+    }
+    box.append($("<p class='etichetta'>").text("◉ Osservati, round " + c_s.occhi.round));
+    c_s.occhi.celle.forEach(function (n) {
+        box.append($("<p>").append(c_pallino(c_prigioniero(n).colore), $("<span>").text(c_nome_colore(n))));
+    });
+    if (!c_s.occhi.celle.length) box.append($("<p>").text("Nessuno"));
 }
 
 function c_riservata(premuto) {
     if (!c_MODALITA_RISERVATA || c_s.ruolo !== "informatore") return;
     $("#riservata").text(premuto ? "Premuto" : "Tieni premuto");
     c_luce_calda(premuto);
+    c_disegna_osservati();
     $("#anello .occhio").prop("hidden", !premuto);
 }
 
-// S2-I: immagine "in ordine", luce calda e occhio del manifesto girato
+// S2-I: luce più calda e occhio del manifesto girato altrove
 function c_luce_calda(si) {
-    var file = si ? "img/cella-ordinata.jpg" : "img/cella.jpg";
     $("#s2").toggleClass("caldo", si);
-    if ($("#img-cella").attr("src") !== file) $("#img-cella").attr("src", file);
+    c_muovi_occhio();
 }
+
+// ---------- l'occhio del manifesto ----------
+
+// decide dove deve guardare l'iride (in px dell'area di gioco)
+function c_muovi_occhio() {
+    if (!$("#s2").hasClass("attiva")) return;
+    var o = c_occhio;
+    o.tx = 0;
+    o.ty = 0;
+    if ($("#s2").hasClass("caldo")) { // Informatore: non segue il mouse
+        o.tx = -30;
+        o.ty = -3;
+    }
+    else if (c_puntatore) {
+        // dallo schermo all'area 1900x1000, tenendo conto della scala
+        var r = $("#gioco")[0].getBoundingClientRect();
+        var dx = (c_puntatore.x - r.left) * 1900 / r.width - 1125;
+        var dy = (c_puntatore.y - r.top) * 1000 / r.height - 400;
+        var d = Math.sqrt(dx * dx + dy * dy);
+        var forza = d ? Math.min(1, d / 220) / d : 0;
+        o.tx = dx * forza * 30;
+        o.ty = dy * forza * 12;
+    }
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { // subito, senza animazione
+        o.x = o.tx;
+        o.y = o.ty;
+        c_disegna_iride();
+    }
+    else if (!o.raf) o.raf = requestAnimationFrame(c_passo_occhio);
+}
+
+// un passo dell'animazione; si ferma quando è arrivato o S2 non si vede
+function c_passo_occhio(adesso) {
+    var o = c_occhio;
+    // stessa velocità su ogni schermo: conta il tempo passato, non i fotogrammi
+    var ms = o.prima ? Math.max(1, adesso - o.prima) : 16;
+    var quota = 1 - Math.exp(-ms / 100);
+    o.prima = 0;
+    o.raf = 0;
+    if (!$("#s2").hasClass("attiva")) return;
+    o.x += (o.tx - o.x) * quota;
+    o.y += (o.ty - o.y) * quota;
+    var arrivato = Math.abs(o.tx - o.x) < 0.1 && Math.abs(o.ty - o.y) < 0.1;
+    if (arrivato) {
+        o.x = o.tx;
+        o.y = o.ty;
+    }
+    c_disegna_iride();
+    if (!arrivato) {
+        o.prima = adesso;
+        o.raf = requestAnimationFrame(c_passo_occhio);
+    }
+}
+
+function c_disegna_iride() {
+    // la mandorla è inclinata di 4 gradi: la si compensa per seguire bene il puntatore
+    var a = 4 * Math.PI / 180, x = c_occhio.x, y = c_occhio.y;
+    $("#iride").attr("transform", "translate(" + (x * Math.cos(a) - y * Math.sin(a)).toFixed(2) + "," +
+        (x * Math.sin(a) + y * Math.cos(a)).toFixed(2) + ")");
+}
+
+// ---------- i pannelli della cella (uno solo alla volta) ----------
+
+var c_PANNELLI_CELLA = {
+    quaderno: { titolo: "Il tuo quaderno", oggetto: "#quaderno-azione" },
+    frammenti: { titolo: "Frammenti", oggetto: "#pila-frammenti" },
+    bigliettini: { titolo: "Bigliettini ricevuti", oggetto: "#bigliettini" }
+};
+
+function c_apri_cella(tipo) {
+    if (!c_e_prigioniero() || !$("#o2").prop("hidden")) return;
+    clearTimeout(c_timeout_quaderno);
+    c_s.pannelloCella = tipo;
+    c_ritorno_cella = c_PANNELLI_CELLA[tipo].oggetto;
+    $("#s2 .errore").prop("hidden", true);
+    $("#finestra-cella").attr("class", "p-" + tipo);
+    $("#titolo-cella").text(c_PANNELLI_CELLA[tipo].titolo);
+    $(".corpo-cella").prop("hidden", true);
+    $("#corpo-" + tipo).prop("hidden", false);
+    $("#velo-cella").prop("hidden", false);
+    c_disegna_cella();
+    $("#finestra-cella").focus();
+}
+
+// azione, selezione e bigliettino restano: si cancellano solo a nuova fase
+function c_chiudi_cella() {
+    clearTimeout(c_timeout_quaderno);
+    if (!c_s.pannelloCella) return;
+    c_s.pannelloCella = null;
+    c_s.daLeggere = 0;
+    $("#velo-cella").prop("hidden", true);
+    if (c_ritorno_cella) $(c_ritorno_cella).focus();
+}
+
+// perché un'azione è spenta (vuoto se è accesa)
+function c_perche_spenta(azione) {
+    if (azione === "passare" && !c_s.inventario.length) return "Spenta: non hai frammenti.";
+    if (azione === "ricostruire" && !c_si_puo_ricostruire()) {
+        return c_s.inventario.length < 3 ? "Spenta: servono almeno 3 frammenti."
+            : "Spenta: servono almeno 2 colori diversi.";
+    }
+    return "";
+}
+
+var c_SPIEGA_AZIONI = {
+    obbedire: "Ricevi 1 frammento del tuo colore.",
+    passare: "Dai frammenti a un vicino, con un bigliettino.",
+    ricostruire: "Unisci 3 frammenti per la Memoria."
+};
 
 function c_disegna_cella() {
     var informatore = c_s.ruolo === "informatore";
-    var bloccato = c_bloccato();
     var scelta = c_s.fase === "scelta";
     var attivo = c_puo_scegliere();
+    // il pulsante con il focus viene ricreato: me lo ricordo
+    var fuoco = $("#finestra-cella")[0].contains(document.activeElement) &&
+        $(document.activeElement).attr("data-fuoco");
 
     if (!c_MODALITA_RISERVATA || !informatore) c_luce_calda(informatore);
+    else c_muovi_occhio();
     $("#riservata").prop("hidden", !(informatore && c_MODALITA_RISERVATA));
-    $("#s2").toggleClass("bloccato", c_s.confermato);
+    $("#s2").toggleClass("informatore", informatore);
     $("#blocco").prop("hidden", !(c_s.confermato && scelta));
     $("#attesa-torre").prop("hidden", c_s.fase !== "ordine");
+    $("#esito-cella").text(c_s.esitoTesto).prop("hidden", scelta || !c_s.esitoTesto);
+
+    // il quaderno sulla scrivania
+    var quaderno = c_s.confermato && scelta ? "Scelta inviata" : c_s.inviato ? "Invio…"
+        : scelta ? "Scegli l'azione" : "In attesa";
+    $("#quaderno-azione").prop("disabled", !scelta).toggleClass("richiamo", attivo)
+        .find(".etichetta-oggetto").text(quaderno);
 
     // mini-anello
     var box = $("#anello .celle").empty();
     var vicini = c_vicini();
-    $("<div>").text("Torre").addClass("cellina").css({ left: "50%", top: "120px", width: "74px" }).appendTo(box);
+    $("<div>").text("Torre").addClass("cellina torre").css({ left: "50%", top: "135px", width: "74px" }).appendTo(box);
     c_posizioni_anello(c_s.anello, c_s.numero).forEach(function (pos) {
         var p = c_prigioniero(pos.numero);
         var vicino = vicini.indexOf(pos.numero) !== -1;
         var el = $(vicino ? "<button type='button'>" : "<div>").addClass("cellina")
-            .css({ left: (50 + pos.x * 31) + "%", top: (120 + pos.y * 72) + "px" })
+            .css({ left: (50 + pos.x * 35) + "%", top: (135 + pos.y * 105) + "px" })
             .attr("data-numero", pos.numero);
         var nome = p.nome, sotto = c_maiuscola(p.colore);
         if (pos.numero === c_s.numero) {
             el.addClass("io");
             nome = "Tu";
         }
-        else {
-            if (vicino) {
-                sotto += c_s.destinatario === pos.numero ? " · scelto" : " · vicino";
-                el.addClass("vicino").prop("disabled", !(attivo && c_s.azione === "passare"))
-                    .attr({ "aria-pressed": c_s.destinatario === pos.numero, title: c_s.destinatario === pos.numero ? "Destinatario" : "Vicino" });
-            }
+        else if (vicino) {
+            sotto += c_s.destinatario === pos.numero ? " · scelto" : " · vicino";
+            el.addClass("vicino").prop("disabled", !(attivo && c_s.azione === "passare"))
+                .attr({ "data-fuoco": "vicino" + pos.numero, "aria-pressed": c_s.destinatario === pos.numero,
+                    title: c_s.destinatario === pos.numero ? "Destinatario" : "Vicino" });
         }
         el.append(c_pallino(p.colore), c_due_righe(nome, sotto));
         if (informatore && c_s.occhi && c_s.occhi.celle.indexOf(pos.numero) !== -1) {
             $("<span class='occhio' role='img'>").attr({ "aria-label": "osservata nel round " + c_s.occhi.round, title: "Osservata nel round " + c_s.occhi.round })
-                .text("◉").prop("hidden", c_MODALITA_RISERVATA).appendTo(el);
+                .text("◉").prop("hidden", c_MODALITA_RISERVATA && !$("#s2").hasClass("caldo")).appendTo(el);
         }
         box.append(el);
     });
 
-    // inventario, raggruppato per colore
+    // frammenti da scegliere, raggruppati per colore
     var inv = $("#inventario .lista").empty();
     var usaFrammenti = attivo && (c_s.azione === "passare" || c_s.azione === "ricostruire");
     c_COLORI.forEach(function (colore) {
@@ -1048,38 +1261,42 @@ function c_disegna_cella() {
         if (!quanti) return;
         var sel = c_s.selezione[colore] || 0;
         var gruppo = $("<div class='gruppo'>").appendTo(inv);
-        $("<button type='button' class='btn aggiungi'>").attr({ "data-colore": colore, "aria-pressed": sel > 0 })
+        $("<button type='button' class='btn aggiungi'>")
+            .attr({ "data-colore": colore, "data-fuoco": "agg-" + colore, "aria-pressed": sel > 0 })
             .prop("disabled", !usaFrammenti)
             .append($("<i class='quadrato'>").addClass("c-" + colore), $("<span>").text(c_maiuscola(colore) + " ×" + quanti),
                 sel ? $("<small>").text("scelti: " + sel) : "")
             .appendTo(gruppo);
         if (sel && usaFrammenti) {
-            $("<button type='button' class='btn togli'>").attr({ "data-colore": colore, "aria-label": "Togli un frammento " + colore })
+            $("<button type='button' class='btn togli'>")
+                .attr({ "data-colore": colore, "data-fuoco": "togli-" + colore, "aria-label": "Togli un frammento " + colore })
                 .text("− togli uno").appendTo(gruppo);
         }
     });
     if (!c_s.inventario.length) inv.append($("<p>").text("Nessun frammento."));
 
-    // marchi e lasciapassare
-    var marchi = $("#marchi").empty().append($("<span class='etichetta'>").text("Marchi"));
-    for (var i = 0; i < 2; i++) marchi.append($("<i>").toggleClass("pieno", i < c_s.marchi));
-    marchi.append($("<span>").text(c_s.marchi + " di 2"));
+    // marchi (due spie nel quadro elettrico) e lasciapassare
+    var marchi = $("#marchi").empty();
+    for (var i = 0; i < 2; i++) marchi.append($("<i aria-hidden='true'>").toggleClass("pieno", i < c_s.marchi));
+    marchi.append($("<span class='etichetta-oggetto'>").text("Marchi " + c_s.marchi + " di 2"));
     $("#lasciapassare").prop("hidden", !c_s.lasciapassare);
 
-    // azioni
+    // azioni: ognuna con la sua spiegazione, o il perché è spenta
     $("#azioni button").each(function () {
         var a = $(this).data("azione");
-        var spento = !attivo || (a === "passare" && !c_s.inventario.length) || (a === "ricostruire" && !c_si_puo_ricostruire());
-        $(this).prop("disabled", spento).attr("aria-pressed", c_s.azione === a);
+        var perche = c_perche_spenta(a);
+        $(this).prop("disabled", !attivo || perche !== "").attr("aria-pressed", c_s.azione === a)
+            .find("span").text(scelta && perche ? perche : c_SPIEGA_AZIONI[a]);
     });
 
     // dettagli
-    $("#dettagli-passare").prop("hidden", !(scelta && c_s.azione === "passare"));
-    $("#dettagli-ricostruire").prop("hidden", !(scelta && c_s.azione === "ricostruire"));
-    var vuoto = "Scegli un'azione per vedere i dettagli";
-    if (!scelta) vuoto = c_s.esitoTesto || "In attesa del prossimo round";
-    else if (c_s.azione === "obbedire") vuoto = "Obbedire: ricevi 1 frammento del tuo colore.";
-    $("#dettagli-vuoto").text(vuoto).prop("hidden", scelta && (c_s.azione === "passare" || c_s.azione === "ricostruire"));
+    var passare = scelta && c_s.azione === "passare";
+    var ricostruire = scelta && c_s.azione === "ricostruire";
+    $("#dettagli-passare, #dettagli-biglietto").prop("hidden", !passare);
+    $("#dettagli-ricostruire").prop("hidden", !ricostruire);
+    $("#inventario").prop("hidden", !(passare || ricostruire));
+    $("#dettagli-vuoto").text(c_s.azione === "obbedire" ? "Obbedire: ricevi 1 frammento del tuo colore."
+        : "Scegli un'azione nella pagina a sinistra.").prop("hidden", passare || ricostruire);
     $("#biglietto").prop("disabled", !attivo);
 
     var lista = c_lista_selezione();
@@ -1087,12 +1304,13 @@ function c_disegna_cella() {
         ? "clicca un vicino nel mini-anello" : c_nome_colore(c_s.destinatario) + " · " + c_prigioniero(c_s.destinatario).nome));
     var riepilogo = c_COLORI.filter(function (c) { return c_s.selezione[c]; })
         .map(function (c) { return c_maiuscola(c) + " ×" + c_s.selezione[c]; }).join(", ");
-    $("#scelta-frammenti").text("Frammenti: " + (riepilogo || "clicca nell'inventario"));
+    $("#scelta-frammenti").text("Scelti: " + (riepilogo || "clicca un colore qui sopra"));
 
     var spazi = $("#dettagli-ricostruire .spazi").empty();
     for (var k = 0; k < 3; k++) {
         if (lista[k]) {
-            $("<button type='button' class='btn'>").attr({ "data-colore": lista[k], "aria-label": "Togli " + lista[k] })
+            $("<button type='button' class='btn'>")
+                .attr({ "data-colore": lista[k], "data-fuoco": "spazio" + k, "aria-label": "Togli " + lista[k] })
                 .prop("disabled", !attivo)
                 .append($("<i class='quadrato'>").addClass("c-" + lista[k]), $("<span>").text(c_maiuscola(lista[k])))
                 .appendTo(spazi);
@@ -1104,8 +1322,10 @@ function c_disegna_cella() {
 
     c_disegna_memoria();
     c_disegna_bigliettini();
+    c_disegna_frammenti();
+    c_disegna_osservati();
     c_disegna_conferma_prigioniero();
-    if (bloccato) $("#foglio-bigliettini").prop("hidden", true);
+    if (fuoco) $('#finestra-cella [data-fuoco="' + fuoco + '"]:enabled').focus();
 }
 
 
@@ -1788,8 +2008,23 @@ function c_disegna_oraaria() {
     var risultato = c_s.risultato !== null;
     // il Guardiano segue chat e voto dalla sua stanza: qui vede solo il risultato
     if (c_s.ruolo === "guardiano" && !risultato) aperta = false;
-    $("#o2").prop("hidden", !aperta);
-    if (!aperta) return;
+    // momento dell'Ora d'aria: quando cambia, O2 si riapre da sola
+    var momento = !aperta ? null : risultato || c_s.fase === "oraAria_esito" ? "risultato"
+        : c_s.fase === "oraAria_voto" ? "voto" : "chat";
+    var prigioniero = c_e_prigioniero();
+    if (momento !== c_s.o2Momento) {
+        c_s.o2Momento = momento;
+        c_s.o2Chiuso = false;
+        if (aperta && prigioniero) { // il pannello della cella si chiude
+            c_ritorno_cella = null;
+            c_chiudi_cella();
+        }
+    }
+    c_disegna_terminale(prigioniero ? momento : null);
+    $("#o2 .chiudi-o2").prop("hidden", !prigioniero); // solo i prigionieri possono chiuderla
+    var chiusa = prigioniero && c_s.o2Chiuso;
+    $("#o2").prop("hidden", !aperta || chiusa);
+    if (!aperta || chiusa) return;
 
     var voto = !risultato && c_s.fase === "oraAria_voto";
     var chat = !risultato && c_s.fase === "oraAria_chat";
@@ -1813,6 +2048,30 @@ function c_disegna_oraaria() {
 
     if (voto && !attesa) c_disegna_voto();
     if (risultato) c_disegna_risultato();
+}
+
+// il terminale della cella: spento fuori dall'Ora d'aria
+function c_disegna_terminale(momento) {
+    var testo = { chat: "Ora d'aria", voto: "Vota", risultato: "Risultato" }[momento] || "Spento";
+    $("#terminale").prop("disabled", !momento).toggleClass("acceso", !!momento)
+        .find(".etichetta-oggetto").text(testo);
+}
+
+function c_chiudi_o2() {
+    if (!c_e_prigioniero()) return;
+    c_s.o2Chiuso = true;
+    c_disegna_oraaria();
+    $("#terminale").focus();
+}
+
+function c_riapri_o2() {
+    c_chiudi_cella();
+    c_s.o2Chiuso = false;
+    c_disegna_oraaria();
+    var lista = $("#o2-chat ul");
+    lista.scrollTop(lista[0].scrollHeight);
+    if ($("#chat-testo").is(":visible")) $("#chat-testo").focus();
+    else $("#o2 .chiudi-o2").focus();
 }
 
 function c_disegna_voto() {

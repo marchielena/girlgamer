@@ -51,6 +51,34 @@
         if (ruolo === "informatore") t("celle_osservate", 3, [0, 4]);
     }
 
+    // apre il quaderno su un'azione, con un click vero sul pulsante
+    function quaderno(azione) {
+        prigioniero();
+        t("cambia_fase", "scelta", 4, 28);
+        c_apri_cella("quaderno");
+        $('#azioni [data-azione="' + azione + '"]').click();
+    }
+
+    // round 1: niente frammenti, bigliettini, marchi né Memoria
+    function cellaVuota() {
+        vista(0, "leale");
+        t("aggiorna_memoria", 0, 6);
+        t("cambia_fase", "scelta", 1, 30);
+    }
+
+    function nomiLunghi() {
+        var nomi = ["Massimiliano Bartolomei", "Alessandra Castiglioni", "Francescomaria Delvecchio",
+            "Elisabetta Montefeltro", "Giandomenico Santarcangelo"];
+        t("inizia_vista", { numero: 0, ruolo: "informatore", colore: "rosso", tessereTotali: 6, roundTotali: 8,
+            vigilanzaIniziale: null, prigionieri: PRIGIONIERI.map(function (g, i) {
+                return { numero: g.numero, nome: nomi[i], colore: g.colore };
+            }) });
+        t("aggiorna_inventario", ["rosso", "rosso", "blu", "verde", "giallo", "viola"]);
+        t("ricevi_bigliettino", 3, 1, "Precipitevolissimevolmente ricostruiremo incontrovertibilmente appuntamento contemporaneamente");
+        t("celle_osservate", 3, [1, 4]);
+        t("cambia_fase", "scelta", 4, 28);
+    }
+
     function guardiano() {
         vista(5, "guardiano");
         t("aggiorna_vigilanza", 9);
@@ -198,6 +226,16 @@
             "S2 attesa (Fase 3)": function () { prigioniero(); t("cambia_fase", "ordine", 4, null); },
             "S2 inviata": function () { prigioniero(); t("cambia_fase", "scelta", 4, 18); t("scelta_ricevuta"); },
             "S2-I informatore": function () { prigioniero("informatore"); t("cambia_fase", "scelta", 5, 22); },
+            "S2 quaderno Passare": function () { quaderno("passare"); },
+            "S2 quaderno Ricostruire": function () { quaderno("ricostruire"); },
+            "S2 frammenti aperti": function () { prigioniero(); t("cambia_fase", "scelta", 4, 28); c_apri_cella("frammenti"); },
+            "S2 bigliettini aperti": function () {
+                prigioniero(); t("ricevi_bigliettino", 4, 4, "Aspetto il quinto"); t("cambia_fase", "scelta", 5, 28);
+                $("#bigliettini").click();
+            },
+            "S2 cella vuota (round 1)": cellaVuota,
+            "S2 nomi lunghi": nomiLunghi,
+            "S2 terminale chiuso (chat)": function () { oraAria("leale", "chat"); c_chiudi_o2(); },
             "S3 scelta": function () { guardiano(); datiTorre(); t("cambia_fase", "scelta", 4, 31); },
             "S3 rapporti": function () { guardiano(); datiTorre(); t("cambia_fase", "risoluzione", 4, null); rapporti(); },
             "S3 rapporti (caso lungo)": function () { guardiano(); datiTorre(); t("cambia_fase", "risoluzione", 4, null); rapporti(); casoLungo(); },

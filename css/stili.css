@@ -150,69 +150,144 @@ button.cellina[aria-pressed="true"] { background: var(--verde); color: var(--ner
 .cellina .occhio { position: absolute; right: -30px; font-size: 24px; color: var(--verde); }
 
 /* ---------------- S2 cella ---------------- */
-.quadro { position: absolute; left: -167px; top: 0; width: 1635px; height: 920px; }
-.quadro img, .quadro svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
-#manifesto .foglio { fill: #050806; stroke: var(--linea); stroke-width: 4; }
-#manifesto .alone { fill: #2f5c47; }
-#manifesto .bianco { fill: #eef8f1; }
-#manifesto .iride { fill: #050806; }
-#manifesto .riflesso { fill: #fff; }
-#manifesto text { font-family: var(--font-titoli); font-size: 30px; fill: #b7d8c4; text-anchor: middle; }
-#manifesto .pupilla { transition: transform .8s; }
-/* S2-I, l'Informatore: luce più calda, cella "in ordine", l'occhio guarda altrove */
-#s2.caldo .quadro img { filter: sepia(.22) saturate(1.05) brightness(1.06); }
-#s2.caldo #manifesto .pupilla { transform: translate(-33px, 0); }
+/* la stanza a schermo intero: stesso linguaggio di S3 */
+#cella { position: absolute; inset: 0; }
+#cella-sfondo { position: absolute; inset: 0; background: url("../img/stanza-prigioniero.jpg") 0 0 / 1900px 1000px; }
+/* S2-I, l'Informatore: luce più calda */
+#s2.caldo #cella-sfondo { filter: sepia(.55) saturate(1.15) brightness(1.08); }
 #s2.caldo #manifesto .foglio { fill: #140e08; }
+#s2 .striscia .banner-piccolo { left: 1320px; width: 560px; }
 
-#memoria { position: absolute; left: 40px; top: 700px; width: 380px; height: 260px; }
-.scheda { background: rgba(8,21,15,.93); border: 2px solid var(--linea); border-radius: 8px; padding: 14px; }
+#manifesto { position: absolute; left: 0; top: 0; width: 1900px; height: 1000px; pointer-events: none; }
+#manifesto .foglio { fill: #000; stroke: var(--linea); stroke-width: 2; }
+#manifesto .alone { fill: #3f6b53; }
+#manifesto .bianco { fill: #eef8f1; }
+#manifesto .palpebra { fill: none; stroke: #07110c; stroke-width: 4; }
+#manifesto text { font-family: var(--font-titoli); font-size: 24px; fill: #cfe8da; text-anchor: middle; }
+
+/* oggetti cliccabili: l'etichetta può uscire dal riquadro */
+#cella .oggetto { overflow: visible; border-radius: 8px; }
+#cella .oggetto:disabled { cursor: default; }
+#cella .oggetto:disabled:hover { box-shadow: none; }
+#cella .etichetta-oggetto { font-size: 18px; }
+#terminale { left: 145px; top: 310px; width: 100px; height: 115px; }
+#terminale .etichetta-oggetto { top: 118px; }
+#terminale .vetro { position: absolute; left: 36px; top: 14px; width: 48px; height: 39px; background: rgba(2,8,5,.9); }
+#terminale.acceso { box-shadow: 0 0 0 3px var(--verde), 0 0 30px 6px var(--verde); animation: richiamo 1.6s ease-in-out infinite; }
+#terminale.acceso .vetro { background: rgba(125,240,168,.45); box-shadow: 0 0 18px var(--verde); }
+#terminale.acceso .etichetta-oggetto { background: var(--verde); color: var(--nero); }
+#pila-frammenti { left: 240px; top: 455px; width: 122px; height: 58px; }
+#pila-frammenti .etichetta-oggetto { top: 62px; }
+#quaderno-azione { left: 1430px; top: 545px; width: 162px; height: 48px; }
+#quaderno-azione .etichetta-oggetto { top: 54px; }
+#quaderno-azione.richiamo { box-shadow: 0 0 0 3px var(--verde), 0 0 26px 8px var(--verde); animation: richiamo 1.6s ease-in-out infinite; }
+#quaderno-azione.richiamo .etichetta-oggetto { background: var(--verde); color: var(--nero); font-size: 22px; }
+@keyframes richiamo { 50% { box-shadow: 0 0 0 3px var(--testo), 0 0 8px 2px var(--verde); } }
+
+/* bigliettini: un foglio sul pavimento, davanti alla porta */
+#bigliettini { position: absolute; left: 690px; top: 640px; width: 190px; height: 70px; transform: rotate(-3deg); background: #cfd8c8; color: #0d1f17; border: 2px solid #6c8b76; box-shadow: 0 4px 8px #000; font-size: 18px; }
+#bigliettini:hover { background: #fff; transform: rotate(0); }
+#bigliettini b { display: block; font-size: 28px; font-weight: normal; font-family: var(--font-titoli); }
+#bigliettini.nuovi { background: #fff; border: 4px solid var(--verde); box-shadow: 0 0 22px var(--verde); }
+
+/* marchi: due spie rosse nel quadro elettrico */
+#marchi { position: absolute; left: 1575px; top: 300px; width: 75px; height: 85px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: rgba(4,11,8,.6); border-radius: 6px; }
+#marchi i { width: 28px; height: 28px; border-radius: 50%; background: #2a0d0b; border: 2px solid #a9746d; }
+#marchi i.pieno { background: #ff4438; border-color: #ffd0cb; box-shadow: 0 0 14px 4px #ff4438; }
+#marchi .etichetta-oggetto { top: 112px; }
+
+/* lasciapassare: tesserino sulla scrivania */
+#lasciapassare { position: absolute; left: 1640px; top: 580px; width: 146px; height: 48px; transform: rotate(5deg); display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.05; font-size: 18px; letter-spacing: -.5px; background: #e8efe2; color: #0d1f17; border: 3px solid #2f7a52; border-radius: 6px; box-shadow: 0 4px 8px #000; }
+
+/* Informatore: chi è stato osservato, scritto sul muro */
+#osservati { position: absolute; left: 1030px; top: 610px; width: 205px; padding: 6px 10px; background: rgba(20,14,8,.92); border: 2px solid var(--giallo); border-radius: 6px; font-size: 18px; }
+#osservati .etichetta { font-size: 15px; letter-spacing: 0; }
+#osservati p { display: flex; align-items: center; }
+
+/* memoria: tessere infilate sotto la coperta */
+#memoria { position: absolute; left: 200px; top: 818px; width: 520px; }
+#memoria .conto { display: inline-block; font-family: var(--font-titoli); font-size: 36px; line-height: 1; padding: 2px 12px; background: rgba(4,11,8,.88); border: 1px solid var(--verde); border-radius: 4px; }
+#memoria .tessere { gap: 14px; margin: 10px 0 0; }
+#memoria .tessere span { flex: 0 0 68px; height: 100px; transform: rotate(-7deg); box-shadow: 0 6px 8px #000; }
+#memoria .tessere span:nth-child(even) { transform: rotate(5deg) translateY(8px); }
+/* la coperta copre il fondo delle tessere */
+#memoria .tessere span::after { content: ""; position: absolute; left: -4px; right: -4px; bottom: -2px; height: 16px; background: #13241f; border-top: 2px solid #31473e; }
+#memoria .tessere span { position: relative; padding-bottom: 20px; align-items: center; }
+
+/* memoria: stile base delle tessere (serve anche al replay di S5) */
 .tessere { display: flex; gap: 8px; margin: 14px 0 10px; }
 .tessere span { flex: 1; height: 130px; border: 2px solid var(--linea); background: #030806; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px; }
 .tessere span.scoperta { background: var(--testo) url("../img/panopticon.jpg") center / cover; border-color: var(--verde); }
 .tessere span.scoperta b { background: var(--nero); padding: 0 8px; font-weight: normal; }
-#memoria .conto { font-family: var(--font-titoli); font-size: 42px; }
-#bigliettini { position: absolute; left: 900px; top: 860px; width: 360px; height: 120px; text-align: left; transform: rotate(-2deg); background: #e8efe2; color: #0d1f17; border-color: #6c8b76; }
-#bigliettini:hover { transform: rotate(0); background: #fff; }
-#bigliettini b { display: block; font-size: 28px; font-weight: normal; }
-.finestra {
-    position: absolute; z-index: 6; background: var(--pannello); border: 3px solid var(--verde); border-radius: 8px; padding: 20px;
-    box-shadow: 0 10px 40px #000; display: flex; flex-direction: column; gap: 14px;
-}
-.finestra h2 { font-size: 36px; }
-#foglio-bigliettini { left: 440px; top: 420px; width: 600px; max-height: 430px; }
-#foglio-bigliettini ul { overflow: auto; }
-#foglio-bigliettini li { padding: 8px 0; border-bottom: 1px solid var(--linea); overflow-wrap: anywhere; }
-#attesa-torre { position: absolute; left: 450px; top: 780px; width: 420px; padding: 16px; text-align: center; font-size: 28px; background: var(--nero); border: 2px solid var(--verde); }
-#riservata { position: absolute; left: 1080px; top: 780px; width: 190px; border-radius: 30px; background: var(--nero); }
 
-#anello { left: 1320px; top: 100px; width: 560px; height: 220px; }
+#esito-cella, #attesa-torre { position: absolute; left: 720px; width: 520px; text-align: center; background: rgba(4,11,8,.92); border: 2px solid var(--verde); border-radius: 6px; padding: 8px 12px; }
+#esito-cella { bottom: 82px; font-size: 20px; }
+#attesa-torre { bottom: 18px; font-size: 26px; }
+#riservata { position: absolute; left: 1690px; top: 930px; width: 190px; border-radius: 30px; background: var(--nero); }
+
+/* pannelli della cella (la cornice è la stessa di S3, più sotto) */
+#finestra-cella.p-frammenti { width: 900px; height: 420px; }
+#finestra-cella.p-bigliettini { width: 760px; height: 620px; }
+.corpo-cella { flex: 1; min-height: 0; overflow: auto; }
+#corpo-bigliettini li { padding: 10px; border-bottom: 1px solid var(--linea); overflow-wrap: anywhere; font-size: 22px; }
+#corpo-bigliettini li.nuovo { border-left: 6px solid var(--verde); background: var(--riquadro-alto); }
+#corpo-frammenti { display: flex; justify-content: center; align-items: center; gap: 24px; }
+.dischetto { width: 140px; text-align: center; font-size: 22px; }
+/* l'etichetta colorata copre la scritta "Direttive Guardiano" del floppy */
+.disco { position: relative; width: 130px; margin: 0 auto 8px; }
+.disco img { display: block; width: 100%; }
+.disco i { position: absolute; left: 23%; top: 43%; width: 54%; height: 44%; border: 2px solid #0d1f17; border-radius: 3px;
+    background-image: repeating-linear-gradient(transparent 0 11px, rgba(5,8,6,.45) 11px 13px); }
+.dischetto b { display: block; font-family: var(--font-titoli); font-weight: normal; font-size: 46px; }
+.quadrato { display: inline-block; width: 16px; height: 16px; margin-right: 6px; vertical-align: -2px; }
+
+/* il quaderno aperto: carta chiara, testo scuro */
+#corpo-quaderno { display: flex; background: #ece7d6; color: #14201a; border-radius: 8px; }
+.pagina { min-width: 0; padding: 18px 22px; display: flex; flex-direction: column; gap: 10px; }
+.pagina:first-child { flex: 0 0 420px; border-right: 4px double #8d8670; box-shadow: inset -18px 0 24px -18px rgba(0,0,0,.45); }
+.pagina:last-child { flex: 1; overflow: auto; }
+.pagina .etichetta, .pagina label { color: #2f4a3b; font-size: 18px; }
+.pagina .btn { background: #fffdf4; border-color: #3f5c4b; color: #14201a; }
+.pagina .btn:hover:not(:disabled) { background: #dcead9; border-color: #14201a; }
+.pagina .btn[aria-pressed="true"], .pagina .btn[aria-pressed="true"]:hover:not(:disabled) { background: #14201a; border-color: #14201a; color: #fff; }
+.pagina .btn:disabled { background: transparent; color: #4a5249; border-color: #6d7568; }
+.pagina .btn[aria-pressed="true"]:disabled { background: #3f5c4b; color: #fff; }
+.pagina button:focus-visible, .pagina input:focus-visible { outline-color: #0b5cd6; }
+.pagina input { background: #fff; border-color: #3f5c4b; color: #14201a; }
+.pagina .quadrato { border: 1px solid #14201a; }
+.pagina .pallino { border: 1px solid #14201a; }
+#azioni { display: flex; flex-direction: column; gap: 16px; }
+#azioni .btn { min-height: 130px; text-align: left; padding: 14px 18px; }
+#azioni b { display: block; font-family: var(--font-titoli); font-weight: normal; font-size: 44px; line-height: 1; }
+#azioni span { font-size: 19px; }
+#dettagli-vuoto { text-align: center; margin-top: 180px; font-size: 24px; }
+#anello { position: relative; height: 270px; flex: none; }
 #anello .celle { position: absolute; inset: 0; }
-#inventario { left: 1320px; top: 340px; width: 560px; height: 140px; }
-#inventario .lista { display: flex; gap: 6px; margin-top: 6px; }
+#anello .cellina { background: #fffdf4; border-color: #3f5c4b; color: #14201a; }
+#anello .cellina.vicino { border: 2px solid #14201a; }
+#anello .cellina.io { border: 4px solid #2f7a52; }
+#anello button.cellina[aria-pressed="true"] { background: #14201a; color: #fff; }
+#anello .occhio { color: #14201a; right: -24px; }
+/* nomi lunghi: vanno a capo, non si tagliano */
+#anello .cellina:not(.torre) { width: 220px; }
+#anello .cellina .testi span { max-width: 180px; white-space: normal; overflow-wrap: anywhere; }
+#inventario .lista { display: flex; gap: 6px; margin: 6px 0; }
 .gruppo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .gruppo .btn { padding: 4px; min-height: 56px; font-size: 18px; }
 .gruppo .btn small { display: block; font-size: 16px; }
-.gruppo .btn:disabled { border-style: solid; color: var(--testo); }
+.gruppo .btn:disabled { border-style: solid; }
 .gruppo .togli { min-height: 30px; font-size: 16px; padding: 0; }
-.quadrato { display: inline-block; width: 16px; height: 16px; margin-right: 6px; vertical-align: -2px; }
-#marchi { left: 1320px; top: 500px; width: 400px; height: 60px; display: flex; align-items: center; gap: 10px; }
-#marchi i { width: 26px; height: 26px; border: 2px solid var(--testo); }
-#marchi i.pieno { background: var(--allarme); border-color: var(--allarme); }
-#lasciapassare { left: 1740px; top: 500px; width: 140px; height: 60px; padding: 8px; font-size: 16px; text-align: center; border: 2px solid var(--verde); }
-#azioni { position: absolute; left: 1320px; top: 580px; width: 560px; height: 100px; display: flex; gap: 10px; }
-#azioni .btn { flex: 1; font-size: 24px; }
-#dettagli { left: 1320px; top: 700px; width: 560px; height: 200px; }
-#dettagli label { display: block; font-size: 16px; color: var(--testo-tenue); margin: 4px 0; }
-#dettagli-vuoto { text-align: center; margin-top: 44px; color: var(--testo-tenue); }
 #conta-parole { white-space: nowrap; font-size: 18px; }
-#conta-parole.troppe { color: var(--allarme); }
-.spazi { display: flex; gap: 10px; margin: 10px 0; }
-.spazi > * { width: 130px; height: 80px; }
-.spazi .vuoto { border: 2px dashed var(--linea); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 30px; color: var(--testo-tenue); }
+#conta-parole.troppe { color: #9c1c10; font-weight: bold; }
+.spazi { display: flex; gap: 14px; margin: 10px 0; }
+.spazi > * { width: 150px; height: 90px; }
+.spazi .vuoto { border: 2px dashed #3f5c4b; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 30px; }
 .avviso { font-size: 18px; }
-#blocco { position: absolute; left: 1440px; top: 690px; width: 320px; z-index: 4; padding: 18px; text-align: center; background: var(--nero); border: 3px solid var(--verde); }
-#blocco .grande { font-size: 38px; }
-#s2.bloccato #azioni, #s2.bloccato #dettagli { opacity: .3; }
+.fondo-pagina { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
+#corpo-quaderno .errore { position: static; width: auto; background: #fff; border-color: #9c1c10; color: #9c1c10; }
+#blocco { text-align: center; font-size: 22px; border: 3px solid #14201a; padding: 6px; }
+#corpo-quaderno .conferma { position: static; width: 100%; flex: none; }
+#corpo-quaderno .conferma:not(:disabled) { background: #1f6b45; border-color: #1f6b45; color: #fff; }
 
 /* ---------------- S3 stanza del Guardiano ---------------- */
 #stanza { position: absolute; inset: 0; background: url("../img/stanza-guardiano.jpg") 0 0 / 1900px 1000px; }
@@ -235,7 +310,7 @@ button.cellina[aria-pressed="true"] { background: var(--verde); color: var(--ner
 
 /* monitor delle celle */
 .monitor { position: absolute; overflow: hidden; }
-.mon-sfondo { position: absolute; inset: 0; background: url("../img/cella.jpg") center / cover; filter: brightness(.45) saturate(.5) sepia(.5) hue-rotate(70deg) blur(1px); }
+.mon-sfondo { position: absolute; inset: 0; background: url("../img/stanza-prigioniero.jpg") center / cover; filter: brightness(.45) saturate(.5) sepia(.5) hue-rotate(70deg) blur(1px); }
 /* disturbo fermo: righe di scansione e fasce, senza sfarfallio */
 .mon-sfondo::after, #schermo-chat.spenta::after {
     content: ""; position: absolute; inset: 0;
@@ -322,15 +397,15 @@ button.cellina[aria-pressed="true"] { background: var(--verde); color: var(--ner
 #s3 #istruzione:not([hidden]) ~ .errore { top: 838px; }
 
 /* pannello ingrandito */
-#velo-torre { position: absolute; left: 0; top: 56px; width: 1900px; height: 944px; z-index: 10; background: rgba(3,6,5,.72); display: flex; align-items: center; justify-content: center; }
-#finestra-torre { width: 1240px; height: 860px; display: flex; flex-direction: column; gap: 10px; padding: 16px 22px; background: var(--pannello); border: 3px solid var(--verde); border-radius: 12px; box-shadow: 0 20px 60px #000; }
-#finestra-torre:focus { outline: none; }
+#velo-torre, #velo-cella { position: absolute; left: 0; top: 56px; width: 1900px; height: 944px; z-index: 10; background: rgba(3,6,5,.72); display: flex; align-items: center; justify-content: center; }
+#finestra-torre, #finestra-cella { width: 1240px; height: 860px; display: flex; flex-direction: column; gap: 10px; padding: 16px 22px; background: var(--pannello); border: 3px solid var(--verde); border-radius: 12px; box-shadow: 0 20px 60px #000; }
+#finestra-torre:focus, #finestra-cella:focus { outline: none; }
 #finestra-torre.p-chat { width: 920px; }
 #finestra-torre.p-log { width: 700px; height: 700px; }
 #finestra-torre.p-cifrario { width: 1100px; height: 760px; }
 #finestra-torre.p-ordini { width: 1370px; height: 920px; }
-#finestra-torre > header { display: flex; justify-content: space-between; align-items: center; }
-#finestra-torre h2 { font-size: 40px; }
+#finestra-torre > header, #finestra-cella > header { display: flex; justify-content: space-between; align-items: center; }
+#finestra-torre h2, #finestra-cella h2 { font-size: 40px; }
 #finestra-torre h3 { font-weight: normal; font-size: 16px; text-transform: uppercase; letter-spacing: 2px; color: var(--testo-tenue); margin-bottom: 6px; }
 #finestra-torre h4 { font-weight: normal; font-size: 20px; }
 #finestra-torre nav { display: flex; gap: 4px; }
