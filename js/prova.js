@@ -84,10 +84,41 @@
         t("aggiorna_traduzione", "g1", "cella Blu?");
         t("aggiorna_archivio", [
             { round: 1, rapporti: [], log: [0], ordine: null, messaggiSpia: {}, oraAria: null },
-            { round: 2, rapporti: [{ cella: 2, azione: "obbedire" }, { cella: 4, azione: "obbedire" }],
+            { round: 2, rapporti: [
+                  { cella: 2, azione: "obbedire", destinatario: null, frammenti: [], bigliettino: "", inventario: { verde: 3 } },
+                  { cella: 4, azione: "passare", destinatario: 0, frammenti: ["viola"], bigliettino: "Aspetto il quinto", inventario: { viola: 2 } }],
               log: [0, 2], ordine: null, messaggiSpia: {}, oraAria: null },
             { round: 3, rapporti: [], log: [1, 4], ordine: { tipo: "ispezione", cella: null },
-              messaggiSpia: { 3: ["g1", "g4"] }, oraAria: { voti: [], accusato: 3, esito: "informatore" } }]);
+              messaggiSpia: { 3: ["g1", "g4"] }, oraAria: {
+                  voti: [{ da: 0, contro: 3 }, { da: 1, contro: 3 }, { da: 2, contro: null }], accusato: 3, esito: "informatore",
+                  chat: [{ da: 0, testo: "Secondo me è Giallo." }, { da: 1, testo: "Anche secondo me." }] } }]);
+    }
+
+    // il caso più lungo: 5 colori, 5 parole lunghe, Informatore, allarme
+    function casoLungo() {
+        t("rapporto_sguardo", 4, { cella: 2, azione: "passare", destinatario: 4,
+            frammenti: ["rosso", "blu", "verde", "giallo", "viola"],
+            bigliettino: "Precipitevolissimevolmente ricostruiremo incontrovertibilmente appuntamento contemporaneamente",
+            inventario: { rosso: 12, blu: 11, verde: 10, giallo: 13, viola: 14 } });
+        t("rapporto_ispezione", 4, [{ cella: 0, quanti: 5 }, { cella: 2, quanti: 60 }, { cella: 4, quanti: 2 }]);
+    }
+
+    // stanza del Guardiano con un anello diverso (primo round, o meno giocatori)
+    function stanzaIniziale(quanti) {
+        var lista = PRIGIONIERI.slice(0, quanti);
+        t("inizia_vista", { numero: 5, ruolo: "guardiano", colore: null, prigionieri: lista,
+            tessereTotali: quanti + 1, roundTotali: 8, vigilanzaIniziale: quanti === 2 ? 8 : 14 });
+        t("aggiorna_vigilanza", quanti === 2 ? 8 : 14);
+        t("aggiorna_prigionieri", lista.map(function (p) { return { numero: p.numero, marchi: 0, ruolo: "leale" }; }));
+        t("aggiorna_ordini", ["sorveglianza", "ispezione", "silenzio"]);
+        t("cambia_fase", "scelta", 1, 45);
+    }
+
+    function chatLunga() {
+        oraAria("guardiano", "chat");
+        for (var i = 1; i <= 36; i++) {
+            t("messaggio_chat", [0, 1, 2, 4][i % 4], "Messaggio numero " + i + ": chi ha i frammenti li passi al vicino.");
+        }
     }
 
     function oraAria(chi, momento, silenzio) {
@@ -169,7 +200,17 @@
             "S2-I informatore": function () { prigioniero("informatore"); t("cambia_fase", "scelta", 5, 22); },
             "S3 scelta": function () { guardiano(); datiTorre(); t("cambia_fase", "scelta", 4, 31); },
             "S3 rapporti": function () { guardiano(); datiTorre(); t("cambia_fase", "risoluzione", 4, null); rapporti(); },
+            "S3 rapporti (caso lungo)": function () { guardiano(); datiTorre(); t("cambia_fase", "risoluzione", 4, null); rapporti(); casoLungo(); },
             "S3 ordine": function () { guardiano(); datiTorre(); t("cambia_fase", "ordine", 4, 7); rapporti(); },
+            "S3 sorveglianza attiva": function () {
+                guardiano(); datiTorre(); t("annuncia_ordine", "sorveglianza", 1); t("cambia_fase", "scelta", 4, 31);
+            },
+            "S3 round 1": function () { stanzaIniziale(5); },
+            "S3 con 3 giocatori": function () { stanzaIniziale(2); },
+            "S3 archivio aperto": function () {
+                guardiano(); datiTorre(); t("cambia_fase", "scelta", 4, 31);
+                c_apri_pannello("detenuto", 2);
+            },
             "S4 scelta": function () { spia(); t("cambia_fase", "scelta", 5, 24); },
             "S4 ordine": function () { spia(); t("cambia_fase", "ordine", 5, 7); t("esito_spionaggio", 5, 1, "passare"); },
             "S5 vince il Partito": function () { rivelazione("guardiano"); },
@@ -195,6 +236,9 @@
             "Esito: innocente": function () { oraAria("leale", "risultato:innocente"); },
             "Esito: nessuno": function () { oraAria("leale", "risultato:nessuno"); },
             "Guardiano chat": function () { oraAria("guardiano", "chat"); },
+            "Guardiano chat (40)": chatLunga,
+            "Guardiano voto": function () { oraAria("guardiano", "voto"); },
+            "Guardiano silenzio": function () { oraAria("guardiano", "chat", true); },
             "Guardiano esito": function () { oraAria("guardiano", "risultato:informatore"); },
             "Spia in corso": function () { oraAria("spia", "chat"); },
             "Spia esito": function () { oraAria("spia", "risultato:innocente"); },

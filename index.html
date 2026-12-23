@@ -108,53 +108,48 @@
             <button type="button" id="conferma-prigioniero" class="btn conferma" disabled>Conferma</button>
         </section>
 
-        <!-- S3: torre del Guardiano -->
+        <!-- S3: stanza del Guardiano. La stanza riempie tutta l'area:
+             le informazioni stanno dentro gli oggetti disegnati -->
         <section id="s3" class="schermata">
-            <header class="barra">
+            <div id="stanza">
+                <!-- 5 monitor (creati da client.js), uno per prigioniero -->
+                <div id="monitor"></div>
+                <!-- le 13 righe della colonna: 5 detenuti e 8 round -->
+                <div id="archivio-colonna" aria-label="Archivio"></div>
+                <button type="button" id="schermo-chat" class="oggetto"></button>
+                <button type="button" id="schermo-log" class="oggetto"></button>
+                <button type="button" id="floppy" class="oggetto">
+                    <img src="img/floppy.png" alt="" />
+                    <span class="etichetta-oggetto"></span>
+                </button>
+                <button type="button" id="quaderno" class="oggetto">
+                    <span class="etichetta-oggetto">Cifrario</span>
+                    <span class="nuovo" hidden>Nuovo messaggio</span>
+                </button>
+            </div>
+
+            <header class="striscia">
                 <p class="testo-round"></p>
-                <div class="timer"><span class="cuore" aria-hidden="true">♥</span><span class="tempo">--</span></div>
                 <p class="banner-piccolo" hidden></p>
+                <div class="timer"><span class="cuore" aria-hidden="true">♥</span><span class="tempo">--</span></div>
                 <div id="vigilanza"><span class="etichetta">Vigilanza</span><span class="punti"></span><span class="conto"></span></div>
             </header>
-            <div class="scena" id="scena-torre">
-                <img id="img-torre" src="img/torre.jpg" alt="La sala monitor della Torre" />
-            </div>
-            <div id="monitor"></div>
-            <form id="editor-nota" class="finestra" hidden>
-                <h2></h2>
-                <label for="nota-testo">Nota (max 40 caratteri)</label>
-                <input id="nota-testo" type="text" maxlength="40" autocomplete="off" />
-                <div class="riga etichette">
-                    <button type="button" class="btn" data-etichetta="">Nessuna</button>
-                    <button type="button" class="btn" data-etichetta="sospetto">Sospetto</button>
-                    <button type="button" class="btn" data-etichetta="leale">Leale?</button>
-                    <button type="button" class="btn" data-etichetta="informatore">Informatore</button>
-                </div>
-                <div class="riga">
-                    <button type="submit" class="btn pieno">Salva</button>
-                    <button type="button" class="btn chiudi">Annulla</button>
-                </div>
-            </form>
 
-            <aside class="pannello"></aside>
-            <div id="schede">
-                <button type="button" class="btn" data-scheda="round" aria-pressed="true">Round</button>
-                <button type="button" class="btn" data-scheda="archivio" aria-pressed="false">Archivio</button>
-                <button type="button" class="btn" data-scheda="cifrario" aria-pressed="false">Cifrario</button>
-            </div>
-            <div id="contenuto-schede" class="riquadro">
-                <div data-contenuto="round"></div>
-                <div data-contenuto="archivio" hidden></div>
-                <div data-contenuto="cifrario" hidden></div>
-            </div>
-            <p class="etichetta" id="titolo-ordini">Ordini del Partito</p>
-            <div id="ordini">
-                <button type="button" class="btn" data-ordine="sorveglianza" aria-pressed="false"><b>Sorveglianza speciale</b><small></small></button>
-                <button type="button" class="btn" data-ordine="ispezione" aria-pressed="false"><b>Ispezione generale</b><small></small></button>
-                <button type="button" class="btn" data-ordine="silenzio" aria-pressed="false"><b>Silenzio</b><small></small></button>
-            </div>
+            <button type="button" id="conferma-guardiano" class="btn conferma" disabled>Conferma</button>
+            <div id="istruzione" role="status" hidden><span></span><button type="button" class="btn">Annulla</button></div>
             <p class="errore" role="alert" hidden></p>
-            <button type="button" id="conferma-guardiano" class="btn conferma" disabled>Conferma osservazioni</button>
+
+            <!-- pannello ingrandito: uno solo alla volta -->
+            <div id="velo-torre" hidden>
+                <div id="finestra-torre" role="dialog" aria-modal="true" aria-labelledby="titolo-finestra" tabindex="-1">
+                    <header>
+                        <h2 id="titolo-finestra"></h2>
+                        <button type="button" class="btn chiudi-pannello" aria-label="Chiudi">✕</button>
+                    </header>
+                    <nav hidden></nav>
+                    <div class="corpo"></div>
+                </div>
+            </div>
         </section>
 
         <!-- S4: postazione della Spia -->
@@ -231,7 +226,6 @@
                             <button type="submit" class="btn pieno">Invia</button>
                         </div>
                     </form>
-                    <p class="sola-lettura">Sola lettura: il Guardiano non può scrivere né votare.</p>
                 </div>
                 <div id="o2-voto" hidden>
                     <p class="domanda"></p>

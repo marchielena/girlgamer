@@ -106,7 +106,6 @@ input::placeholder { color: #8fab9c; }
     position: absolute; left: 1320px; top: 18px; width: 560px; height: 44px; line-height: 40px;
     text-align: center; border: 2px solid var(--verde); background: var(--riquadro-alto); font-size: 18px;
 }
-#s3 .banner-piccolo { left: 410px; width: 440px; font-size: 16px; }
 
 /* ---------------- S0 attesa ---------------- */
 #s0 { text-align: center; padding-top: 380px; background: url("../img/panopticon.jpg") center / cover; }
@@ -143,7 +142,7 @@ input::placeholder { color: #8fab9c; }
 .cellina.vicino { border: 2px solid var(--testo); }
 .cellina.io { border: 3px solid var(--verde); }
 .cellina .testi { min-width: 0; text-align: left; }
-.cellina .testi span, .monitor .nome > span, .cella-spia .nome > span { display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cellina .testi span, .cella-spia .nome > span { display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cellina .testi span { max-width: 136px; }
 button.cellina:hover:not(:disabled) { background: var(--riquadro-alto); border-color: var(--verde); }
 button.cellina:disabled { cursor: default; }
@@ -215,51 +214,173 @@ button.cellina[aria-pressed="true"] { background: var(--verde); color: var(--ner
 #blocco .grande { font-size: 38px; }
 #s2.bloccato #azioni, #s2.bloccato #dettagli { opacity: .3; }
 
-/* ---------------- S3 torre ---------------- */
-/* immagine 1900x1069 scalata a 1635x920 e spostata: così i 5 monitor si vedono interi */
-#img-torre { position: absolute; left: -172px; top: 0; width: 1635px; height: 920px; }
-#vigilanza { position: absolute; left: 1090px; top: 0; width: 800px; height: 77px; display: flex; align-items: center; gap: 10px; font-size: 17px; white-space: nowrap; }
-#vigilanza .punti { display: flex; gap: 4px; }
-#vigilanza i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--verde); }
-#vigilanza i.pieno { background: var(--verde); }
-#vigilanza i.in-uso { animation: lampeggia .8s infinite; }
-@keyframes lampeggia { 50% { opacity: .2; } }
+/* ---------------- S3 stanza del Guardiano ---------------- */
+#stanza { position: absolute; inset: 0; background: url("../img/stanza-guardiano.jpg") 0 0 / 1900px 1000px; }
+.oggetto { position: absolute; border: 0; background: transparent; color: var(--testo); overflow: hidden; }
+.oggetto:hover { box-shadow: inset 0 0 0 3px var(--verde); }
 
-.monitor { position: absolute; background: #123f2c; overflow: hidden; }
-.monitor .seleziona { position: absolute; inset: 0; width: 100%; background: transparent; border: 0; }
+/* striscia in alto */
+.striscia { position: absolute; left: 0; top: 0; width: 1900px; height: 56px; background: rgba(4,11,8,.86); z-index: 12; }
+.striscia .testo-round { top: 8px; font-size: 18px; }
+.striscia .banner-piccolo { left: 420px; top: 8px; width: 420px; height: 40px; line-height: 36px; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.striscia .timer { position: absolute; left: 860px; top: 4px; width: 180px; height: 48px; display: flex; align-items: center; justify-content: center; gap: 12px; border: 2px solid var(--verde); border-radius: 8px; }
+.striscia .timer .tempo { font-size: 42px; }
+.striscia .timer.urgente { border-color: var(--allarme); }
+#vigilanza { position: absolute; right: 20px; top: 0; height: 56px; display: flex; align-items: center; gap: 10px; font-size: 17px; white-space: nowrap; }
+#vigilanza .punti { display: flex; gap: 4px; }
+#vigilanza i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--verde); }
+#vigilanza i.pieno { background: var(--verde); }
+#vigilanza i.in-uso { background: var(--testo); border-color: #fff; animation: lampeggia 2s infinite; }
+@keyframes lampeggia { 50% { opacity: .35; } }
+
+/* monitor delle celle */
+.monitor { position: absolute; overflow: hidden; }
+.mon-sfondo { position: absolute; inset: 0; background: url("../img/cella.jpg") center / cover; filter: brightness(.45) saturate(.5) sepia(.5) hue-rotate(70deg) blur(1px); }
+/* disturbo fermo: righe di scansione e fasce, senza sfarfallio */
+.mon-sfondo::after, #schermo-chat.spenta::after {
+    content: ""; position: absolute; inset: 0;
+    background: repeating-linear-gradient(0deg, rgba(0,0,0,.45) 0 1px, transparent 1px 4px),
+        repeating-linear-gradient(0deg, transparent 0 37px, rgba(125,240,168,.12) 37px 44px, transparent 44px 71px);
+}
+.monitor.chiaro .mon-sfondo { filter: brightness(.9); }
+.monitor.chiaro .mon-sfondo::after { display: none; }
+.monitor.spia .mon-sfondo { filter: grayscale(1) brightness(.35); }
+.monitor.spento .mon-sfondo { background: #050807; filter: none; }
+.monitor .seleziona { position: absolute; inset: 0; width: 100%; background: transparent; border: 0; z-index: 1; }
 .monitor .seleziona:hover:not(:disabled) { box-shadow: inset 0 0 0 4px var(--verde); }
 .monitor .seleziona:disabled { cursor: default; }
 .monitor .seleziona:focus-visible { outline-offset: -8px; }
-.monitor.scelta { box-shadow: inset 0 0 0 6px #fff; }
-.monitor.vuoto, .monitor.spia { background: #2c3733; }
-.monitor .info { position: relative; pointer-events: none; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
-.monitor .nome { font-size: 22px; display: flex; align-items: center; max-width: 100%; white-space: nowrap; overflow: hidden; }
+.monitor.puntabile .seleziona { box-shadow: inset 0 0 0 3px var(--testo); }
+.monitor.scelta .seleziona { box-shadow: inset 0 0 0 5px #fff, inset 0 0 24px 6px var(--verde); }
+.monitor.sorvegliata .seleziona { border: 5px dashed var(--giallo); }
+.mon-info { position: relative; z-index: 2; pointer-events: none; height: 100%; padding: 5px 8px 4px; display: flex; flex-direction: column; gap: 2px; align-items: flex-start; font-size: 16px; line-height: 1.1; }
+.mon-info > p, .mon-colori { background: rgba(4,11,8,.82); padding: 0 5px; flex: none; max-width: 100%; overflow-wrap: anywhere; }
+.mon-nome { display: flex; align-items: center; font-size: 20px; margin-right: 0; }
+.mon-info > .mon-nome { max-width: calc(100% - 46px); }
+.mon-nome span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mon-tag { display: flex; flex-wrap: wrap; gap: 2px; }
+.mon-tag .tag { padding: 0 6px; }
+.mon-tag .tag:not(.forte) { background: rgba(4,11,8,.85); }
+.mon-info > .mon-azione { font-size: 20px; color: #fff; }
+.mon-colori span { white-space: nowrap; }
+.mon-colori b { font-weight: normal; color: var(--testo-tenue); }
+.mon-colori .quadrato { width: 11px; height: 11px; margin-right: 3px; vertical-align: 0; }
+.mon-info > .mon-centro { align-self: center; margin: auto 0 0; font-size: 24px; }
+.spento .mon-info > .mon-centro { margin: auto; color: var(--testo-tenue); }
+.spia .mon-info > .mon-riga { align-self: center; margin-bottom: auto; }
+.mon-info > .mon-segno { margin-top: auto; align-self: center; background: var(--testo); color: var(--nero); padding: 1px 12px; }
+.monitor .matita { position: absolute; z-index: 3; right: 6px; top: 6px; width: 42px; height: 42px; min-height: 0; padding: 0; }
+.monitor .matita:hover { background: var(--riquadro-alto); }
 .tag { display: inline-block; font-size: 16px; padding: 1px 8px; border: 1px solid var(--testo); background: rgba(4,11,8,.6); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tag.forte { background: var(--testo); color: var(--nero); }
 .tag.allarme { border-color: var(--allarme); color: var(--allarme); }
-.monitor .allarme { position: absolute; right: 10px; top: 44px; }
-.monitor .matita { position: absolute; right: 8px; bottom: 8px; width: 44px; height: 44px; padding: 0; }
-.monitor .timbro-visto { position: absolute; left: 50%; top: 56%; transform: translate(-50%, -50%) rotate(-10deg); font-family: var(--font-titoli); font-size: 44px; padding: 0 16px; background: var(--testo); color: #7a120c; border: 3px solid #7a120c; pointer-events: none; }
-#editor-nota { left: 350px; top: 320px; width: 600px; }
 
-#schede { position: absolute; left: 1320px; top: 100px; width: 560px; display: flex; gap: 8px; }
-#schede .btn { flex: 1; height: 50px; }
-#contenuto-schede { left: 1320px; top: 166px; width: 560px; height: 560px; overflow: auto; }
-#contenuto-schede h3 { font-weight: normal; margin: 4px 0 8px; font-size: 16px; text-transform: uppercase; letter-spacing: 2px; color: var(--testo-tenue); }
-.blocco-testo { margin-bottom: 16px; }
-.rapporto { border: 1px solid var(--linea); padding: 8px 12px; margin-bottom: 8px; background: var(--pannello); overflow-wrap: anywhere; }
-.rapporto.visto { border: 3px solid var(--testo); }
-.round-archivio { width: 100%; text-align: left; margin-bottom: 6px; }
-.dettaglio-archivio { border: 1px solid var(--linea); padding: 8px 12px; margin-bottom: 8px; font-size: 18px; }
-.voce-glifo { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
-.voce-glifo .quando { width: 90px; font-size: 16px; color: var(--testo-tenue); }
+/* colonna dell'archivio: 13 righe sopra quelle disegnate */
+#archivio-colonna { position: absolute; left: 110px; top: 164px; width: 185px; height: 515px; }
+.riga-archivio { position: absolute; left: 0; width: 185px; height: 38px; display: flex; align-items: center; padding: 0 6px; background: transparent; border: 0; font-size: 14px; white-space: nowrap; }
+.riga-archivio:hover:not(:disabled) { background: var(--riquadro-alto); box-shadow: inset 0 0 0 2px var(--verde); }
+.riga-archivio:focus-visible { outline-offset: -4px; }
+.riga-archivio:disabled { cursor: default; color: var(--testo-tenue); }
+.riga-archivio .pallino { width: 11px; height: 11px; margin-right: 6px; }
+.riga-nome { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; }
+.riga-spia { margin-left: 4px; }
+.riga-archivio.spenta { color: var(--testo-tenue); background: rgba(4,11,8,.5); } /* round non ancora giocati */
+
+/* schermo chat e schermo log */
+#schermo-chat, #schermo-log { display: flex; flex-direction: column; gap: 3px; font-size: 14px; line-height: 1.25; text-align: left; }
+#schermo-chat { left: 1641px; top: 90px; width: 183px; height: 108px; padding: 6px 8px; }
+#schermo-chat b, #schermo-log b { font-weight: normal; text-transform: uppercase; }
+#schermo-chat > span { display: block; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; }
+#schermo-chat .pallino, #schermo-log .pallino { width: 10px; height: 10px; margin-right: 5px; }
+#schermo-chat.spenta, #schermo-chat.silenzio, #schermo-chat.voto { justify-content: center; align-items: center; text-align: center; }
+#schermo-chat.spenta::after { pointer-events: none; }
+#schermo-chat.spenta b { position: relative; z-index: 1; background: var(--nero); padding: 2px 6px; }
+#schermo-log { left: 1625px; top: 262px; width: 210px; height: 281px; padding: 10px; }
+.voce-log { display: flex; align-items: center; }
+.voce-log span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nota-log { margin-top: 6px; color: var(--testo-tenue); }
+
+/* floppy degli Ordini e quaderno del cifrario */
+#floppy { left: 1590px; top: 832px; width: 132px; height: 140px; overflow: visible; transform: rotate(-9deg); }
+#floppy:hover { box-shadow: none; transform: rotate(-4deg) scale(1.05); }
+#floppy img { display: block; width: 132px; filter: drop-shadow(5px 9px 6px #000); }
+.etichetta-oggetto { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; background: var(--nero); border: 1px solid var(--verde); border-radius: 4px; padding: 1px 8px; font-size: 16px; }
+#floppy .etichetta-oggetto { bottom: -2px; }
+#floppy.attivo img { animation: brilla 2.4s ease-in-out infinite; filter: drop-shadow(0 0 14px var(--verde)); }
+@keyframes brilla { 50% { filter: drop-shadow(0 0 30px #fff); } }
+#quaderno { left: 800px; top: 826px; width: 245px; height: 122px; overflow: visible; border-radius: 10px; }
+#quaderno:hover, #quaderno:focus-visible { box-shadow: 0 0 0 3px var(--verde), 0 0 22px var(--verde); }
+#quaderno .etichetta-oggetto { bottom: -14px; }
+#quaderno .nuovo { position: absolute; right: -20px; top: -10px; background: var(--testo); color: var(--nero); font-size: 16px; padding: 1px 8px; border-radius: 4px; }
+
+/* conferma, istruzioni ed errori, tra i monitor bassi e le tastiere */
+#conferma-guardiano { left: 760px; top: 747px; width: 380px; height: 48px; font-size: 21px; padding: 0 8px; min-height: 0; }
+#conferma-guardiano:disabled { background: var(--nero); }
+#istruzione { position: absolute; left: 650px; top: 800px; width: 600px; display: flex; justify-content: center; align-items: center; gap: 14px; background: var(--nero); border: 2px solid var(--testo); padding: 2px 8px; font-size: 18px; z-index: 2; }
+#istruzione .btn { min-height: 0; padding: 0 12px; }
+#s3 .errore { left: 650px; top: 800px; width: 600px; text-align: center; z-index: 11; }
+#s3 #istruzione:not([hidden]) ~ .errore { top: 838px; }
+
+/* pannello ingrandito */
+#velo-torre { position: absolute; left: 0; top: 56px; width: 1900px; height: 944px; z-index: 10; background: rgba(3,6,5,.72); display: flex; align-items: center; justify-content: center; }
+#finestra-torre { width: 1240px; height: 860px; display: flex; flex-direction: column; gap: 10px; padding: 16px 22px; background: var(--pannello); border: 3px solid var(--verde); border-radius: 12px; box-shadow: 0 20px 60px #000; }
+#finestra-torre:focus { outline: none; }
+#finestra-torre.p-chat { width: 920px; }
+#finestra-torre.p-log { width: 700px; height: 700px; }
+#finestra-torre.p-cifrario { width: 1100px; height: 760px; }
+#finestra-torre.p-ordini { width: 1370px; height: 920px; }
+#finestra-torre > header { display: flex; justify-content: space-between; align-items: center; }
+#finestra-torre h2 { font-size: 40px; }
+#finestra-torre h3 { font-weight: normal; font-size: 16px; text-transform: uppercase; letter-spacing: 2px; color: var(--testo-tenue); margin-bottom: 6px; }
+#finestra-torre h4 { font-weight: normal; font-size: 20px; }
+#finestra-torre nav { display: flex; gap: 4px; }
+.linguetta { flex: 2; min-width: 0; padding: 4px 6px; font-size: 16px; display: flex; align-items: center; justify-content: center; white-space: nowrap; }
+.linguetta span { overflow: hidden; text-overflow: ellipsis; }
+.linguetta.round { flex: 0 0 52px; }
+.linguetta[aria-pressed="true"] .pallino { outline: 2px solid var(--nero); }
+#finestra-torre .corpo { flex: 1; min-height: 0; overflow: auto; overflow-wrap: anywhere; font-size: 18px; }
+.p-chat .corpo { display: flex; flex-direction: column; gap: 10px; }
+.chat-lista { flex: 1; min-height: 0; overflow: auto; border: 1px solid var(--linea); background: var(--nero); padding: 12px; }
+.messaggio { display: flex; gap: 14px; margin-bottom: 8px; }
+.messaggio b { font-weight: normal; flex: 0 0 230px; display: flex; align-items: center; align-self: flex-start; white-space: nowrap; overflow: hidden; }
+.messaggio span { min-width: 0; }
+.p-round .messaggio { display: block; }
+.p-round .messaggio b { display: inline; margin-right: 8px; }
+.due-colonne { display: flex; gap: 24px; align-items: flex-start; }
+.due-colonne > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.due-colonne:not(.uguali) > div:first-child { flex: 0 0 500px; }
+.scheda-foto { width: 100%; height: 281px; object-fit: cover; }
+.form-nota { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; border-top: 1px solid var(--linea); padding-top: 8px; }
+.form-nota .etichette { display: flex; gap: 6px; }
+.etichette .btn { padding: 4px 12px; }
+.stato-nota { font-size: 16px; color: var(--allarme); }
+.voce { margin-bottom: 10px; }
+.rapporto { border: 1px solid var(--linea); padding: 8px 12px; margin-bottom: 8px; background: var(--riquadro); }
+.rapporto .mon-colori { background: none; padding: 0; }
+.rapporto .quadrato { width: 12px; height: 12px; margin-right: 4px; vertical-align: 0; }
+.rosso { color: var(--allarme); }
+#finestra-torre .nome { display: inline-flex; align-items: center; }
+.p-log section { margin-bottom: 16px; }
+.voti-piccoli li { display: flex; gap: 10px; flex-wrap: wrap; font-size: 16px; }
+.voti-piccoli li > span { display: flex; align-items: center; }
+.voce-glifo { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.voce-glifo .quando { width: 80px; flex: none; font-size: 16px; color: var(--testo-tenue); }
 .glifo { display: inline-flex; width: 56px; height: 56px; align-items: center; justify-content: center; border: 2px solid var(--testo); border-radius: 4px; flex: none; }
 .glifo svg, .slot svg, .tastiera svg { width: 70%; height: 70%; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
-#titolo-ordini { position: absolute; left: 1320px; top: 736px; }
-#ordini { position: absolute; left: 1320px; top: 760px; width: 560px; height: 120px; display: flex; gap: 8px; }
-#ordini .btn { flex: 1; text-align: left; display: flex; flex-direction: column; justify-content: space-between; padding: 8px 10px; font-size: 18px; }
-#ordini b { font-weight: normal; }
-#ordini small { font-size: 16px; }
+
+/* Ordini: l'immagine intera con tre aree cliccabili sopra i tre schermi */
+.p-ordini .corpo { display: flex; flex-direction: column; align-items: center; gap: 10px; overflow: hidden; }
+.tavola-ordini { position: relative; width: 1308px; height: 735px; flex: none; }
+.tavola-ordini img { display: block; width: 100%; height: 100%; }
+.area-ordine { position: absolute; top: 9%; width: 30%; height: 84.5%; background: transparent; border: 3px solid transparent; border-radius: 16px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 14px; }
+.area-ordine span { background: var(--nero); border: 2px solid var(--testo); padding: 4px 10px; font-size: 18px; max-width: 92%; }
+.area-ordine.libero:hover { border-color: #fff; }
+.area-ordine.scelto { border: 6px solid #fff; }
+.area-ordine.scelto span { background: var(--testo); color: var(--nero); }
+.area-ordine.usato { background: rgba(3,6,5,.72); }
+.area-ordine.usato span { border-color: var(--allarme); color: var(--allarme); }
+.area-ordine.chiuso span { border-style: dashed; }
+.area-ordine[aria-disabled="true"] { cursor: not-allowed; }
 
 /* ---------------- S4 spia ---------------- */
 #scena-spia img { width: 100%; height: 100%; object-fit: cover; filter: brightness(.45); }
@@ -360,7 +481,6 @@ button.cellina[aria-pressed="true"] { background: var(--verde); color: var(--ner
 #o2-chat li .autore { width: 280px; flex: none; display: flex; align-items: center; align-self: flex-start; overflow: hidden; white-space: nowrap; }
 #o2-chat li .msg { overflow-wrap: anywhere; min-width: 0; }
 #o2-chat .btn { width: 160px; }
-.sola-lettura { border: 2px dashed var(--linea); padding: 14px; text-align: center; color: var(--testo-tenue); }
 .schede-voto { display: flex; gap: 14px; flex: 1; align-items: flex-start; }
 .schede-voto .btn { flex: 1; min-width: 0; height: 200px; font-size: 26px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
 .schede-voto .pallino { width: 40px; height: 40px; margin: 0; }

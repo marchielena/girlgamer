@@ -34,12 +34,6 @@ var c_NOMI_FASI = {
 var c_COLORI = ["rosso", "blu", "verde", "giallo", "viola"];
 var c_NUMERO_SCHEDA = { rosso: 1, blu: 2, verde: 3, giallo: 4, viola: 5 };
 
-// posizione dei 5 monitor veri nell'immagine della Torre, in pixel dell'area di gioco
-var c_MONITOR = [
-    [152, 232, 322, 208], [507, 232, 298, 208], [840, 232, 309, 208],
-    [319, 492, 338, 210], [699, 492, 338, 210]
-];
-
 // disegni dei glifi (SVG in un quadrato 40x40)
 var c_GLIFI = {
     g0: '<path d="M20 5 34 20 20 35 6 20Z"/>',
@@ -72,9 +66,10 @@ function c_stato_iniziale() {
         azione: null, destinatario: null, selezione: {}, esitoTesto: "", occhi: null,
         // Guardiano
         vigilanza: 0, stato: {}, log: null, rapporti: null, ispezione: null, messaggi: [],
-        ordiniDisponibili: [], note: {}, traduzioni: {}, archivio: [], roundAperto: null,
+        ordiniDisponibili: [], note: {}, traduzioni: {}, archivio: [], diario: {},
         celle: [], osservate: [], sceltaOrdine: null, cellaOrdine: null, visti: [],
-        etichettaScelta: "", notaDi: null,
+        // pannello ingrandito {tipo, valore}, testi non salvati, avvisi
+        pannello: null, bozze: {}, nuovoSpia: false, chatAutoRound: null,
         // Spia
         legenda: [], votatoDa: [], bersaglio: null, spiato: null, esitoSpia: null,
         composto: { cella: null, azione: null },
@@ -151,50 +146,113 @@ $("#riservata")
 
 // --- Guardiano ---
 $("#monitor").on("click", ".seleziona", function () {
-    var numero = Number($(this).data("numero"));
-    if (c_s.fase === "scelta" && !c_bloccato()) {
+    var numero = Number($(this).attr("data-numero"));
+    if (c_bloccato()) return;
+    $("#s3 .errore").prop("hidden", true);
+    if (c_s.fase === "scelta") {
         var i = c_s.celle.indexOf(numero);
         if (i !== -1) c_s.celle.splice(i, 1);
-        else if (c_s.celle.length < Math.min(2, c_s.vigilanza)) c_s.celle.push(numero);
+        else if (c_s.celle.length < c_max_celle()) c_s.celle.push(numero);
+        else {
+            c_errore_torre(c_max_celle() < 2 ? "Vigilanza insufficiente."
+                : "Al massimo 2 celle: clicca una scelta per toglierla.");
+        }
     }
-    else if (c_s.fase === "ordine" && !c_bloccato() && c_s.sceltaOrdine === "sorveglianza") {
+    else if (c_s.fase === "ordine" && c_s.sceltaOrdine === "sorveglianza") {
         c_s.cellaOrdine = numero;
     }
     c_disegna_torre();
-    $('#monitor .seleziona[data-numero="' + numero + '"]').focus();
+}).on("click", ".matita", function () {
+    var numero = Number($(this).attr("data-numero"));
+    c_apri_pannello("detenuto", numero, '#monitor .matita[data-numero="' + numero + '"]');
+    $("#nota-testo").focus();
 });
 
-$("#monitor").on("click", ".matita", function () { c_apri_nota(Number($(this).data("numero"))); });
+$("#archivio-colonna").on("click", "button", function () {
+    var i = Number($(this).attr("data-riga"));
+    var ritorno = '#archivio-colonna [data-riga="' + i + '"]';
+    if (i < 5) c_apri_pannello("detenuto", c_s.prigionieri[i].numero, ritorno);
+    else c_apri_pannello("round", i - 4, ritorno);
+});
 
-$("#editor-nota").on("click", ".etichette button", function () {
-    c_s.etichettaScelta = $(this).attr("data-etichetta");
-    c_disegna_etichette();
-}).on("submit", function (e) {
+$("#schermo-chat").on("click", function () { c_apri_pannello("chat", null, "#schermo-chat"); });
+$("#schermo-log").on("click", function () { c_apri_pannello("log", null, "#schermo-log"); });
+$("#floppy").on("click", function () { c_apri_pannello("ordini", null, "#floppy"); });
+$("#quaderno").on("click", function () { c_apri_pannello("cifrario", null, "#quaderno"); });
+
+// si chiude con la X, con un click fuori o con Esc
+$("#velo-torre").on("click", function (e) { if (e.target === this) c_chiudi_pannello(); });
+$("#finestra-torre").on("click", ".chiudi-pannello", c_chiudi_pannello);
+$(document).on("keydown", function (e) {
+    if (c_s.fase === null || c_s.ruolo !== "guardiano") return;
+    if (e.key === "Escape") {
+        if (c_s.pannello) c_chiudi_pannello();
+        else if (c_s.sceltaOrdine === "sorveglianza" && !c_bloccato()) $("#istruzione button").click();
+    }
+    // Tab resta dentro il pannello aperto
+    else if (e.key === "Tab" && c_s.pannello) {
+        var f = $("#finestra-torre").find("button, input, [tabindex='0']").filter(":enabled:visible");
+        var i = f.index(document.activeElement);
+        if (e.shiftKey && i <= 0) { f.last().focus(); e.preventDefault(); }
+        else if (!e.shiftKey && (i === f.length - 1 || i === -1)) { f.first().focus(); e.preventDefault(); }
+    }
+});
+
+$("#finestra-torre").on("click", ".linguetta", function () {
+    c_salva_traduzioni();
+    c_s.pannello = { tipo: $(this).attr("data-tipo"), valore: Number($(this).attr("data-valore")) };
+    $("#finestra-torre .corpo").scrollTop(0);
+    c_disegna_pannello();
+}).on("input", "#nota-testo", function () {
+    c_bozza_nota($(this).closest("form")).testo = $(this).val();
+    $(".stato-nota").text("Non ancora salvata");
+}).on("click", ".etichette button", function () {
+    c_bozza_nota($(this).closest("form")).etichetta = $(this).attr("data-etichetta");
+    c_disegna_pannello();
+}).on("submit", ".form-nota", function (e) {
     e.preventDefault();
-    batur.sendControl("scrivi_nota", c_s.notaDi, $("#nota-testo").val(), c_s.etichettaScelta || null);
-    $(this).prop("hidden", true);
-});
-
-$("#schede").on("click", "button", function () {
-    c_apri_scheda($(this).data("scheda"));
-});
-
-$("#contenuto-schede").on("click", ".round-archivio", function () {
-    var r = Number($(this).data("round"));
-    c_s.roundAperto = c_s.roundAperto === r ? null : r;
-    c_disegna_archivio();
-    $('.round-archivio[data-round="' + r + '"]').focus();
-}).on("change", "input.traduzione", function () {
-    batur.sendControl("scrivi_traduzione", $(this).data("glifo"), $(this).val());
-});
-
-$("#ordini").on("click", "button", function () {
-    if (c_s.fase !== "ordine" || c_bloccato()) return;
-    var ordine = $(this).data("ordine");
+    var numero = Number($(this).attr("data-numero"));
+    var bozza = c_bozza_nota($(this));
+    delete c_s.bozze["nota" + numero];
+    batur.sendControl("scrivi_nota", numero, bozza.testo, bozza.etichetta || null);
+    $(".stato-nota").text("Inviata");
+}).on("input", "input.traduzione", function () {
+    c_s.bozze["trad" + $(this).attr("data-glifo")] = $(this).val();
+}).on("focusout", "input.traduzione", function () {
+    if (!c_sto_ridisegnando) c_salva_traduzioni();
+}).on("keydown", "input.traduzione", function (e) {
+    if (e.key === "Enter") c_salva_traduzioni();
+}).on("click", ".area-ordine", function () {
+    if ($(this).attr("aria-disabled") === "true") return;
+    var ordine = $(this).attr("data-ordine");
     c_s.sceltaOrdine = c_s.sceltaOrdine === ordine ? null : ordine;
     c_s.cellaOrdine = null;
+    c_chiudi_pannello();
+    c_disegna_torre();
+}).on("click", ".nessun-ordine", function () {
+    c_s.sceltaOrdine = null;
+    c_s.cellaOrdine = null;
+    c_chiudi_pannello();
     c_disegna_torre();
 });
+
+// annulla la Sorveglianza speciale non ancora emanata
+$("#istruzione button").on("click", function () {
+    c_s.sceltaOrdine = null;
+    c_s.cellaOrdine = null;
+    c_disegna_torre();
+    $("#floppy").focus();
+});
+
+// la bozza di nota di un prigioniero (parte dalla nota salvata)
+function c_bozza_nota(form) {
+    var numero = Number(form.attr("data-numero"));
+    if (!c_s.bozze["nota" + numero]) {
+        var nota = c_s.note[numero] || { testo: "", etichetta: null };
+        c_s.bozze["nota" + numero] = { testo: nota.testo, etichetta: nota.etichetta || "" };
+    }
+    return c_s.bozze["nota" + numero];
+}
 
 $("#conferma-guardiano").on("click", function () {
     if (c_s.fase === "scelta") {
@@ -286,7 +344,9 @@ batur.onChangeReceived("inizia_vista", function (dati) {
     c_s.numero = dati.numero;
     c_s.ruolo = dati.ruolo;
     c_s.colore = dati.colore;
-    c_s.prigionieri = dati.prigionieri;
+    // sempre in ordine di numero: così ogni cella resta sullo stesso monitor
+    // anche se il Guardiano rientra dopo una caduta di rete
+    c_s.prigionieri = dati.prigionieri.slice().sort(function (a, b) { return a.numero - b.numero; });
     c_s.tessereTotali = dati.tessereTotali;
     c_s.roundTotali = dati.roundTotali;
     c_s.vigilanzaIniziale = dati.vigilanzaIniziale;
@@ -311,6 +371,8 @@ batur.onChangeReceived("cambia_fase", function (fase, round, secondi) {
     c_s.composto = { cella: null, azione: null };
     $("#biglietto").val("");
     $(".errore").prop("hidden", true);
+    // ordine ricevuto prima di conoscere il round (rientro): vale in questo round
+    if (c_s.ordine && c_s.ordine.round === null) c_s.ordine.round = round - 1;
 
     if (fase === "scelta") {
         // nuovo round
@@ -323,7 +385,6 @@ batur.onChangeReceived("cambia_fase", function (fase, round, secondi) {
         c_s.bersaglio = null;
         c_s.spiato = null;
         c_s.esitoSpia = c_s.esitoSpia && c_s.esitoSpia.round === round ? c_s.esitoSpia : null;
-        $("#editor-nota").prop("hidden", true);
     }
     if (eraOraAria && fase.indexOf("oraAria") !== 0) {
         c_s.risultato = null;
@@ -334,6 +395,18 @@ batur.onChangeReceived("cambia_fase", function (fase, round, secondi) {
     c_imposta_timer(secondi);
     if (fase === "ruolo") c_avvia_attesa_ruolo(secondi);
     c_disegna_tutto();
+
+    // Guardiano: certi pannelli si chiudono o si aprono con la fase
+    if (c_s.ruolo !== "guardiano") return;
+    var tipo = c_s.pannello && c_s.pannello.tipo;
+    if ((tipo === "ordini" && fase !== "ordine") || (tipo === "chat" && eraOraAria && fase.indexOf("oraAria") !== 0)) {
+        c_chiudi_pannello();
+    }
+    if (fase === "ordine") c_apri_pannello("ordini", null, "#floppy");
+    if (fase === "oraAria_chat" && !c_s.silenzio && c_s.chatAutoRound !== round) {
+        c_s.chatAutoRound = round;
+        c_apri_pannello("chat", null, "#schermo-chat");
+    }
 });
 
 batur.onChangeReceived("aggiorna_timer", function (secondi) {
@@ -355,7 +428,8 @@ batur.onChangeReceived("aggiorna_memoria", function (scoperte, totali) {
 });
 
 batur.onChangeReceived("annuncia_ordine", function (ordine, cella) {
-    c_s.ordine = { tipo: ordine, cella: cella };
+    c_s.ordine = { tipo: ordine, cella: cella, round: c_s.fase === null ? null : c_s.round };
+    if (c_s.fase !== null) c_diario(c_s.round).ordine = c_s.ordine;
     var testo = c_NOMI_ORDINI[ordine] + (cella !== null ? " sulla cella " + c_nome_colore(cella) : "");
     $(".banner-piccolo").text("Ordine: " + testo).prop("hidden", false);
     $("#banner-ordine").text((c_s.ruolo === "guardiano" ? "Hai emanato: " : "Ordine del Partito: ") + testo)
@@ -366,6 +440,11 @@ batur.onChangeReceived("annuncia_ordine", function (ordine, cella) {
 
 batur.onChangeReceived("risultato_voto", function (voti, accusato, esito) {
     c_s.risultato = { voti: voti, accusato: accusato, esito: esito };
+    c_diario(c_s.round).voto = c_s.risultato;
+    if (c_s.ruolo === "guardiano") {
+        c_chiudi_pannello();
+        c_disegna_torre();
+    }
     c_disegna_oraaria();
 });
 
@@ -396,6 +475,7 @@ batur.onChangeReceived("rivelazione", function (vincitore, storico, statistiche)
 batur.onChangeReceived("scelta_ricevuta", function () {
     c_s.inviato = false;
     c_s.confermato = true;
+    if (c_s.pannello && c_s.pannello.tipo === "ordini") c_chiudi_pannello();
     if (c_s.fase === "scelta" && c_s.ruolo === "guardiano") c_s.osservate = c_s.celle.slice();
     if (c_s.fase === "scelta" && c_s.ruolo === "spia") c_s.spiato = c_s.bersaglio;
     $(".errore").prop("hidden", true);
@@ -539,22 +619,26 @@ batur.onChangeReceived("aggiorna_prigionieri", function (lista) {
 
 batur.onChangeReceived("log_sensori", function (round, celle) {
     c_s.log = { round: round, celle: celle };
+    c_diario(round).log = celle;
     c_disegna_torre();
 });
 
 batur.onChangeReceived("rapporto_sguardo", function (round, rapporto) {
     if (!c_s.rapporti || c_s.rapporti.round !== round) c_s.rapporti = { round: round, lista: [] };
     c_s.rapporti.lista.push(rapporto);
+    c_diario(round).rapporti = c_s.rapporti.lista;
     c_disegna_torre();
 });
 
 batur.onChangeReceived("rapporto_ispezione", function (round, lista) {
     c_s.ispezione = { round: round, lista: lista };
+    c_diario(round).ispezione = lista;
     c_disegna_torre();
 });
 
 batur.onChangeReceived("messaggio_spia", function (round, spia, glifoCella, glifoAzione) {
     c_s.messaggi.push({ round: round, spia: spia, glifi: [glifoCella, glifoAzione] });
+    if (!c_s.pannello || c_s.pannello.tipo !== "cifrario") c_s.nuovoSpia = true;
     c_disegna_torre();
 });
 
@@ -570,7 +654,7 @@ batur.onChangeReceived("aggiorna_nota", function (giocatore, testo, etichetta) {
 
 batur.onChangeReceived("aggiorna_traduzione", function (glifo, testo) {
     c_s.traduzioni[glifo] = testo;
-    c_disegna_cifrario();
+    c_disegna_torre();
 });
 
 // Ogni voce dell'archivio del Guardiano è:
@@ -578,7 +662,7 @@ batur.onChangeReceived("aggiorna_traduzione", function (glifo, testo) {
 //  messaggiSpia: {idSpia: [g, g]}, oraAria: null | {voti, accusato, esito}}
 batur.onChangeReceived("aggiorna_archivio", function (voci) {
     c_s.archivio = voci;
-    c_disegna_archivio();
+    c_disegna_torre();
 });
 
 // ---------- per la Spia ----------
@@ -619,6 +703,8 @@ batur.onChangeReceived("apri_ora_aria", function (round, silenzio, partecipanti)
     c_s.risultato = null;
     $("#o2-chat ul").empty();
     $("#chat-testo").val("");
+    c_diario(round).chat = [];
+    c_disegna_torre();
     c_disegna_oraaria();
 });
 
@@ -631,6 +717,8 @@ batur.onChangeReceived("messaggio_chat", function (autore, testo) {
             $("<span>").text(p.nome + " (" + c_maiuscola(p.colore) + ")")),
         $("<span class='msg'>").text(testo)));
     lista.scrollTop(lista[0].scrollHeight);
+    c_diario(c_s.round).chat.push({ autore: autore, testo: testo });
+    c_disegna_torre();
 });
 
 
@@ -648,6 +736,9 @@ function c_scala() {
 
 // riporta tutto a zero (nuova partita o riconnessione)
 function c_azzera_vista() {
+    c_ritorno_fuoco = null;
+    c_s.bozze = {};
+    c_chiudi_pannello();
     c_chiudi_eventi();
     c_ferma_replay();
     clearTimeout(c_timeout_banner);
@@ -660,7 +751,6 @@ function c_azzera_vista() {
     $("#barra-attesa div").stop(true).css("width", 0);
     $("#testo-attesa").text("");
     c_luce_calda(false);
-    c_apri_scheda("round");
 }
 
 function c_maiuscola(t) { return t ? t.charAt(0).toUpperCase() + t.slice(1) : ""; }
@@ -710,6 +800,7 @@ function c_disegna_tutto() {
     if (c_s.fase === "ruolo") id = "s1";
     else if (c_s.fase === "fine") id = "s5";
     else if (c_s.fase !== null) id = c_s.ruolo === "guardiano" ? "s3" : c_s.ruolo === "spia" ? "s4" : "s2";
+    if (id !== "s3") c_chiudi_pannello();
     $(".schermata").removeClass("attiva");
     $("#" + id).addClass("attiva");
 
@@ -1019,223 +1110,601 @@ function c_disegna_cella() {
 
 
 //----------------------------------------------------------------------------------
-// FUNZIONI: S3 torre
+// FUNZIONI: S3 stanza del Guardiano
 
-function c_apri_scheda(nome) {
-    $("#schede button").each(function () { $(this).attr("aria-pressed", $(this).data("scheda") === nome); });
-    $("[data-contenuto]").each(function () { $(this).prop("hidden", $(this).attr("data-contenuto") !== nome); });
+// posizione dei 5 schermi nell'immagine della stanza (left, top, width, height)
+var c_MONITOR = [
+    [378, 160, 371, 243], [787, 160, 347, 241], [1175, 160, 361, 241],
+    [571, 463, 392, 244], [1013, 463, 391, 244]
+];
+var c_ETICHETTE_BREVI = { sospetto: "Sosp.", leale: "Leale?", informatore: "Inform." };
+var c_DESCRIZIONI_ORDINI = {
+    sorveglianza: "La cella scelta è osservata gratis nel round successivo, e tutti lo sanno.",
+    ispezione: "Nel round successivo vedi quanti frammenti ha ogni prigioniero, ma non le azioni.",
+    silenzio: "Nella prossima Ora d'aria niente chat: si vota subito."
+};
+// le tre aree cliccabili sull'immagine img/ordini.jpg (1900 x 1068), in percentuale
+var c_AREE_ORDINI = { sorveglianza: 66, ispezione: 665, silenzio: 1264 };
+
+var c_ritorno_fuoco = null;   // selettore dell'oggetto che ha aperto il pannello
+var c_sto_ridisegnando = false;
+
+// i 5 monitor si creano una volta sola: così il focus non si perde
+c_MONITOR.forEach(function (m, k) {
+    var el = $("<div class='monitor'>").css({ left: m[0], top: m[1], width: m[2], height: m[3] });
+    el.append($("<div class='mon-sfondo' aria-hidden='true'>"),
+        $("<button type='button' class='seleziona'>"),
+        $("<div class='mon-info' id='mon-info-" + k + "'>"),
+        $("<button type='button' class='btn matita' hidden>").text("✎"));
+    $("#monitor").append(el);
+});
+// le 13 righe della colonna dell'archivio
+for (var c_i = 0; c_i < 13; c_i++) {
+    $("<button type='button' class='riga-archivio'>").attr("data-riga", c_i)
+        .css("top", c_i * 39.6).appendTo("#archivio-colonna");
+}
+
+// ---------- dati raccolti dai messaggi, divisi per round ----------
+
+// il "diario" del client: ciò che il Guardiano ha saputo in un certo round
+function c_diario(r) {
+    if (!c_s.diario[r]) c_s.diario[r] = { rapporti: [], log: null, ispezione: null, ordine: null, chat: [], voto: null };
+    return c_s.diario[r];
+}
+
+// il diario del round, completato con la voce di aggiorna_archivio (se c'è)
+function c_voce_round(r) {
+    var d = c_s.diario[r] || { rapporti: [], log: null, ispezione: null, ordine: null, chat: [], voto: null };
+    var v = c_s.archivio.find(function (x) { return x.round === r; });
+    var spie = c_s.messaggi.filter(function (m) { return m.round === r; });
+    if (v) {
+        Object.keys(v.messaggiSpia || {}).forEach(function (id) {
+            if (!spie.some(function (m) { return m.spia === Number(id); })) {
+                spie.push({ round: r, spia: Number(id), glifi: v.messaggiSpia[id] });
+            }
+        });
+    }
+    var ora = v && v.oraAria;
+    return {
+        round: r,
+        rapporti: v && v.rapporti.length ? v.rapporti : d.rapporti,
+        log: v ? v.log : d.log,
+        ispezione: d.ispezione,
+        ordine: (v && v.ordine) || d.ordine,
+        spie: spie,
+        chat: ora && ora.chat && ora.chat.length ? ora.chat.map(function (m) {
+            return { autore: m.da, testo: m.testo };
+        }) : d.chat,
+        voto: ora ? ora : d.voto,
+        giocato: !!v || r < c_s.round || d.rapporti.length > 0 || d.log !== null
+    };
 }
 
 // cella gratis per la Sorveglianza speciale emanata nel round precedente
 function c_cella_sorvegliata() {
-    return c_s.ordine && c_s.ordine.tipo === "sorveglianza" ? c_s.ordine.cella : null;
+    var o = c_s.ordine;
+    return o && o.tipo === "sorveglianza" && o.round === c_s.round - 1 ? o.cella : null;
 }
+
+function c_max_celle() { return Math.min(2, c_s.vigilanza); }
+
+// ---------- la stanza ----------
 
 function c_disegna_torre() {
     if (c_s.ruolo !== "guardiano") return;
-    var scelta = c_s.fase === "scelta", ordine = c_s.fase === "ordine", bloccato = c_bloccato();
+    c_disegna_vigilanza();
+    c_disegna_monitor();
+    c_disegna_colonna();
+    c_disegna_schermo_chat();
+    c_disegna_schermo_log();
+    c_disegna_floppy();
+    $("#quaderno .nuovo").prop("hidden", !c_s.nuovoSpia);
+    $("#quaderno").attr("aria-label", "Cifrario" + (c_s.nuovoSpia ? ", nuovo messaggio" : ""));
+    c_disegna_conferma_guardiano();
+    c_disegna_pannello();
+}
 
-    // vigilanza: un punto per unità, quelli che si stanno spendendo lampeggiano
-    var inUso = scelta ? c_s.celle.length : 0;
+function c_disegna_vigilanza() {
+    var inUso = c_s.fase === "scelta" ? c_s.celle.length : 0;
     var punti = $("#vigilanza .punti").empty();
     for (var i = 0; i < c_s.vigilanzaIniziale; i++) {
         punti.append($("<i>").toggleClass("pieno", i < c_s.vigilanza)
             .toggleClass("in-uso", i < c_s.vigilanza && i >= c_s.vigilanza - inUso));
     }
-    $("#vigilanza .conto").text(c_s.vigilanza + " di " + c_s.vigilanzaIniziale +
-        (inUso ? " (−" + inUso + " in uso)" : "") + " · max 2 per round");
-
-    // i 5 monitor: uno per prigioniero
-    var box = $("#monitor").empty();
-    c_MONITOR.forEach(function (m, k) {
-        var p = c_s.prigionieri[k];
-        var el = $("<div class='monitor'>").css({ left: m[0], top: m[1], width: m[2], height: m[3] }).appendTo(box);
-        var info = $("<div class='info'>");
-        if (!p) {
-            el.addClass("vuoto").append(info.append($("<span>").text("Cella vuota")));
-            return;
-        }
-        var stato = c_s.stato[p.numero] || { marchi: 0, ruolo: "leale" };
-        var nota = c_s.note[p.numero];
-        var spia = c_s.spie.indexOf(p.numero) !== -1;
-        var gratis = c_cella_sorvegliata() === p.numero && !ordine;
-        var scelto = (scelta && c_s.celle.indexOf(p.numero) !== -1) || (ordine && c_s.cellaOrdine === p.numero);
-        var selezionabile = !spia && !bloccato &&
-            ((scelta && !gratis && (scelto || c_s.celle.length < Math.min(2, c_s.vigilanza))) ||
-             (ordine && c_s.sceltaOrdine === "sorveglianza"));
-        el.toggleClass("spia", spia).toggleClass("scelta", scelto);
-        $("<button type='button' class='seleziona'>").attr({
-            "data-numero": p.numero, "aria-pressed": scelto,
-            "aria-label": "Cella " + p.colore + " di " + p.nome
-        }).prop("disabled", !selezionabile).appendTo(el);
-
-        info.append(c_nome_completo(p.numero));
-        if (spia) info.append($("<span>").text("Spia: fuori dall'anello."), $("<span>").text("Manda messaggi cifrati."));
-        else info.append($("<span>").text("Marchi " + stato.marchi + " di 2"));
-        if (stato.ruolo === "informatore") info.append($("<span class='tag forte'>").text("INFORMATORE · solo tu lo vedi"));
-        if (nota && nota.etichetta) info.append($("<span class='tag'>").text("Etichetta: " + c_NOMI_ETICHETTE[nota.etichetta]));
-        if (nota && nota.testo) info.append($("<span class='tag'>").text("✎ " + nota.testo));
-        var osservata = c_s.osservate.indexOf(p.numero) !== -1;
-        if (gratis) info.append($("<span class='tag forte'>").text("SORVEGLIATA gratis"));
-        else if (ordine && scelto) info.append($("<span class='tag forte'>").text("Bersaglio dell'Ordine"));
-        else if (osservata) info.append($("<span class='tag forte'>").text("OSSERVATA"));
-        else if (scelto) info.append($("<span class='tag forte'>").text("DA OSSERVARE"));
-        el.append(info);
-
-        if (!spia && c_s.log && c_s.log.round >= c_s.round - 1 && c_s.log.celle.indexOf(p.numero) !== -1) {
-            el.append($("<span class='tag allarme'>").text("⚠ allarme"));
-        }
-        if (c_s.visti.indexOf(p.numero) !== -1) el.append($("<span class='timbro-visto'>").text("SCOPERTO"));
-        $("<button type='button' class='btn matita'>").attr({ "data-numero": p.numero, "aria-label": "Nota su " + p.nome })
-            .text("✎").appendTo(el);
-    });
-
-    c_disegna_round();
-    c_disegna_archivio();
-    c_disegna_cifrario();
-
-    // ordini
-    $("#ordini button").each(function () {
-        var o = $(this).data("ordine");
-        var usato = c_s.ordiniDisponibili.indexOf(o) === -1;
-        var roundSbagliato = o === "silenzio" && c_s.round !== 3 && c_s.round !== 6;
-        var testo = "Attiva solo in Fase 3";
-        if (usato) testo = "Già usata";
-        else if (roundSbagliato) testo = "Solo nei round 3 e 6";
-        else if (c_s.sceltaOrdine === o) {
-            testo = o !== "sorveglianza" ? "Scelta" : c_s.cellaOrdine === null
-                ? "Ora clicca la cella" : "Bersaglio: " + c_nome_colore(c_s.cellaOrdine);
-        }
-        else if (ordine) testo = "Disponibile";
-        $(this).prop("disabled", !ordine || bloccato || usato || roundSbagliato)
-            .attr("aria-pressed", c_s.sceltaOrdine === o).find("small").text(testo);
-    });
-
-    // conferma
-    var b = $("#conferma-guardiano");
-    if (bloccato) b.text(c_s.confermato ? "Scelta inviata" : "Invio…").prop("disabled", true);
-    else if (scelta) b.text("Conferma osservazioni" + (c_s.celle.length ? "" : " (nessuna)")).prop("disabled", false);
-    else if (ordine) {
-        b.text(c_s.sceltaOrdine ? "Conferma Ordine" : "Conferma: nessun Ordine")
-            .prop("disabled", c_s.sceltaOrdine === "sorveglianza" && c_s.cellaOrdine === null);
-    }
-    else b.text("In attesa della prossima fase").prop("disabled", true);
+    $("#vigilanza .conto").text(c_s.vigilanza + " di " + c_s.vigilanzaIniziale + (inUso ? " (−" + inUso + ")" : ""));
 }
 
-function c_riga_rapporto(r) {
-    var azione = c_NOMI_AZIONI[r.azione] + (r.destinatario !== null ? " → " + c_nome_colore(r.destinatario) : "");
-    var inventario = Object.keys(r.inventario).filter(function (c) { return r.inventario[c]; })
-        .map(function (c) { return c + " ×" + r.inventario[c]; }).join(", ");
-    var frammenti = (r.frammenti || []).map(function (f) { return typeof f === "string" ? f : f.colore; }).join(", ");
-    var el = $("<div class='rapporto'>").append($("<div>").append(c_nome_completo(r.cella)),
-        $("<div>").text("Azione: " + azione));
-    if (frammenti) el.append($("<div>").text("Frammenti usati: " + frammenti));
-    el.append($("<div>").text("Inventario: " + (inventario || "vuoto")));
+// elenco di colori come "rosso ×2 · blu ×1", con un quadratino per colore
+function c_conteggio_colori(etichetta, conteggio) {
+    var el = $("<div class='mon-colori'>").append($("<b>").text(etichetta + " "));
+    var vuoto = true;
+    c_COLORI.forEach(function (c) {
+        if (!conteggio[c]) return;
+        vuoto = false;
+        el.append($("<span>").append($("<i class='quadrato'>").addClass("c-" + c), document.createTextNode(c + " ×" + conteggio[c])), " ");
+    });
+    if (vuoto) el.append($("<span>").text("niente"));
+    return el;
+}
+
+function c_conta_lista(frammenti) {
+    var n = {};
+    (frammenti || []).forEach(function (f) {
+        var c = typeof f === "string" ? f : f.colore;
+        n[c] = (n[c] || 0) + 1;
+    });
+    return n;
+}
+
+function c_testo_azione(r) {
+    return c_NOMI_AZIONI[r.azione] +
+        (r.destinatario !== null && r.destinatario !== undefined ? " → " + c_nome_colore(r.destinatario) : "");
+}
+
+function c_testo_frammenti(n) { return n + (n === 1 ? " frammento" : " frammenti"); }
+
+function c_disegna_monitor() {
+    var scelta = c_s.fase === "scelta", ordine = c_s.fase === "ordine", bloccato = c_bloccato();
+    var puntando = ordine && !bloccato && c_s.sceltaOrdine === "sorveglianza";
+    $("#monitor .monitor").each(function (k) {
+        var el = $(this), p = c_s.prigionieri[k];
+        var info = el.find(".mon-info").empty();
+        var sel = el.find(".seleziona"), matita = el.find(".matita");
+        if (!p) {
+            el.attr("class", "monitor spento").removeAttr("data-numero");
+            sel.prop("disabled", true).attr("aria-label", "Cella vuota").removeAttr("data-numero");
+            matita.prop("hidden", true);
+            info.append($("<p class='mon-centro'>").text("Cella vuota"));
+            return;
+        }
+        var n = p.numero;
+        var stato = c_s.stato[n] || { marchi: 0, ruolo: "leale" };
+        var nota = c_s.note[n];
+        var spia = c_s.spie.indexOf(n) !== -1;
+        var gratis = !spia && c_cella_sorvegliata() === n;
+        var scelto = (scelta && c_s.celle.indexOf(n) !== -1) || (ordine && c_s.cellaOrdine === n);
+        var rapporto = c_s.rapporti && c_s.rapporti.round === c_s.round &&
+            c_s.rapporti.lista.find(function (r) { return r.cella === n; });
+        var voce = c_voce_round(c_s.round);
+        var log = c_s.log && c_s.log.round >= c_s.round - 1 && c_s.log.celle.indexOf(n) !== -1;
+        var ispezionata = voce.ispezione && voce.ispezione.find(function (v) { return v.cella === n; });
+        var selezionabile = !spia && !bloccato && ((scelta && !gratis) || puntando);
+
+        el.attr({ "class": "monitor", "data-numero": n })
+            .toggleClass("spia", spia).toggleClass("scelta", scelto)
+            .toggleClass("chiaro", !!rapporto && !spia)
+            .toggleClass("sorvegliata", gratis).toggleClass("puntabile", puntando && !spia);
+        sel.attr({ "data-numero": n, "aria-pressed": scelto, "aria-describedby": "mon-info-" + k,
+            "aria-label": "Cella " + p.colore + " di " + p.nome }).prop("disabled", !selezionabile);
+        matita.prop("hidden", false).attr({ "data-numero": n, "aria-label": "Scheda e nota di " + p.nome });
+
+        info.append($("<p class='mon-nome'>").append(c_pallino(p.colore),
+            $("<span>").text(p.nome + " · " + c_maiuscola(p.colore))));
+        var righe = $("<div class='mon-tag'>").appendTo(info);
+        var tag = function (testo, classe) { righe.append($("<span class='tag'>").addClass(classe || "").text(testo)); };
+        if (!spia) tag("Marchi " + stato.marchi + "/2");
+        if (log && !spia) tag("⚠ Allarme", "allarme");
+        if (c_s.visti.indexOf(n) !== -1) tag("SCOPERTO", "forte");
+        if (ispezionata) tag(c_testo_frammenti(ispezionata.quanti), "forte");
+        if (stato.ruolo === "informatore") tag("Informatore · solo tu lo vedi", "forte");
+
+        if (spia) {
+            info.append($("<p class='mon-centro'>").text("Fuori dall'anello"),
+                $("<p class='mon-riga'>").text("È la Spia: manda messaggi cifrati."));
+        }
+        else if (rapporto) {
+            info.append($("<p class='mon-azione'>").text(c_testo_azione(rapporto)));
+            if (rapporto.frammenti && rapporto.frammenti.length) {
+                info.append(c_conteggio_colori("Usa:", c_conta_lista(rapporto.frammenti)));
+            }
+            info.append(c_conteggio_colori("Ha:", rapporto.inventario || {}));
+            if (rapporto.azione === "passare") {
+                info.append($("<p class='mon-biglietto'>").text(rapporto.bigliettino
+                    ? "“" + rapporto.bigliettino + "”" : "Nessun bigliettino"));
+            }
+        }
+        // etichetta e nota: nella versione compatta (cella in chiaro) si nascondono
+        if (!rapporto || spia) {
+            if (nota && nota.etichetta) info.append($("<p class='mon-riga'>").text("Etichetta: " + c_NOMI_ETICHETTE[nota.etichetta]));
+            if (nota && nota.testo) info.append($("<p class='mon-riga mon-nota'>").text("✎ Nota: " + nota.testo));
+        }
+        var segno = "";
+        if (gratis) segno = "◉ Sorveglianza speciale";
+        else if (ordine && scelto) segno = "Bersaglio dell'Ordine";
+        else if (scelta && scelto) segno = bloccato ? "Osservata" : "Da osservare";
+        else if (!rapporto && c_s.osservate.indexOf(n) !== -1) segno = "Osservata";
+        if (segno && !(rapporto && segno === "Osservata")) info.append($("<p class='mon-segno'>").text(segno));
+    });
+}
+
+function c_disegna_colonna() {
+    $("#archivio-colonna .riga-archivio").each(function (i) {
+        var b = $(this).empty();
+        if (i < 5) {
+            var p = c_s.prigionieri[i];
+            b.prop("disabled", !p).removeClass("spenta");
+            if (!p) {
+                b.attr("aria-label", "Cella vuota").append($("<span class='riga-nome'>").text("—"));
+                return;
+            }
+            var nota = c_s.note[p.numero];
+            b.attr("aria-label", "Archivio di " + p.nome + " (" + p.colore + ")")
+                .append(c_pallino(p.colore), $("<span class='riga-nome'>").text(p.nome));
+            if (nota && nota.etichetta) b.append($("<span class='riga-spia'>").text(c_ETICHETTE_BREVI[nota.etichetta]));
+            return;
+        }
+        var r = i - 4;
+        var v = c_voce_round(r);
+        var spie = "";
+        if (v.log) spie = v.log.length + (v.log.length === 1 ? " allarme" : " allarmi");
+        else if (r === c_s.round) spie = "in corso";
+        b.toggleClass("spenta", !v.giocato && r !== c_s.round).prop("disabled", false)
+            .attr("aria-label", "Round " + r + (spie ? ", " + spie : ""))
+            .append($("<span class='riga-nome'>").text("R" + r), $("<span class='riga-spia'>").text(spie));
+    });
+}
+
+// la chat che il Guardiano sta ascoltando, o l'ultima ascoltata
+function c_ultima_chat() {
+    for (var r = c_s.roundTotali; r >= 1; r--) {
+        var v = c_voce_round(r);
+        if (v.chat.length) return v;
+    }
+    return null;
+}
+
+function c_stato_chat() {
+    if (c_s.fase === "oraAria_voto" && c_s.risultato === null) return "voto";
+    if (c_s.fase === "oraAria_chat" && c_s.risultato === null) return c_s.silenzio ? "silenzio" : "ascolto";
+    return "spenta";
+}
+
+function c_disegna_schermo_chat() {
+    var stato = c_stato_chat();
+    var el = $("#schermo-chat").empty().attr("class", "oggetto " + stato);
+    var titoli = { ascolto: "In ascolto", voto: "Votazione in corso",
+        silenzio: "Il Partito non concede parola", spenta: "Nessun segnale" };
+    el.append($("<b>").text(titoli[stato]));
+    if (stato === "ascolto") {
+        c_s.chat.slice(-3).forEach(function (m) {
+            el.append($("<span>").append(c_pallino(c_prigioniero(m.autore).colore), document.createTextNode(m.testo)));
+        });
+    }
+}
+
+function c_disegna_schermo_log() {
+    var el = $("#schermo-log").empty();
+    if (c_s.log) {
+        el.append($("<b>").text("Sensori · R" + c_s.log.round));
+        c_s.log.celle.forEach(function (n) {
+            var p = c_prigioniero(n);
+            el.append($("<span class='voce-log'>").append(c_pallino(p.colore), $("<span>").text(p.nome)));
+        });
+        el.append($("<span class='nota-log'>").text(c_s.log.celle.length ? "Uno può essere falso" : "Nessun allarme"));
+    }
+    else {
+        el.append($("<b>").text("Sensori"),
+            $("<span class='nota-log'>").text(c_s.round < 2 ? "Attivi dal round 2" : "Nessun dato"));
+    }
+}
+
+function c_disegna_floppy() {
+    var n = c_s.ordiniDisponibili.length;
+    $("#floppy .etichetta-oggetto").text("Ordini · " + n);
+    $("#floppy").attr("aria-label", "Ordini del Partito: " + n + " disponibili")
+        .toggleClass("attivo", c_s.fase === "ordine" && !c_bloccato());
+}
+
+function c_disegna_conferma_guardiano() {
+    var scelta = c_s.fase === "scelta", ordine = c_s.fase === "ordine", bloccato = c_bloccato();
+    var b = $("#conferma-guardiano");
+    var n = c_s.celle.length;
+    var istruzione = "";
+    if (bloccato) b.text(c_s.confermato ? "Scelta inviata" : "Invio…").prop("disabled", true);
+    else if (scelta) {
+        b.text(n === 0 ? "Conferma: non guardare nessuno" : "Conferma: osserva " + n + (n === 1 ? " cella" : " celle"))
+            .prop("disabled", false);
+    }
+    else if (ordine) {
+        var o = c_s.sceltaOrdine;
+        if (o === "sorveglianza" && c_s.cellaOrdine === null) {
+            b.text("Manca la cella").prop("disabled", true);
+            istruzione = "Clicca la cella da sorvegliare";
+        }
+        else {
+            b.text(!o ? "Conferma: nessun Ordine" : o === "sorveglianza"
+                ? "Emana: sorveglia " + c_nome_colore(c_s.cellaOrdine)
+                : "Emana: " + c_NOMI_ORDINI[o]).prop("disabled", false);
+            if (o === "sorveglianza") istruzione = "Puoi cliccare un'altra cella";
+        }
+    }
+    else b.text("In attesa").prop("disabled", true);
+    $("#istruzione").prop("hidden", !istruzione).find("span").text(istruzione);
+}
+
+function c_errore_torre(testo) {
+    $("#s3 .errore").text(testo).prop("hidden", false);
+}
+
+// ---------- il pannello ingrandito (uno solo alla volta) ----------
+
+function c_apri_pannello(tipo, valore, ritorno) {
+    if (c_s.ruolo !== "guardiano") return;
+    if (!c_s.pannello) c_ritorno_fuoco = ritorno || null;
+    c_s.pannello = { tipo: tipo, valore: valore };
+    $("#s3 .errore").prop("hidden", true); // un vecchio avviso non deve coprire il pannello
+    if (tipo === "cifrario") c_s.nuovoSpia = false;
+    $("#finestra-torre .corpo").empty();
+    $("#velo-torre").prop("hidden", false);
+    c_disegna_torre();
+    $("#finestra-torre").focus();
+}
+
+function c_chiudi_pannello() {
+    if (!c_s.pannello) return;
+    c_salva_traduzioni();
+    c_s.pannello = null;
+    c_sto_ridisegnando = true;
+    $("#velo-torre").prop("hidden", true);
+    $("#finestra-torre .corpo, #finestra-torre nav").empty();
+    c_sto_ridisegnando = false;
+    if (c_ritorno_fuoco) $(c_ritorno_fuoco).focus();
+}
+
+// ridisegna il contenuto senza perdere focus, testo in scrittura e scorrimento
+function c_disegna_pannello() {
+    var p = c_s.pannello;
+    if (!p) return;
+    var finestra = $("#finestra-torre");
+    var corpo = finestra.find(".corpo");
+    var attivo = document.activeElement;
+    var chiave = finestra[0].contains(attivo) ? $(attivo).attr("data-fuoco") : null;
+    var inizio = chiave && attivo.selectionStart, fine = chiave && attivo.selectionEnd;
+    var scorri = corpo.scrollTop();
+    var lista = corpo.find(".chat-lista")[0];
+    var inFondo = !lista || lista.scrollHeight - lista.scrollTop - lista.clientHeight < 30;
+    var scorriLista = lista ? lista.scrollTop : 0;
+
+    c_sto_ridisegnando = true;
+    finestra.attr("class", "p-" + p.tipo);
+    corpo.empty();
+    var nav = finestra.find("nav").empty().prop("hidden", p.tipo !== "detenuto" && p.tipo !== "round");
+    if (!nav.prop("hidden")) c_disegna_linguette(nav, p);
+    var titolo = {
+        detenuto: c_pannello_detenuto, round: c_pannello_round, chat: c_pannello_chat,
+        log: c_pannello_log, ordini: c_pannello_ordini, cifrario: c_pannello_cifrario
+    }[p.tipo](corpo, p.valore);
+    finestra.find("h2").text(titolo);
+    c_sto_ridisegnando = false;
+
+    corpo.scrollTop(scorri);
+    var nuova = corpo.find(".chat-lista")[0];
+    if (nuova) nuova.scrollTop = inFondo ? nuova.scrollHeight : scorriLista;
+    if (chiave) {
+        var el = finestra.find('[data-fuoco="' + chiave + '"]:enabled')[0];
+        if (!el) finestra.focus();
+        else {
+            el.focus({ preventScroll: true });
+            if (el.tagName === "INPUT") el.setSelectionRange(inizio, fine);
+        }
+    }
+}
+
+// le 13 linguette per passare da un elemento dell'archivio all'altro
+function c_disegna_linguette(nav, p) {
+    c_s.prigionieri.forEach(function (g) {
+        $("<button type='button' class='btn linguetta'>")
+            .attr({ "data-tipo": "detenuto", "data-valore": g.numero, "data-fuoco": "ling-d" + g.numero,
+                "aria-pressed": p.tipo === "detenuto" && p.valore === g.numero })
+            .append(c_pallino(g.colore), $("<span>").text(g.nome)).appendTo(nav);
+    });
+    for (var r = 1; r <= c_s.roundTotali; r++) {
+        $("<button type='button' class='btn linguetta round'>")
+            .attr({ "data-tipo": "round", "data-valore": r, "data-fuoco": "ling-r" + r,
+                "aria-pressed": p.tipo === "round" && p.valore === r })
+            .text("R" + r).appendTo(nav);
+    }
+}
+
+function c_sezione(corpo, titolo) {
+    var s = $("<section>").append($("<h3>").text(titolo)).appendTo(corpo);
+    return s;
+}
+
+function c_blocco_rapporto(r, conNome) {
+    var el = $("<div class='rapporto'>");
+    if (conNome) el.append($("<div>").append(c_nome_completo(r.cella)));
+    el.append($("<div>").text("Azione: " + c_testo_azione(r)));
+    if (r.frammenti && r.frammenti.length) el.append(c_conteggio_colori("Frammenti usati:", c_conta_lista(r.frammenti)));
+    if (r.inventario) el.append(c_conteggio_colori("Inventario:", r.inventario));
     if (r.azione === "passare") el.append($("<div>").text("Bigliettino: " + (r.bigliettino ? "“" + r.bigliettino + "”" : "nessuno")));
     return el;
 }
 
-function c_disegna_round() {
-    var box = $("[data-contenuto=round]").empty();
-    if (c_s.rapporti) {
-        box.append($("<h3>").text("Rapporti delle celle osservate, round " + c_s.rapporti.round));
-        c_s.rapporti.lista.forEach(function (r) {
-            box.append(c_riga_rapporto(r).toggleClass("visto", c_s.visti.indexOf(r.cella) !== -1));
-        });
-    }
-    if (c_s.ispezione) {
-        box.append($("<h3>").text("Ispezione generale, round " + c_s.ispezione.round));
-        c_s.ispezione.lista.forEach(function (v) {
-            box.append($("<div>").append(c_nome_completo(v.cella), $("<span>").text(": " + v.quanti + " frammenti")));
-        });
-    }
-    if (c_s.rapporti) return;
+function c_pannello_detenuto(corpo, n) {
+    var p = c_prigioniero(n);
+    var stato = c_s.stato[n] || { marchi: 0, ruolo: "leale" };
+    var nota = c_s.note[n] || { testo: "", etichetta: null };
+    var spia = c_s.spie.indexOf(n) !== -1;
+    var colonne = $("<div class='due-colonne'>").appendTo(corpo);
+    var sinistra = $("<div>").appendTo(colonne), destra = $("<div>").appendTo(colonne);
 
-    var log = $("<div class='blocco-testo'>").appendTo(box);
-    if (c_s.log) {
-        log.append($("<h3>").text("Log dei sensori, round " + c_s.log.round));
-        c_s.log.celle.forEach(function (n) { log.append($("<div>").append(c_nome_completo(n))); });
-        log.append($("<p class='avviso'>").text(c_s.log.celle.length ? "Uno degli allarmi può essere falso." : "Nessun allarme."));
-    }
-    else log.append($("<h3>").text("Log dei sensori"), $("<p>").text("Arriva dal secondo round."));
+    $("<img class='scheda-foto'>").attr({ src: "img/scheda-" + (c_NUMERO_SCHEDA[p.colore] || 1) + ".jpg",
+        alt: "Scheda segnaletica di " + p.nome }).appendTo(sinistra);
+    sinistra.append($("<p>").text(spia ? "Stato: fuori dall'anello, è la Spia" : "Stato: nell'anello"),
+        $("<p>").text("Marchi: " + stato.marchi + " di 2"));
+    if (stato.ruolo === "informatore") sinistra.append($("<p><span class='tag forte'>Informatore · solo tu lo vedi</span></p>"));
 
-    var messaggi = c_s.messaggi.filter(function (m) { return m.round >= c_s.round - 1; });
-    messaggi.forEach(function (m) {
-        box.append($("<h3>").text("Messaggio della Spia, round " + m.round),
-            $("<div class='voce-glifo'>").append(c_riquadro_glifo(m.glifi[0]), c_riquadro_glifo(m.glifi[1]), c_nome_completo(m.spia)),
-            $("<p class='avviso'>").text("Primo glifo: una cella. Secondo: un'azione."));
+    // annotazione: la bozza resta finché non si salva
+    var bozza = c_s.bozze["nota" + n] || { testo: nota.testo, etichetta: nota.etichetta || "" };
+    var form = $("<form class='form-nota'>").attr("data-numero", n).appendTo(sinistra);
+    form.append($("<label for='nota-testo'>").text("Nota (max 40 caratteri)"),
+        $("<input id='nota-testo' type='text' maxlength='40' autocomplete='off' data-fuoco='nota'>").val(bozza.testo));
+    var scelte = $("<div class='etichette'>").appendTo(form);
+    [["", "Nessuna"], ["sospetto", "Sospetto"], ["leale", "Leale?"], ["informatore", "Informatore"]].forEach(function (e) {
+        $("<button type='button' class='btn'>").attr({ "data-etichetta": e[0], "data-fuoco": "et-" + e[0],
+            "aria-pressed": bozza.etichetta === e[0] }).text(e[1]).appendTo(scelte);
     });
+    var modificata = bozza.testo !== nota.testo || bozza.etichetta !== (nota.etichetta || "");
+    form.append($("<button type='submit' class='btn pieno' data-fuoco='salva'>").text("Salva nota"),
+        $("<span class='stato-nota'>").text(modificata ? "Non ancora salvata" : ""));
+
+    var storia = c_sezione(destra, "Visto di " + p.nome);
+    var vuoto = true;
+    for (var r = c_s.roundTotali; r >= 1; r--) {
+        var v = c_voce_round(r);
+        var rapporto = v.rapporti.find(function (x) { return x.cella === n; });
+        var isp = v.ispezione && v.ispezione.find(function (x) { return x.cella === n; });
+        var allarme = v.log && v.log.indexOf(n) !== -1;
+        if (!rapporto && !isp && !allarme) continue;
+        vuoto = false;
+        var box = $("<div class='voce'>").append($("<h4>").text("Round " + r)).appendTo(storia);
+        if (rapporto) box.append(c_blocco_rapporto(rapporto, false));
+        if (isp) box.append($("<p>").text("Ispezione: " + c_testo_frammenti(isp.quanti)));
+        if (allarme) box.append($("<p class='rosso'>").text("⚠ Allarme dei sensori"));
+    }
+    if (vuoto) storia.append($("<p>").text("Ancora niente."));
+    return p.nome + " · " + c_maiuscola(p.colore);
 }
 
-function c_disegna_archivio() {
-    var box = $("[data-contenuto=archivio]").empty().append($("<h3>").text("Archivio"));
-    if (!c_s.archivio.length) box.append($("<p class='blocco-testo'>").text("Ancora nessun round concluso."));
-    c_s.archivio.forEach(function (v) {
-        var aperto = c_s.roundAperto === v.round;
-        $("<button type='button' class='btn round-archivio'>").attr({ "data-round": v.round, "aria-expanded": aperto })
-            .text((aperto ? "▾ " : "▸ ") + "Round " + v.round).appendTo(box);
-        if (!aperto) return;
-        var d = $("<div class='dettaglio-archivio'>").appendTo(box);
-        d.append($("<div>").text("Osservate: " + (v.rapporti.map(function (r) {
-            return c_nome_colore(r.cella) + " (" + c_NOMI_AZIONI[r.azione] + ")";
-        }).join(", ") || "nessuna")));
-        d.append($("<div>").text("Log: " + (v.log.map(c_nome_colore).join(", ") || "nessun allarme")));
-        d.append($("<div>").text("Ordine: " + (v.ordine ? c_NOMI_ORDINI[v.ordine.tipo] : "nessuno") +
-            " · Spia: " + (Object.keys(v.messaggiSpia).length ? "messaggio ricevuto" : "nessun messaggio")));
-        if (v.oraAria) {
-            d.append($("<div>").text("Ora d'aria: " + (v.oraAria.accusato === null
-                ? "nessun accusato" : "accusato " + c_prigioniero(v.oraAria.accusato).nome)));
+function c_pannello_round(corpo, r) {
+    var v = c_voce_round(r);
+    if (!v.giocato && r !== c_s.round) {
+        corpo.append($("<p>").text("Round non ancora giocato."));
+        return "Round " + r;
+    }
+    var colonne = $("<div class='due-colonne uguali'>").appendTo(corpo);
+    var sinistra = $("<div>").appendTo(colonne), destra = $("<div>").appendTo(colonne);
+
+    var oss = c_sezione(sinistra, "Celle osservate");
+    v.rapporti.forEach(function (x) { oss.append(c_blocco_rapporto(x, true)); });
+    if (!v.rapporti.length) oss.append($("<p>").text("Nessuna."));
+    if (v.ispezione) {
+        var isp = c_sezione(sinistra, "Ispezione generale");
+        v.ispezione.forEach(function (x) {
+            isp.append($("<p>").append(c_nome_completo(x.cella), document.createTextNode(": " + c_testo_frammenti(x.quanti))));
+        });
+    }
+
+    var log = c_sezione(destra, "Log dei sensori");
+    (v.log || []).forEach(function (n) { log.append($("<p>").append(c_nome_completo(n))); });
+    if (!v.log || !v.log.length) log.append($("<p>").text(v.log ? "Nessun allarme." : "Nessun dato."));
+    c_sezione(destra, "Ordine").append($("<p>").text(v.ordine
+        ? c_NOMI_ORDINI[v.ordine.tipo] + (v.ordine.cella !== null ? " · cella " + c_nome_colore(v.ordine.cella) : "")
+        : "Nessuno."));
+    var spie = c_sezione(destra, "Messaggi della Spia");
+    v.spie.forEach(function (m) {
+        spie.append($("<div class='voce-glifo'>").append(c_riquadro_glifo(m.glifi[0]), c_riquadro_glifo(m.glifi[1]), c_nome_completo(m.spia)));
+    });
+    if (!v.spie.length) spie.append($("<p>").text("Nessuno."));
+    if (v.chat.length || v.voto) {
+        var ora = c_sezione(destra, "Ora d'aria");
+        v.chat.forEach(function (m) { ora.append(c_messaggio(m.autore, m.testo)); });
+        if (v.voto) {
+            var ul = $("<ul class='voti-piccoli'>").appendTo(ora);
+            if (v.voto.voti.length) c_elenco_voti(ul, v.voto.voti);
+            ora.append($("<p>").text(c_testo_verdetto(v.voto.accusato, v.voto.esito)));
         }
-    });
-    box.append($("<h3>").text("Note sui prigionieri"));
-    c_s.prigionieri.forEach(function (p) {
-        var nota = c_s.note[p.numero];
-        if (!nota || (!nota.testo && !nota.etichetta)) return;
-        box.append($("<div>").append(c_nome_completo(p.numero), $("<span>").text(" " + nota.testo + " "),
-            nota.etichetta ? $("<span class='tag'>").text(c_NOMI_ETICHETTE[nota.etichetta]) : ""));
-    });
-}
-
-function c_disegna_cifrario() {
-    var box = $("[data-contenuto=cifrario]");
-    // l'elenco dei glifi ricevuti, ognuno col round in cui è comparso la prima volta
-    var visti = {};
-    c_s.messaggi.forEach(function (m) {
-        m.glifi.forEach(function (g) { if (!visti[g]) visti[g] = m.round; });
-    });
-    var glifi = Object.keys(visti);
-    var chiave = glifi.join(",");
-    // si ricostruisce solo se compaiono glifi nuovi, per non interrompere chi scrive
-    if (box.data("chiave") !== chiave || !box.children().length) {
-        box.data("chiave", chiave).empty().append($("<h3>").text("Cifrario: glifi ricevuti"));
-        if (!glifi.length) box.append($("<p>").text("Nessun messaggio della Spia."));
-        glifi.forEach(function (g) {
-            box.append($("<div class='voce-glifo'>").append(c_riquadro_glifo(g),
-                $("<span class='quando'>").text("round " + visti[g]),
-                $("<input type='text' class='traduzione' maxlength='40'>")
-                    .attr({ "data-glifo": g, placeholder: "Scrivi la traduzione", "aria-label": "Traduzione del glifo " + g })));
-        });
     }
-    box.find("input.traduzione").each(function () {
-        if (this !== document.activeElement) $(this).val(c_s.traduzioni[$(this).data("glifo")] || "");
+    return "Round " + r;
+}
+
+function c_messaggio(autore, testo) {
+    var p = c_prigioniero(autore);
+    return $("<p class='messaggio'>").append($("<b>").append(c_pallino(p.colore),
+        document.createTextNode(p.nome + " (" + c_maiuscola(p.colore) + ")")), $("<span>").text(testo));
+}
+
+// sola lettura: il Guardiano ascolta e basta
+function c_pannello_chat(corpo) {
+    var stato = c_stato_chat();
+    var v = stato === "spenta" ? c_ultima_chat() : null;
+    var messaggi = v ? v.chat : stato === "spenta" ? [] : c_s.chat;
+    var avviso = stato === "ascolto" ? "In ascolto. Sola lettura."
+        : stato === "voto" ? "Votazione in corso."
+        : stato === "silenzio" ? "Il Partito non concede parola."
+        : v ? "Ultima Ora d'aria ascoltata (round " + v.round + "). Sola lettura." : "Nessun segnale.";
+    corpo.append($("<p class='avviso-chat'>").text(avviso));
+    var lista = $("<div class='chat-lista' tabindex='0' data-fuoco='chat' aria-live='polite'>").appendTo(corpo);
+    messaggi.forEach(function (m) { lista.append(c_messaggio(m.autore, m.testo)); });
+    return "Ora d'aria";
+}
+
+function c_pannello_log(corpo) {
+    if (!c_s.log) {
+        corpo.append($("<p>").text(c_s.round < 2 ? "Attivi dal round 2." : "Nessun dato dai sensori."));
+    }
+    for (var r = c_s.roundTotali; r >= 1; r--) {
+        var v = c_voce_round(r);
+        if (!v.log) continue;
+        var s = c_sezione(corpo, "Round " + r);
+        v.log.forEach(function (n) { s.append($("<p>").append(c_nome_completo(n))); });
+        s.append($("<p class='nota-log'>").text(v.log.length ? "Uno degli allarmi può essere falso." : "Nessun allarme."));
+    }
+    return "Log dei sensori";
+}
+
+function c_stato_ordine(o) {
+    if (c_s.ordiniDisponibili.indexOf(o) === -1) return ["usato", "✗ Già usato"];
+    if (o === "silenzio" && c_s.round !== 3 && c_s.round !== 6) return ["chiuso", "Non disponibile adesso: solo nei round 3 e 6"];
+    if (c_s.fase !== "ordine" || c_bloccato()) return ["chiuso", "Non disponibile adesso: si emana nella Fase 3"];
+    if (c_s.sceltaOrdine === o) return ["scelto", "✓ Selezionato"];
+    return ["libero", "Disponibile: clicca per scegliere"];
+}
+
+function c_pannello_ordini(corpo) {
+    var tavola = $("<div class='tavola-ordini'>").append($("<img>").attr({ src: "img/ordini.jpg",
+        alt: "I tre Ordini del Partito" })).appendTo(corpo);
+    ["sorveglianza", "ispezione", "silenzio"].forEach(function (o) {
+        var s = c_stato_ordine(o);
+        $("<button type='button' class='area-ordine'>").addClass(s[0])
+            .css("left", (c_AREE_ORDINI[o] / 19) + "%")
+            .attr({ "data-ordine": o, "data-fuoco": "ord-" + o, "aria-pressed": s[0] === "scelto",
+                "aria-disabled": s[0] === "usato" || s[0] === "chiuso",
+                "aria-label": c_NOMI_ORDINI[o] + ". " + c_DESCRIZIONI_ORDINI[o] + " " + s[1] })
+            .append($("<span>").text(s[1])).appendTo(tavola);
     });
+    if (c_s.fase === "ordine" && !c_bloccato()) {
+        corpo.append($("<button type='button' class='btn nessun-ordine' data-fuoco='nessuno'>").text("Nessun Ordine"));
+    }
+    else corpo.append($("<p>").text("Puoi consultarli sempre; si emanano solo nella Fase 3."));
+    return "Ordini del Partito";
 }
 
-function c_apri_nota(numero) {
-    var nota = c_s.note[numero] || { testo: "", etichetta: null };
-    var p = c_prigioniero(numero);
-    c_s.notaDi = numero;
-    c_s.etichettaScelta = nota.etichetta || "";
-    $("#editor-nota h2").text("Nota su " + p.nome + " (" + c_maiuscola(p.colore) + ")");
-    $("#nota-testo").val(nota.testo);
-    $("#editor-nota").prop("hidden", false);
-    c_disegna_etichette();
-    $("#nota-testo").focus();
+function c_pannello_cifrario(corpo) {
+    // tutti i messaggi ricevuti, dal più recente
+    var messaggi = c_s.messaggi.slice().sort(function (a, b) { return b.round - a.round; });
+    if (!messaggi.length) corpo.append($("<p>").text("Nessun messaggio della Spia."));
+    var colonne = $("<div class='due-colonne uguali'>").appendTo(corpo);
+    var ricevuti = $("<div>").appendTo(colonne), traduzioni = $("<div>").appendTo(colonne);
+    var glifi = [];
+    if (messaggi.length) c_sezione(ricevuti, "Messaggi ricevuti");
+    messaggi.forEach(function (m) {
+        ricevuti.append($("<div class='voce-glifo'>").append($("<span class='quando'>").text("Round " + m.round),
+            c_riquadro_glifo(m.glifi[0]), c_riquadro_glifo(m.glifi[1]), c_nome_completo(m.spia)));
+        m.glifi.forEach(function (g) { if (glifi.indexOf(g) === -1) glifi.push(g); });
+    });
+    if (messaggi.length) {
+        ricevuti.append($("<p>").text("Primo glifo: una cella. Secondo: un'azione."));
+        c_sezione(traduzioni, "Le tue traduzioni");
+    }
+    glifi.forEach(function (g) {
+        var valore = c_s.bozze["trad" + g] !== undefined ? c_s.bozze["trad" + g] : c_s.traduzioni[g] || "";
+        traduzioni.append($("<div class='voce-glifo'>").append(c_riquadro_glifo(g),
+            $("<input type='text' class='traduzione' maxlength='40' autocomplete='off'>")
+                .attr({ "data-glifo": g, "data-fuoco": "trad-" + g, placeholder: "Scrivi la traduzione",
+                    "aria-label": "Traduzione del glifo " + g }).val(valore)));
+    });
+    return "Cifrario";
 }
 
-function c_disegna_etichette() {
-    $("#editor-nota .etichette button").each(function () {
-        $(this).attr("aria-pressed", $(this).attr("data-etichetta") === c_s.etichettaScelta);
+// manda al master le traduzioni scritte e non ancora salvate
+function c_salva_traduzioni() {
+    Object.keys(c_s.bozze).forEach(function (k) {
+        if (k.indexOf("trad") !== 0) return;
+        var glifo = k.slice(4), testo = c_s.bozze[k];
+        delete c_s.bozze[k];
+        if (testo !== (c_s.traduzioni[glifo] || "")) batur.sendControl("scrivi_traduzione", glifo, testo);
     });
 }
 
@@ -1315,11 +1784,13 @@ function c_disegna_spia() {
 
 function c_disegna_oraaria() {
     var aperta = c_s.fase !== null && c_s.fase.indexOf("oraAria") === 0;
+    var spia = c_s.ruolo === "spia";
+    var risultato = c_s.risultato !== null;
+    // il Guardiano segue chat e voto dalla sua stanza: qui vede solo il risultato
+    if (c_s.ruolo === "guardiano" && !risultato) aperta = false;
     $("#o2").prop("hidden", !aperta);
     if (!aperta) return;
 
-    var spia = c_s.ruolo === "spia", torre = c_s.ruolo === "guardiano";
-    var risultato = c_s.risultato !== null;
     var voto = !risultato && c_s.fase === "oraAria_voto";
     var chat = !risultato && c_s.fase === "oraAria_chat";
 
@@ -1327,7 +1798,6 @@ function c_disegna_oraaria() {
     var attesa = null;
     if (!risultato && spia) attesa = ["Ora d'aria in corso", "La Spia non partecipa: niente chat e niente voto. Vedrai il risultato."];
     else if (chat && c_s.silenzio) attesa = ["Il Partito non concede parola.", "Ordine Silenzio: la chat salta, si passa subito al voto."];
-    else if (voto && torre) voto = false, chat = true;
 
     $("#o2 .ascolta").prop("hidden", spia);
     $("#o2 .momento").text(risultato ? "Risultato" : voto ? (c_s.silenzio ? "Voto · il Partito non concede parola" : "Voto")
@@ -1340,8 +1810,6 @@ function c_disegna_oraaria() {
     $("#o2-chat").prop("hidden", !chat || !!attesa);
     $("#o2-voto").prop("hidden", !voto || !!attesa);
     $("#o2-risultato").prop("hidden", !risultato);
-    $("#o2-chat form").prop("hidden", torre);
-    $("#o2-chat .sola-lettura").prop("hidden", !torre);
 
     if (voto && !attesa) c_disegna_voto();
     if (risultato) c_disegna_risultato();
