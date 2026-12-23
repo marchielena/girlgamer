@@ -24,7 +24,8 @@ Font protetti non inclusi nel pacchetto:NESSUNO
 
 -----------------------------------------------------------------------------
 Font: 
-NESSUNO
+Tabular Semibold (OTF)
+Tabular (OTF)
 
 -----------------------------------------------------------------------------
 Font incorporati:
@@ -36,15 +37,6 @@ NESSUNO
 
 -----------------------------------------------------------------------------
 Immagini collegate: 
-
-C:\Users\Erica\Downloads\image (2).png
-Tipo: RGB
-Bit per pixel: 24
-Canali: 3
-Dimensione: 892K, 736 per 414 pixel
-Dimensioni: 736 per 414 punti 
-Risoluzione: 72 per 72 pixel per pollice
-
 
 C:\Users\Erica\Downloads\Cella carceraria sci-fi verde smeraldo.png
 Tipo: RGB
@@ -80,3 +72,12 @@ Canali: 3
 Dimensione: 1800K, 1024 per 600 pixel
 Dimensioni: 736 per 431,25 punti 
 Risoluzione: 100,174 per 100,174 pixel per pollice
+
+
+C:\Users\Erica\Downloads\image (2).png
+Tipo: RGB
+Bit per pixel: 24
+Canali: 3
+Dimensione: 892K, 736 per 414 pixel
+Dimensioni: 736 per 414 punti 
+Risoluzione: 72 per 72 pixel per pollice
