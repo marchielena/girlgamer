@@ -1,0 +1,1 @@
+Inserire in questa cartella le immagini utilizzate da html, css, javascript.

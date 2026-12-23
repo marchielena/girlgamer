@@ -1,0 +1,28 @@
+Panopticon — gioco multiplayer da browser (3-6 giocatori) sul framework Batur.
+jQuery e file statici: niente installazioni, niente "build".
+
+PRIMA DI TUTTO
+La libreria del prof (batur-2.0.3.js) non è nella repository: copiarla a mano
+in js/vendor/ (la si trova in batur_skeleton-2.0.3/js/vendor/).
+
+COME PROVARLO
+Aprire index.html nel browser (meglio con un server locale, per esempio
+"python3 -m http.server 8123" in questa cartella, poi http://localhost:8123).
+Il gioco è in modalità di prova: il pannello giallo "TEST" (in basso a
+sinistra) mostra ogni schermata con dati finti, oppure avvia una "Partita
+vera" come prigioniero o come guardiano.
+
+FILE
+  index.html       tutte le schermate
+  css/stili.css    grafica (colori e font in cima)
+  js/init.js       avvio di Batur
+  js/master.js     regole (nomi con m_)
+  js/client.js     schermate e interazioni (nomi con c_)
+  js/prova.js      SOLO TEST
+  docs/protocollo.md   messaggi tra client e master
+
+ANCORA DA FARE (passo 7A)
+Risoluzione dei round, cambio di fase, timer del master, voti, fine partita.
+
+PRIMA DI PUBBLICARE
+Togliere batur.testMode2() da js/init.js e la riga di js/prova.js da index.html.
