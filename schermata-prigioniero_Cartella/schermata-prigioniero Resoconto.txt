@@ -1,0 +1,83 @@
+Resoconto pacchetto
+
+-----------------------------------------------------------------------------
+Documento: 
+Nome: schermata-prigioniero.ai
+Metodo colore: Colore RGB
+Profilo colore:  sRGB IEC61966-2.1
+Unità righelli: millimetri
+Dimensioni tavola disegno: 677,3333 mm x 381 mm
+Mostra immagini con metodo contorno: NO
+Evidenzia font sostituiti: NO
+Evidenzia glifi sostituiti: NO
+Mantieni testo modificabile
+Simula carta colorata: NO
+
+-----------------------------------------------------------------------------
+Oggetti in tinta piatta: 
+
+-----------------------------------------------------------------------------
+Font mancanti:NESSUNO
+
+-----------------------------------------------------------------------------
+Font protetti non inclusi nel pacchetto:NESSUNO
+
+-----------------------------------------------------------------------------
+Font: 
+Tabular Semibold (OTF)
+Tabular (OTF)
+
+-----------------------------------------------------------------------------
+Font incorporati:
+NESSUNO
+
+-----------------------------------------------------------------------------
+Collegamenti mancanti:
+NESSUNO
+
+-----------------------------------------------------------------------------
+Immagini collegate: 
+
+C:\Users\Erica\Downloads\Cella carceraria sci-fi verde smeraldo.png
+Tipo: RGB
+Bit per pixel: 24
+Canali: 3
+Dimensione: 4609K, 1672 per 941 pixel
+Dimensioni: 1922,134 per 1081,775 punti 
+Risoluzione: 62,63 per 62,63 pixel per pollice
+
+
+C:\Users\Erica\Downloads\image (3).png
+Tipo: RGB trasparente
+Bit per pixel: 32
+Canali: 4
+Dimensione: 556K, 485 per 294 pixel
+Dimensioni: 736 per 446,153 punti 
+Risoluzione: 47,446 per 47,446 pixel per pollice
+
+
+C:\Users\Erica\Downloads\image.png
+Tipo: RGB
+Bit per pixel: 24
+Canali: 3
+Dimensione: 594K, 600 per 338 pixel
+Dimensioni: 736 per 418,557 punti 
+Risoluzione: 58,696 per 58,143 pixel per pollice
+
+
+C:\Users\Erica\Downloads\image (1).png
+Tipo: RGB
+Bit per pixel: 24
+Canali: 3
+Dimensione: 1800K, 1024 per 600 pixel
+Dimensioni: 736 per 431,25 punti 
+Risoluzione: 100,174 per 100,174 pixel per pollice
+
+
+C:\Users\Erica\Downloads\image (2).png
+Tipo: RGB
+Bit per pixel: 24
+Canali: 3
+Dimensione: 892K, 736 per 414 pixel
+Dimensioni: 736 per 414 punti 
+Risoluzione: 72 per 72 pixel per pollice
