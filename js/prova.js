@@ -66,6 +66,13 @@
         t("cambia_fase", "scelta", 1, 30);
     }
 
+    // cella con "quanti" pezzi di Memoria su "totali", senza animazione
+    function memoria(quanti, totali) {
+        prigioniero();
+        t("aggiorna_memoria", quanti, totali || 6);
+        t("cambia_fase", "scelta", 4, 28);
+    }
+
     function nomiLunghi() {
         var nomi = ["Massimiliano Bartolomei", "Alessandra Castiglioni", "Francescomaria Delvecchio",
             "Elisabetta Montefeltro", "Giandomenico Santarcangelo"];
@@ -235,6 +242,12 @@
             },
             "S2 cella vuota (round 1)": cellaVuota,
             "S2 nomi lunghi": nomiLunghi,
+            "S2 memoria 0": function () { memoria(0); },
+            "S2 memoria 5 di 6": function () { memoria(5); },
+            "S2 memoria completa": function () { memoria(6); },
+            "S2 memoria +1": function () { memoria(2); t("aggiorna_memoria", 3, 6); },
+            "S2 memoria -1": function () { memoria(3); t("aggiorna_memoria", 2, 6); },
+            "S2 memoria con 3 giocatori": function () { memoria(2, 3); },
             "S2 terminale chiuso (chat)": function () { oraAria("leale", "chat"); c_chiudi_o2(); },
             "S3 scelta": function () { guardiano(); datiTorre(); t("cambia_fase", "scelta", 4, 31); },
             "S3 rapporti": function () { guardiano(); datiTorre(); t("cambia_fase", "risoluzione", 4, null); rapporti(); },

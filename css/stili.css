@@ -202,19 +202,30 @@ button.cellina[aria-pressed="true"] { background: var(--verde); color: var(--ner
 #lasciapassare { position: absolute; left: 1640px; top: 580px; width: 146px; height: 48px; transform: rotate(5deg); display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.05; font-size: 18px; letter-spacing: -.5px; background: #e8efe2; color: #0d1f17; border: 3px solid #2f7a52; border-radius: 6px; box-shadow: 0 4px 8px #000; }
 
 /* Informatore: chi è stato osservato, scritto sul muro */
-#osservati { position: absolute; left: 1030px; top: 610px; width: 205px; padding: 6px 10px; background: rgba(20,14,8,.92); border: 2px solid var(--giallo); border-radius: 6px; font-size: 18px; }
+#osservati { position: absolute; left: 1030px; top: 650px; width: 205px; padding: 6px 10px; background: rgba(20,14,8,.92); border: 2px solid var(--giallo); border-radius: 6px; font-size: 18px; }
 #osservati .etichetta { font-size: 15px; letter-spacing: 0; }
 #osservati p { display: flex; align-items: center; }
 
-/* memoria: tessere infilate sotto la coperta */
-#memoria { position: absolute; left: 200px; top: 818px; width: 520px; }
-#memoria .conto { display: inline-block; font-family: var(--font-titoli); font-size: 36px; line-height: 1; padding: 2px 12px; background: rgba(4,11,8,.88); border: 1px solid var(--verde); border-radius: 4px; }
-#memoria .tessere { gap: 14px; margin: 10px 0 0; }
-#memoria .tessere span { flex: 0 0 68px; height: 100px; transform: rotate(-7deg); box-shadow: 0 6px 8px #000; }
-#memoria .tessere span:nth-child(even) { transform: rotate(5deg) translateY(8px); }
-/* la coperta copre il fondo delle tessere */
-#memoria .tessere span::after { content: ""; position: absolute; left: -4px; right: -4px; bottom: -2px; height: 16px; background: #13241f; border-top: 2px solid #31473e; }
-#memoria .tessere span { position: relative; padding-bottom: 20px; align-items: center; }
+/* Memoria: pezzi di carta incollati sul poster, con la scritta sotto */
+#manifesto .pezzo { transform-box: fill-box; transform-origin: center; filter: drop-shadow(0 2px 2px rgba(0,0,0,.75)); }
+#manifesto .carta { fill: #c3c8b6; }
+#manifesto .pezzo image { filter: saturate(.75) brightness(.86); }
+#s2.caldo #manifesto .pezzo image { filter: sepia(.35) saturate(.9) brightness(.9); }
+#manifesto .pezzo.incolla { animation: incolla .5s cubic-bezier(.3,.7,.4,1) both; }
+#manifesto .pezzo.cade { animation: cade .9s ease-in both; }
+@keyframes incolla {
+    from { opacity: 0; transform: translateY(-70px) scale(1.25) rotate(-9deg); }
+    40% { opacity: 1; }
+    80% { transform: translateY(0) scale(.98) rotate(0); }
+    to { opacity: 1; transform: none; }
+}
+@keyframes cade {
+    from { opacity: 1; transform: none; }
+    20% { opacity: 1; transform: translateY(-4px) rotate(5deg); }
+    to { opacity: 0; transform: translateY(190px) rotate(32deg); }
+}
+#memoria { position: absolute; left: 1026px; top: 602px; width: 205px; text-align: center; }
+#memoria .conto { display: inline-block; font-family: var(--font-titoli); font-size: 30px; line-height: 1; padding: 3px 10px; white-space: nowrap; background: rgba(4,11,8,.88); border: 1px solid var(--verde); border-radius: 4px; }
 
 /* memoria: stile base delle tessere (serve anche al replay di S5) */
 .tessere { display: flex; gap: 8px; margin: 14px 0 10px; }

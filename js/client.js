@@ -382,6 +382,12 @@ batur.onChangeReceived("inizia_vista", function (dati) {
 });
 
 batur.onChangeReceived("cambia_fase", function (fase, round, secondi) {
+    // fine partita mentre si sta ancora coprendo l'occhio: S5 aspetta
+    if (fase === "fine" && (c_timeout_fine || c_memoria_appena_completata())) {
+        c_attendi_fine();
+        return;
+    }
+    c_annulla_attesa_fine();
     var eraOraAria = c_s.fase !== null && c_s.fase.indexOf("oraAria") === 0;
     c_s.fase = fase;
     c_s.round = round;
@@ -452,6 +458,8 @@ batur.onChangeReceived("aggiorna_memoria", function (scoperte, totali) {
     c_s.memoria = scoperte;
     if (c_s.fase === null) c_s.memoriaPrima = scoperte; // valore di partenza
     c_s.tessereTotali = totali;
+    // si anima solo un cambio durante la partita, con la cella sullo schermo
+    if (c_s.fase !== null && $("#s2").hasClass("attiva")) c_poster.anima = true;
     c_disegna_memoria();
     if (c_evento && c_evento.ridisegna) c_evento.ridisegna();
 });
@@ -492,11 +500,9 @@ batur.onChangeReceived("smascheramento", function (giocatore) {
 
 batur.onChangeReceived("rivelazione", function (vincitore, storico, statistiche) {
     c_s.rivelazione = { vincitore: vincitore, storico: storico, statistiche: statistiche };
-    c_s.fase = "fine";
-    c_chiudi_eventi();
-    c_imposta_timer(null);
-    c_disegna_tutto();
-    c_disegna_rivelazione();
+    // Memoria appena completata: prima si vede l'ultimo pezzo coprire l'occhio
+    if (c_timeout_fine || c_memoria_appena_completata()) c_attendi_fine();
+    else c_mostra_fine();
 });
 
 // ---------- risposta a una conferma ----------
@@ -585,8 +591,8 @@ batur.onChangeReceived("esito_azione", function (azione, destinatario, quanti) {
         var terzo = passi[2];
         if (azione === "ricostruire") {
             testo = "Memoria " + c_s.memoria + " di " + c_s.tessereTotali;
-            terzo = c_s.memoria < c_s.memoriaPrima ? "La tessera invece si spegne"
-                : c_s.memoria > c_s.memoriaPrima ? "Una tessera della Memoria si accende" : "La Memoria non cambia";
+            terzo = c_s.memoria < c_s.memoriaPrima ? "Un pezzo della Memoria si stacca"
+                : c_s.memoria > c_s.memoriaPrima ? "Un pezzo della Memoria copre il poster" : "La Memoria non cambia";
         }
         var lista = $("<div class='passi'>");
         [passi[0], passi[1], terzo].forEach(function (t, i) {
@@ -786,7 +792,9 @@ function c_azzera_vista() {
     c_chiudi_pannello();
     c_ritorno_cella = null;
     c_chiudi_cella();
+    c_annulla_attesa_fine();
     c_chiudi_eventi();
+    c_azzera_memoria();
     c_ferma_replay();
     clearTimeout(c_timeout_banner);
     clearTimeout(c_timeout_titolo);
@@ -896,7 +904,10 @@ function c_evento_successivo() {
     c_evento = c_coda_eventi.shift() || null;
     var el = $("#o1").empty();
     el.prop("hidden", !c_evento);
-    if (!c_evento) return;
+    if (!c_evento) {
+        c_anima_memoria(); // S2 è di nuovo scoperta
+        return;
+    }
     el.toggleClass("intero", !!c_evento.intero);
     c_evento.disegna(el);
     c_timeout_evento = setTimeout(c_evento_successivo, c_evento.durata);
@@ -1018,14 +1029,273 @@ function c_disegna_conferma_prigioniero() {
         .text(c_s.confermato ? "Scelta inviata" : c_s.inviato ? "Invio…" : "Conferma");
 }
 
-// le tessere sul letto, sotto la coperta
-function c_disegna_memoria() {
-    var box = $("#memoria .tessere").empty();
-    for (var i = 0; i < c_s.tessereTotali; i++) {
-        var t = $("<span>").appendTo(box);
-        if (i < c_s.memoria) t.addClass("scoperta").append($("<b>").text(i + 1));
+// ---------- la Memoria: pezzi di carta incollati sul poster ----------
+
+// il poster e l'occhio, in coordinate dell'area di gioco
+var c_POSTER = [[1031, 266], [1226, 225], [1211, 594], [1031, 528]];
+var c_CENTRO = { x: 1125, y: 400 };
+
+// pezzi disegnati, quanti se ne vedono, e se c'è un cambio da animare
+var c_poster = c_poster_vuoto();
+var c_timeout_fine = null;     // S5 in attesa che si veda l'ultimo pezzo
+var c_timeout_scopri = null;   // chiude gli eventi O1 durante quell'attesa
+
+function c_poster_vuoto() {
+    return { totali: 0, pezzi: [], mostrati: 0, anima: false, avvio: null, finoA: 0 };
+}
+
+function c_senza_movimento() { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; }
+
+// numeri "a caso" ma sempre uguali: il seme è fisso
+function c_generatore(seme) {
+    return function () {
+        seme = (seme + 0x6D2B79F5) | 0;
+        var t = Math.imul(seme ^ (seme >>> 15), 1 | seme);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+// valore irregolare tra 0 e 1 che dipende dall'angolo
+function c_rumore(seme, passi) {
+    var caso = c_generatore(seme), valori = [];
+    for (var i = 0; i < passi; i++) valori.push(caso());
+    return function (angolo) {
+        var x = ((angolo / (2 * Math.PI)) % 1 + 1) % 1 * passi;
+        var i = Math.floor(x) % passi, f = x - Math.floor(x);
+        return valori[i] * (1 - f) + valori[(i + 1) % passi] * f;
+    };
+}
+
+// distanza dal centro dell'occhio al bordo del poster, in una direzione
+function c_raggio_poster(angolo) {
+    var dx = Math.cos(angolo), dy = Math.sin(angolo), r = Infinity;
+    c_POSTER.forEach(function (a, i) {
+        var b = c_POSTER[(i + 1) % c_POSTER.length];
+        var ex = b[0] - a[0], ey = b[1] - a[1], det = ex * dy - ey * dx;
+        if (!det) return;
+        var ax = a[0] - c_CENTRO.x, ay = a[1] - c_CENTRO.y;
+        var t = (ex * ay - ey * ax) / det, u = (dx * ay - dy * ax) / det;
+        if (t > 0 && u >= 0 && u <= 1) r = Math.min(r, t);
+    });
+    return r;
+}
+
+// le sagome dei T pezzi: T-1 intorno all'occhio, l'ultimo sull'occhio.
+// Ogni sagoma è una funzione di "rientro": 0 = la carta, di più = l'immagine
+function c_sagome_pezzi(totali) {
+    var ondaFuori = c_rumore(11, 75), ondaForo = c_rumore(23, 34), ondaOcchio = c_rumore(37, 41);
+    // il foro: circa 164x112, inclinato come l'occhio
+    function foro(a) {
+        var b = a + 4 * Math.PI / 180;
+        var r = 1 / Math.sqrt(Math.pow(Math.cos(b) / 82, 2) + Math.pow(Math.sin(b) / 56, 2));
+        return r * (0.97 + 0.07 * ondaForo(a));
     }
-    $("#memoria .conto").text("Memoria " + c_s.memoria + " di " + c_s.tessereTotali);
+    // bordo esterno: esce di poco dal poster, come carta incollata a mano
+    function fuori(a) { return c_raggio_poster(a) + 3 + 4 * ondaFuori(a); }
+    function punto(a, r, lista) {
+        lista.push((c_CENTRO.x + r * Math.cos(a)).toFixed(1) + "," + (c_CENTRO.y + r * Math.sin(a)).toFixed(1));
+    }
+
+    // tagli tra i pezzi: aree simili, partendo da sinistra verso l'angolo in alto
+    var PASSI = 720, inizio = Math.PI * 1.03, giro = 2 * Math.PI, somme = [0], i;
+    for (i = 0; i < PASSI; i++) {
+        var a = inizio + giro * (i + 0.5) / PASSI;
+        somme.push(somme[i] + Math.pow(c_raggio_poster(a), 2) - Math.pow(foro(a), 2));
+    }
+    var settori = totali - 1, tagli = [];
+    for (var k = 0, j = 0; k < settori; k++) {
+        while (somme[j] < somme[PASSI] * k / settori) j++;
+        tagli.push(inizio + giro * j / PASSI);
+    }
+    var caso = c_generatore(101);
+    var strappi = tagli.map(function () {
+        var s = [];
+        for (var m = 0; m <= 8; m++) s.push((caso() - 0.5) * 9);
+        return s;
+    });
+    var orli = [];
+    for (i = 0; i < 97; i++) orli.push(2 + 1.8 * caso());
+
+    var sagome = tagli.map(function (da, k) {
+        var a = k + 1 < settori ? tagli[k + 1] : tagli[0] + giro;
+        var s1 = strappi[k], s2 = strappi[(k + 1) % settori];
+        return function (rientro) {
+            var n = k * 13;
+            function d() { return rientro ? orli[n++ % orli.length] : 0; }
+            // i vicini si sovrappongono di qualche pixel
+            function angoloTaglio(base, strappo, verso, r) { return base + (strappo + verso * 3.5) / r; }
+            function capo(base, strappo, verso, raggio) {
+                var ang = angoloTaglio(base, strappo, verso, raggio(base));
+                return angoloTaglio(base, strappo, verso, raggio(ang));
+            }
+            var lista = [], m, ang, r;
+            var f1 = capo(da, s1[8] + (rientro ? 3 : 0), -1, fuori), f2 = capo(a, s2[8] - (rientro ? 3 : 0), 1, fuori);
+            var d1 = capo(da, s1[0] + (rientro ? 3 : 0), -1, foro), d2 = capo(a, s2[0] - (rientro ? 3 : 0), 1, foro);
+            // bordo esterno, con gli angoli esatti del poster
+            var angoli = [];
+            for (ang = f1; ang < f2; ang += 0.09) angoli.push(ang);
+            angoli.push(f2);
+            c_POSTER.forEach(function (p) {
+                var v = Math.atan2(p[1] - c_CENTRO.y, p[0] - c_CENTRO.x);
+                while (v < f1) v += giro;
+                if (v < f2) angoli.push(v);
+            });
+            angoli.sort(function (x, y) { return x - y; }).forEach(function (v) { punto(v, fuori(v) - d(), lista); });
+            // taglio di fine, dall'esterno al foro
+            for (m = 7; m >= 1; m--) {
+                r = foro(a) + (c_raggio_poster(a) - foro(a)) * m / 8;
+                punto(angoloTaglio(a, s2[m] - d(), 1, r), r, lista);
+            }
+            // bordo del foro, all'indietro
+            for (ang = d2; ang > d1; ang -= 0.09) punto(ang, foro(ang) + d(), lista);
+            punto(d1, foro(d1) + d(), lista);
+            // taglio di inizio, dal foro all'esterno
+            for (m = 1; m <= 7; m++) {
+                r = foro(da) + (c_raggio_poster(da) - foro(da)) * m / 8;
+                punto(angoloTaglio(da, s1[m] + d(), -1, r), r, lista);
+            }
+            return lista.join(" ");
+        };
+    });
+
+    // l'ultimo pezzo: copre il foro e si sovrappone un poco agli altri
+    sagome.push(function (rientro) {
+        var lista = [];
+        for (var n = 0; n < 72; n++) {
+            var ang = giro * n / 72;
+            punto(ang, foro(ang) + 5 + 4 * ondaOcchio(ang) - (rientro ? orli[n] : 0), lista);
+        }
+        return lista.join(" ");
+    });
+    return sagome;
+}
+
+function c_svg(tipo, attributi, dove) {
+    var el = document.createElementNS("http://www.w3.org/2000/svg", tipo);
+    Object.keys(attributi).forEach(function (k) { el.setAttribute(k, attributi[k]); });
+    dove.appendChild(el);
+    return el;
+}
+
+// butta via i pezzi e i loro timer (nuova partita o numero di pezzi diverso)
+function c_azzera_memoria() {
+    clearTimeout(c_poster.avvio);
+    c_poster.pezzi.forEach(function (p) { clearTimeout(p.timer); });
+    c_poster = c_poster_vuoto();
+    $("#pezzi").empty();
+}
+
+function c_costruisci_poster(totali) {
+    c_azzera_memoria();
+    c_poster.totali = totali;
+    if (totali < 2) return;
+    var radice = document.getElementById("pezzi");
+    c_sagome_pezzi(totali).forEach(function (sagoma, i) {
+        var g = c_svg("g", { "class": "pezzo" }, radice);
+        var taglio = c_svg("clipPath", { id: "taglio-pezzo-" + i }, g);
+        c_svg("polygon", { points: sagoma(1) }, taglio);
+        c_svg("polygon", { "class": "carta", points: sagoma(0) }, g);
+        // stessa immagine nella stessa posizione per tutti: insieme è una sola
+        c_svg("image", { href: "img/panopticon.jpg", x: 1023, y: 217, width: 211, height: 385,
+            preserveAspectRatio: "xMidYMid slice", "clip-path": "url(#taglio-pezzo-" + i + ")" }, g);
+        g.style.display = "none";
+        c_poster.pezzi.push(g);
+    });
+}
+
+function c_occhio_coperto() {
+    var ultimo = c_poster.pezzi[c_poster.totali - 1];
+    return !!ultimo && c_poster.mostrati === c_poster.totali && !ultimo.classList.contains("incolla");
+}
+
+// porta a "quanti" i pezzi visibili, con o senza movimento
+function c_muovi_pezzi(quanti, anima) {
+    var prima = c_poster.mostrati;
+    c_poster.mostrati = quanti;
+    c_poster.pezzi.forEach(function (g, i) {
+        var serve = i < quanti;
+        if (serve === (i < prima)) return; // non cambia: non si tocca
+        clearTimeout(g.timer);
+        g.classList.remove("incolla", "cade");
+        g.style.animationDelay = "";
+        if (!anima) {
+            g.style.display = serve ? "" : "none";
+            return;
+        }
+        var attesa = 150 * (serve ? i - prima : prima - 1 - i);
+        g.style.display = "";
+        g.getBoundingClientRect(); // fa ripartire l'animazione
+        g.style.animationDelay = attesa + "ms";
+        g.classList.add(serve ? "incolla" : "cade");
+        g.timer = setTimeout(function () {
+            g.classList.remove("incolla", "cade");
+            g.style.animationDelay = "";
+            if (!serve) g.style.display = "none";
+            c_muovi_occhio();
+        }, attesa + (serve ? 500 : 900));
+    });
+    c_muovi_occhio();
+}
+
+// fa il cambio rimasto in sospeso, se S2 non è coperta da un evento O1
+function c_anima_memoria() {
+    clearTimeout(c_poster.avvio);
+    c_poster.avvio = null;
+    if (!c_poster.anima || c_evento) return; // c_evento_successivo richiama
+    c_poster.anima = false;
+    var quanti = Math.min(c_s.memoria, c_poster.totali);
+    var visibile = $("#s2").hasClass("attiva");
+    // l'ultimo pezzo deve restare in vista un momento prima della rivelazione
+    if (visibile && quanti === c_poster.totali) c_poster.finoA = Date.now() + 1200;
+    c_muovi_pezzi(quanti, visibile && !c_senza_movimento());
+}
+
+// si può chiamare a ogni ridisegno: se nulla è cambiato non tocca i pezzi
+function c_disegna_memoria() {
+    var totali = c_s.tessereTotali, quanti = Math.min(c_s.memoria, totali);
+    if (totali !== c_poster.totali) c_costruisci_poster(totali);
+    $("#memoria").prop("hidden", !totali).find(".conto").text("Memoria " + c_s.memoria + " di " + totali);
+    var voce = quanti + (quanti === 1 ? " pezzo su " : " pezzi su ") + totali;
+    $("#manifesto").attr("aria-label", "Il manifesto del Partito. Memoria: " + voce +
+        (totali && quanti === totali ? ", l'occhio è coperto" : ""));
+    if (quanti === c_poster.mostrati) c_poster.anima = false;
+    else if (!c_poster.anima || !$("#s2").hasClass("attiva")) {
+        c_poster.anima = false;
+        c_muovi_pezzi(quanti, false);
+    }
+    // un attimo dopo: se nello stesso momento arriva un evento O1, si aspetta
+    else if (!c_poster.avvio) c_poster.avvio = setTimeout(c_anima_memoria, 0);
+}
+
+// ---------- S5 dopo l'ultimo pezzo ----------
+
+function c_memoria_appena_completata() {
+    return $("#s2").hasClass("attiva") && c_s.tessereTotali > 0 && c_s.memoria >= c_s.tessereTotali &&
+        (c_poster.anima || Date.now() < c_poster.finoA);
+}
+
+function c_annulla_attesa_fine() {
+    clearTimeout(c_timeout_fine);
+    clearTimeout(c_timeout_scopri);
+    c_timeout_fine = null;
+}
+
+function c_mostra_fine() {
+    c_annulla_attesa_fine();
+    c_s.fase = "fine";
+    c_chiudi_eventi();
+    c_imposta_timer(null);
+    c_disegna_tutto();
+    if (c_s.rivelazione) c_disegna_rivelazione();
+}
+
+// circa 2 secondi in tutto: gli eventi O1 si chiudono, si vede l'occhio coprirsi
+function c_attendi_fine() {
+    if (c_timeout_fine) return;
+    c_imposta_timer(null);
+    c_timeout_scopri = setTimeout(c_chiudi_eventi, 700);
+    c_timeout_fine = setTimeout(c_mostra_fine, 2000);
 }
 
 // il foglio davanti alla porta e la lista nel suo pannello
@@ -1099,6 +1369,12 @@ function c_luce_calda(si) {
 function c_muovi_occhio() {
     if (!$("#s2").hasClass("attiva")) return;
     var o = c_occhio;
+    if (c_occhio_coperto()) { // l'ultimo pezzo è sull'occhio: l'iride si ferma
+        cancelAnimationFrame(o.raf);
+        o.raf = 0;
+        o.prima = 0;
+        return;
+    }
     o.tx = 0;
     o.ty = 0;
     if ($("#s2").hasClass("caldo")) { // Informatore: non segue il mouse

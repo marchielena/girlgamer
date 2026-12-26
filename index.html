@@ -10,7 +10,7 @@
         <script src="js/vendor/batur-2.0.3.js"></script>
 
         <!-- link al foglio di stile (le font sono in fonts/, dichiarate nel CSS) -->
-        <link rel="stylesheet" href="css/stili.css?v=7"/>
+        <link rel="stylesheet" href="css/stili.css?v=8"/>
     </head>
     <body>
     <!-- Tutto il gioco sta in un'area fissa di 1900 x 1000, poi scalata alla finestra -->
@@ -57,6 +57,8 @@
                         <path class="palpebra" d="M-70,0 Q0,-84 70,0 Q0,84 -70,0 Z"/>
                     </g>
                     <text x="1122" y="525" transform="rotate(3 1122 525)">IL PARTITO VEDE</text>
+                    <!-- la Memoria: pezzi incollati sopra il poster (client.js) -->
+                    <g id="pezzi"></g>
                 </svg>
 
                 <button type="button" id="terminale" class="oggetto" disabled>
@@ -70,7 +72,7 @@
                 <div id="lasciapassare" hidden>Lasciapassare attivo</div>
                 <!-- solo Informatore -->
                 <div id="osservati" hidden></div>
-                <div id="memoria"><p class="conto"></p><div class="tessere"></div></div>
+                <div id="memoria"><p class="conto"></p></div>
                 <p id="esito-cella" role="status" hidden></p>
                 <p id="attesa-torre" hidden>La Torre sta decidendo</p>
                 <button id="riservata" type="button" class="btn" hidden>Tieni premuto</button>
@@ -281,12 +283,12 @@
     </main>
 
         <!-- carica i file javascript -->
-        <script src="js/init.js?v=7"></script>
-        <script src="js/utilities.js?v=7"></script>
-        <script src="js/master.js?v=7"></script>
-        <script src="js/client.js?v=7"></script>
-        <script src="js/connect.js?v=7"></script>
+        <script src="js/init.js?v=8"></script>
+        <script src="js/utilities.js?v=8"></script>
+        <script src="js/master.js?v=8"></script>
+        <script src="js/client.js?v=8"></script>
+        <script src="js/connect.js?v=8"></script>
         <!-- SOLO TEST: togliere prima di pubblicare -->
-        <script src="js/prova.js?v=7"></script>
+        <script src="js/prova.js?v=8"></script>
     </body>
 </html>
