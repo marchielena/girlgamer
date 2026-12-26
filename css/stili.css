@@ -244,6 +244,9 @@ button:hover + .log p, button:focus-visible + .log p { animation: riga-log .16s 
 .log p:nth-child(13) { animation-delay: 0.60s !important; }
 #log-marchi { right: 188px; top: -164px; }
 #log-marchi.colpa .quanti, #log-marchi.colpa .stato { color: #ff8a80; }
+#terminale[aria-disabled="true"] { cursor: help; }
+#log-terminale { left: 268px; top: 66px; width: 450px; }
+#log-terminale.attivo .stato { color: var(--verde); }
 #log-frammenti { left: 384px; top: 66px; width: 450px; }
 #log-frammenti .colori span { display: flex; align-items: center; padding-left: 20px; color: var(--testo); }
 #log-frammenti .colori .quadrato { width: 14px; height: 14px; margin: 0 6px 0 0; }

@@ -149,7 +149,7 @@ $("#velo-cella").on("click", function (e) { if (e.target === this) c_chiudi_cell
 $("#finestra-cella").on("click", ".chiudi-pannello", function () { c_chiudi_cella(); });
 
 // il terminale riapre l'Ora d'aria, la X di O2 la chiude
-$("#terminale").on("click", c_riapri_o2);
+$("#terminale").on("click", function () { if ($(this).hasClass("acceso")) c_riapri_o2(); });
 $("#o2 .chiudi-o2").on("click", c_chiudi_o2);
 
 // Esc e Tab del prigioniero: prima l'Ora d'aria, poi il pannello della cella
@@ -2351,8 +2351,16 @@ function c_disegna_oraaria() {
 function c_disegna_terminale(momento) {
     // nessuna scritta visibile: il testo serve solo ai lettori di schermo
     var testo = { chat: "apri la chat dell'Ora d'aria", voto: "apri la votazione", risultato: "apri il risultato" }[momento] || "spento";
-    $("#terminale").prop("disabled", !momento).toggleClass("acceso", !!momento)
+    // da spento non si usa la proprietà disabled: il log deve aprirsi anche da tastiera
+    $("#terminale").attr("aria-disabled", String(!momento)).toggleClass("acceso", !!momento)
         .attr("aria-label", "Terminale: " + testo);
+    var stato = { chat: c_s.silenzio ? "Ordine Silenzio, niente chat" : "chat aperta", voto: "votazione in corso", risultato: "esito dei voti" }[momento];
+    var prossima = c_s.round <= 3 ? 3 : c_s.round <= 6 ? 6 : 0;
+    var log = $("#log-terminale").toggleClass("attivo", !!momento);
+    log.find(".stato").text(stato || "spento");
+    log.find(".quando").text(momento ? "comando:" : "prossima apertura:");
+    log.find(".apertura").text(momento ? "clicca per aprire"
+        : !prossima ? "nessuna" : "fine del round " + prossima);
 }
 
 function c_chiudi_o2() {
