@@ -10,7 +10,7 @@
         <script src="js/vendor/batur-2.0.3.js"></script>
 
         <!-- link al foglio di stile (le font sono in fonts/, dichiarate nel CSS) -->
-        <link rel="stylesheet" href="css/stili.css?v=19"/>
+        <link rel="stylesheet" href="css/stili.css?v=20"/>
     </head>
     <body>
     <!-- Tutto il gioco sta in un'area fissa di 1900 x 1000, poi scalata alla finestra -->
@@ -60,6 +60,25 @@
                     <!-- la Memoria: pezzi incollati sopra il poster (client.js) -->
                     <g id="pezzi"></g>
                 </svg>
+                <!-- il log della Memoria compare passando sopra il poster -->
+                <button type="button" id="poster" class="oggetto" aria-describedby="log-memoria">
+                    <svg class="contorno" viewBox="1028 222 201 376" aria-hidden="true">
+                        <polygon points="1028.5,264 1228.8,221.8 1213.4,597.6 1028.5,530"/>
+                    </svg>
+                </button>
+                <div id="log-memoria" class="log" role="tooltip">
+                    <p class="testata">MEMORIA // RICORDO PROIBITO</p>
+                    <p>&gt; pezzi: <b class="quanti"></b></p>
+                    <p>&gt; stato: <b class="stato"></b></p>
+                    <p class="titolo">[COSA È]</p>
+                    <p>Il ricordo che il Partito vuole nascondere. Ogni pezzo ricostruito copre il manifesto; l'ultimo copre l'occhio.</p>
+                    <p class="titolo">[COME CAMBIA]</p>
+                    <p class="voce">ricostruzione riuscita: +1 pezzo</p>
+                    <p class="voce">ricostruzione con un frammento contaminato: -1 pezzo, e nessuno dice il perché</p>
+                    <p class="titolo">[COME FINISCE]</p>
+                    <p class="voce">completa entro il round 8: vincono i prigionieri leali</p>
+                    <p class="voce">incompleta: vincono il Guardiano e gli Informatori<span class="cursore" aria-hidden="true"></span></p>
+                </div>
 
                 <button type="button" id="terminale" class="oggetto" aria-disabled="true" aria-describedby="log-terminale">
                     <!-- le forme ricalcano lo schermo dipinto nello sfondo -->
@@ -168,7 +187,6 @@
                 <div id="lasciapassare" hidden>Lasciapassare attivo</div>
                 <!-- solo Informatore -->
                 <div id="osservati" hidden></div>
-                <div id="memoria"><p class="conto"></p></div>
                 <p id="esito-cella" role="status" hidden></p>
                 <p id="attesa-torre" hidden>La Torre sta decidendo</p>
                 <button id="riservata" type="button" class="btn" hidden>Tieni premuto</button>
@@ -378,12 +396,12 @@
     </main>
 
         <!-- carica i file javascript -->
-        <script src="js/init.js?v=19"></script>
-        <script src="js/utilities.js?v=19"></script>
-        <script src="js/master.js?v=19"></script>
-        <script src="js/client.js?v=19"></script>
-        <script src="js/connect.js?v=19"></script>
+        <script src="js/init.js?v=20"></script>
+        <script src="js/utilities.js?v=20"></script>
+        <script src="js/master.js?v=20"></script>
+        <script src="js/client.js?v=20"></script>
+        <script src="js/connect.js?v=20"></script>
         <!-- SOLO TEST: togliere prima di pubblicare -->
-        <script src="js/prova.js?v=19"></script>
+        <script src="js/prova.js?v=20"></script>
     </body>
 </html>

@@ -1254,8 +1254,11 @@ function c_anima_memoria() {
 function c_disegna_memoria() {
     var totali = c_s.tessereTotali, quanti = Math.min(c_s.memoria, totali);
     if (totali !== c_poster.totali) c_costruisci_poster(totali);
-    $("#memoria").prop("hidden", !totali).find(".conto").text("Memoria " + c_s.memoria + " di " + totali);
+    var mancano = totali - quanti, log = $("#log-memoria");
+    log.find(".quanti").text("[X]".repeat(quanti) + "[ ]".repeat(mancano) + " " + quanti + " di " + totali);
+    log.find(".stato").text(!mancano ? "ricordo completo" : mancano === 1 ? "manca 1 pezzo" : "mancano " + mancano + " pezzi");
     var voce = quanti + (quanti === 1 ? " pezzo su " : " pezzi su ") + totali;
+    $("#poster").prop("hidden", !totali).attr("aria-label", "Poster, Memoria: " + voce);
     $("#manifesto").attr("aria-label", "Il manifesto del Partito. Memoria: " + voce +
         (totali && quanti === totali ? ", l'occhio è coperto" : ""));
     if (quanti === c_poster.mostrati) c_poster.anima = false;
