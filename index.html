@@ -10,7 +10,7 @@
         <script src="js/vendor/batur-2.0.3.js"></script>
 
         <!-- link al foglio di stile (le font sono in fonts/, dichiarate nel CSS) -->
-        <link rel="stylesheet" href="css/stili.css?v=9"/>
+        <link rel="stylesheet" href="css/stili.css?v=10"/>
     </head>
     <body>
     <!-- Tutto il gioco sta in un'area fissa di 1900 x 1000, poi scalata alla finestra -->
@@ -85,7 +85,25 @@
                 <button type="button" id="pila-frammenti" class="oggetto"><span class="etichetta-oggetto"></span></button>
                 <button type="button" id="quaderno-azione" class="oggetto" disabled><span class="etichetta-oggetto">In attesa</span></button>
                 <button type="button" id="bigliettini" hidden></button>
-                <div id="marchi"></div>
+                <!-- marchi: solo le spie; il log compare passandoci sopra col mouse -->
+                <div id="marchi">
+                    <i aria-hidden="true" hidden></i>
+                    <button type="button" aria-describedby="log-marchi"></button>
+                    <div id="log-marchi" role="tooltip">
+                        <p class="testata">ARCHIVIO DISCIPLINARE // 101</p>
+                        <p>&gt; detenuto: <b class="chi"></b></p>
+                        <p>&gt; marchi: <b class="quanti"></b></p>
+                        <p>&gt; stato: <b class="stato"></b></p>
+                        <p class="pass" hidden>&gt; lasciapassare: <b>attivo, lo Sguardo non può scoprirti</b></p>
+                        <p class="titolo">[COSA SONO]</p>
+                        <p>Segni di colpa. Non si cancellano.</p>
+                        <p class="titolo">[+1 MARCHIO SE]</p>
+                        <p class="voce">il Guardiano ti osserva mentre passi o ricostruisci</p>
+                        <p class="voce">voti contro un innocente e la maggioranza lo accusa</p>
+                        <p class="titolo">[CON 2 MARCHI]</p>
+                        <p>A fine round entri nella Stanza 101 e diventi Informatore.<span class="cursore" aria-hidden="true"></span></p>
+                    </div>
+                </div>
                 <div id="lasciapassare" hidden>Lasciapassare attivo</div>
                 <!-- solo Informatore -->
                 <div id="osservati" hidden></div>
@@ -300,12 +318,12 @@
     </main>
 
         <!-- carica i file javascript -->
-        <script src="js/init.js?v=9"></script>
-        <script src="js/utilities.js?v=9"></script>
-        <script src="js/master.js?v=9"></script>
-        <script src="js/client.js?v=9"></script>
-        <script src="js/connect.js?v=9"></script>
+        <script src="js/init.js?v=10"></script>
+        <script src="js/utilities.js?v=10"></script>
+        <script src="js/master.js?v=10"></script>
+        <script src="js/client.js?v=10"></script>
+        <script src="js/connect.js?v=10"></script>
         <!-- SOLO TEST: togliere prima di pubblicare -->
-        <script src="js/prova.js?v=9"></script>
+        <script src="js/prova.js?v=10"></script>
     </body>
 </html>

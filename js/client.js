@@ -1478,6 +1478,18 @@ var c_SPIEGA_AZIONI = {
     ricostruire: "Unisci 3 frammenti per la Memoria."
 };
 
+// le spie dei marchi e i dati del log che compare passandoci sopra
+function c_disegna_marchi() {
+    var n = Math.min(c_s.marchi, 2), io = c_prigioniero(c_s.numero);
+    $("#marchi i").prop("hidden", n === 0).toggleClass("due", n === 2);
+    $("#marchi button").attr("aria-label", "Marchi: " + n + " di 2");
+    var log = $("#log-marchi").toggleClass("colpa", n > 0);
+    log.find(".chi").text(io.nome + " (" + c_maiuscola(io.colore) + ")");
+    log.find(".quanti").text(["[ ][ ]", "[X][ ]", "[X][X]"][n] + " " + n + " di 2");
+    log.find(".stato").text(["nessuna colpa", "ultimo avviso", "Stanza 101"][n]);
+    log.find(".pass").prop("hidden", !c_s.lasciapassare);
+}
+
 function c_disegna_cella() {
     var informatore = c_s.ruolo === "informatore";
     var scelta = c_s.fase === "scelta";
@@ -1552,9 +1564,7 @@ function c_disegna_cella() {
     if (!c_s.inventario.length) inv.append($("<p>").text("Nessun frammento."));
 
     // marchi (le spie accese nella scatola sul muro) e lasciapassare
-    var marchi = $("#marchi").empty();
-    if (c_s.marchi > 0) marchi.append($("<i aria-hidden='true'>").toggleClass("due", c_s.marchi > 1));
-    marchi.append($("<span class='etichetta-oggetto'>").text("Marchi " + c_s.marchi + " di 2"));
+    c_disegna_marchi();
     $("#lasciapassare").prop("hidden", !c_s.lasciapassare);
 
     // azioni: ognuna con la sua spiegazione, o il perché è spenta

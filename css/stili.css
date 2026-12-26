@@ -206,7 +206,37 @@ button.cellina[aria-pressed="true"] { background: var(--verde); color: var(--ner
 #marchi i.due { background-image: url("../img/marchi-2.png"); }
 /* Informatore: la stanza ha un'altra luce, quindi si tiene solo la scatola */
 #s2.caldo #marchi i { clip-path: inset(56px 62px 66px 59px round 10px); }
-#marchi .etichetta-oggetto { top: 182px; bottom: auto; }
+#marchi button { position: absolute; left: 58px; top: 54px; width: 110px; height: 126px; background: none; border: 0; border-radius: 10px; cursor: help; pointer-events: auto; }
+/* il log: come la schermata di un vecchio computer, sulla parete accanto alla scatola */
+#log-marchi {
+    position: absolute; z-index: 5; right: 188px; top: -164px; width: 372px; padding: 14px 16px 16px; visibility: hidden;
+    font-size: 18px; line-height: 1.25; color: var(--verde); text-align: left;
+    background: repeating-linear-gradient(rgba(0,0,0,.28) 0 1px, transparent 1px 4px), #04100a;
+    border: 2px solid var(--verde); box-shadow: 0 0 26px rgba(125,240,168,.35), inset 0 0 40px rgba(125,240,168,.12);
+}
+#marchi button:hover + #log-marchi, #marchi button:focus-visible + #log-marchi { visibility: visible; }
+#log-marchi b { font-weight: normal; color: var(--testo); }
+#log-marchi .testata { margin: -14px -16px 10px; padding: 5px 16px; background: var(--verde); color: var(--nero); }
+#log-marchi .titolo { margin-top: 10px; color: var(--testo); }
+#log-marchi .voce { margin: 0; padding: 0 0 0 20px; text-indent: -20px; }
+#log-marchi .voce::before { content: "- "; white-space: pre; }
+#log-marchi.colpa .quanti, #log-marchi.colpa .stato { color: #ff8a80; }
+#log-marchi .cursore { display: inline-block; width: 10px; height: 17px; margin-left: 6px; vertical-align: -2px; background: var(--verde); animation: cursore 1s steps(2, jump-none) infinite; }
+@keyframes cursore { from { opacity: 1; } to { opacity: 0; } }
+/* le righe compaiono una dopo l'altra, come stampate */
+#marchi button:hover + #log-marchi p, #marchi button:focus-visible + #log-marchi p { animation: riga-log .16s steps(12) backwards; }
+@keyframes riga-log { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+#log-marchi p:nth-child(2) { animation-delay: 0.05s !important; }
+#log-marchi p:nth-child(3) { animation-delay: 0.10s !important; }
+#log-marchi p:nth-child(4) { animation-delay: 0.15s !important; }
+#log-marchi p:nth-child(5) { animation-delay: 0.20s !important; }
+#log-marchi p:nth-child(6) { animation-delay: 0.25s !important; }
+#log-marchi p:nth-child(7) { animation-delay: 0.30s !important; }
+#log-marchi p:nth-child(8) { animation-delay: 0.35s !important; }
+#log-marchi p:nth-child(9) { animation-delay: 0.40s !important; }
+#log-marchi p:nth-child(10) { animation-delay: 0.45s !important; }
+#log-marchi p:nth-child(11) { animation-delay: 0.50s !important; }
+#log-marchi p:nth-child(12) { animation-delay: 0.55s !important; }
 
 /* lasciapassare: tesserino sulla scrivania */
 #lasciapassare { position: absolute; left: 1640px; top: 580px; width: 146px; height: 48px; transform: rotate(5deg); display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.05; font-size: 18px; letter-spacing: -.5px; background: #e8efe2; color: #0d1f17; border: 3px solid #2f7a52; border-radius: 6px; box-shadow: 0 4px 8px #000; }
