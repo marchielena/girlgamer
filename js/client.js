@@ -1303,9 +1303,13 @@ function c_attendi_fine() {
 // il foglio davanti alla porta e la lista nel suo pannello
 function c_disegna_bigliettini() {
     var n = c_s.bigliettini.length;
-    var b = $("#bigliettini").prop("hidden", n === 0).empty().toggleClass("nuovi", c_s.nonLetti > 0);
-    b.append($("<b>").text(n === 1 ? "1 messaggio" : n + " messaggi"),
-        $("<span>").text(c_s.nonLetti ? c_s.nonLetti + " da leggere" : "Click per rileggere"));
+    var nuovi = c_s.nonLetti, log = $("#log-bigliettini");
+    $("#bigliettini").prop("hidden", n === 0).toggleClass("richiamo", nuovi > 0)
+        .attr("aria-label", "Bigliettini: " + n + ", da leggere: " + nuovi)
+        .find(".comando").prop("hidden", !nuovi).find("b").text(nuovi + " da leggere");
+    log.find(".quanti").text(n);
+    log.find(".nuovi").text(nuovi || "nessuno");
+    log.find(".apertura").text("clicca il foglio per " + (nuovi ? "leggere" : "rileggere"));
     var lista = $("#corpo-bigliettini ul").empty();
     c_s.bigliettini.slice().reverse().forEach(function (m, i) {
         var p = c_prigioniero(m.mittente);
@@ -1576,6 +1580,9 @@ function c_disegna_cella() {
     // marchi (le spie accese nella scatola sul muro) e lasciapassare
     c_disegna_marchi();
     $("#lasciapassare").prop("hidden", !c_s.lasciapassare);
+    var io = c_prigioniero(c_s.numero);
+    $("#log-lasciapassare .chi").text(io.nome + " (" + c_maiuscola(io.colore) + ")");
+    $("#log-lasciapassare .durata").text("solo round " + c_s.round);
 
     // azioni: ognuna con la sua spiegazione, o il perché è spenta
     $("#azioni button").each(function () {

@@ -10,7 +10,7 @@
         <script src="js/vendor/batur-2.0.3.js"></script>
 
         <!-- link al foglio di stile (le font sono in fonts/, dichiarate nel CSS) -->
-        <link rel="stylesheet" href="css/stili.css?v=20"/>
+        <link rel="stylesheet" href="css/stili.css?v=22"/>
     </head>
     <body>
     <!-- Tutto il gioco sta in un'area fissa di 1900 x 1000, poi scalata alla finestra -->
@@ -61,7 +61,7 @@
                     <g id="pezzi"></g>
                 </svg>
                 <!-- il log della Memoria compare passando sopra il poster -->
-                <button type="button" id="poster" class="oggetto" aria-describedby="log-memoria">
+                <button type="button" id="poster" class="oggetto sagoma" aria-describedby="log-memoria">
                     <svg class="contorno" viewBox="1028 222 201 376" aria-hidden="true">
                         <polygon points="1028.5,264 1228.8,221.8 1213.4,597.6 1028.5,530"/>
                     </svg>
@@ -140,7 +140,7 @@
                     <p class="voce">se il Guardiano ti scopre, li perdi tutti</p>
                     <p class="voce">alcuni possono essere contaminati e non si riconoscono: se ne usi uno, la Memoria perde un pezzo<span class="cursore" aria-hidden="true"></span></p>
                 </div>
-                <button type="button" id="quaderno-azione" class="oggetto" aria-disabled="true" aria-describedby="log-quaderno">
+                <button type="button" id="quaderno-azione" class="oggetto sagoma" aria-disabled="true" aria-describedby="log-quaderno">
                     <!-- il contorno ricalca il quaderno dipinto: coordinate della stanza -->
                     <svg class="contorno" viewBox="1426 545 172 50" aria-hidden="true">
                         <polygon points="1426.5,567 1432.5,559.8 1473.5,545 1535,553.2 1593,562.5 1597,570 1555,595 1549.5,595 1488,581 1483,577.5 1427.5,571.5"/>
@@ -159,7 +159,32 @@
                     <p class="titolo">[ATTENZIONE]</p>
                     <p>Per i leali passare e ricostruire sono azioni vietate: se il Guardiano ti osserva, perdi tutti i frammenti e prendi 1 Marchio.<span class="cursore" aria-hidden="true"></span></p>
                 </div>
-                <button type="button" id="bigliettini" hidden></button>
+                <!-- bigliettini: un foglio piegato sul pavimento, davanti alla porta -->
+                <button type="button" id="bigliettini" class="oggetto sagoma" aria-describedby="log-bigliettini" hidden>
+                    <svg class="disegno" viewBox="697 645 186 76" aria-hidden="true">
+                        <polygon class="ombra" points="702,686 826,654 884,692 760,726"/>
+                        <g transform="matrix(1.22,-.32,.56,.38,700,680)">
+                            <rect class="carta" width="100" height="100"/>
+                            <rect class="piega" y="50" width="100" height="50"/>
+                            <path class="scritta" d="M12 16H80M12 30H88M12 44H60M12 66H84M12 80H52"/>
+                        </g>
+                    </svg>
+                    <svg class="contorno" viewBox="697 645 186 76" aria-hidden="true">
+                        <polygon points="697.5,679.7 822.5,646.2 881.5,686.3 755.5,720.3"/>
+                    </svg>
+                    <span class="comando" hidden>&gt; <b></b><i class="cursore"></i></span>
+                </button>
+                <div id="log-bigliettini" class="log" role="tooltip">
+                    <p class="testata">BIGLIETTINI // POSTA CLANDESTINA</p>
+                    <p>&gt; ricevuti: <b class="quanti"></b></p>
+                    <p>&gt; da leggere: <b class="nuovi"></b></p>
+                    <p>&gt; comando: <b class="apertura"></b></p>
+                    <p class="titolo">[COSA SONO]</p>
+                    <p>Messaggi di massimo 5 parole che un vicino può allegare ai frammenti che ti passa.</p>
+                    <p class="titolo">[ATTENZIONE]</p>
+                    <p class="voce">possono essere veri o falsi</p>
+                    <p class="voce">se il Guardiano osserva chi li manda, li legge anche lui<span class="cursore" aria-hidden="true"></span></p>
+                </div>
                 <!-- marchi: solo le spie; il log compare passandoci sopra col mouse -->
                 <div id="marchi">
                     <i aria-hidden="true" hidden></i>
@@ -184,7 +209,32 @@
                         <p>A fine round entri nella Stanza 101 e diventi Informatore.<span class="cursore" aria-hidden="true"></span></p>
                     </div>
                 </div>
-                <div id="lasciapassare" hidden>Lasciapassare attivo</div>
+                <!-- lasciapassare: un tesserino appoggiato sul libro; si vede solo quando vale -->
+                <button type="button" id="lasciapassare" class="oggetto sagoma" aria-label="Lasciapassare attivo" aria-describedby="log-lasciapassare" hidden>
+                    <svg class="disegno" viewBox="1648 580 128 35" aria-hidden="true">
+                        <g transform="matrix(.66,.145,-.8,.214,1707,582)">
+                            <rect class="carta" width="100" height="70"/>
+                            <rect class="fascia" width="100" height="18"/>
+                            <rect class="foto" x="8" y="26" width="26" height="36"/>
+                            <path class="scritta" d="M42 32H90M42 44H90M42 56H66"/>
+                            <circle class="timbro" cx="80" cy="54" r="10"/>
+                        </g>
+                    </svg>
+                    <svg class="contorno" viewBox="1648 580 128 35" aria-hidden="true">
+                        <polygon points="1707,580.3 1777,596 1717,613.9 1646.5,597.2"/>
+                    </svg>
+                </button>
+                <div id="log-lasciapassare" class="log" role="tooltip">
+                    <p class="testata">LASCIAPASSARE // VALIDO</p>
+                    <p>&gt; titolare: <b class="chi"></b></p>
+                    <p>&gt; validità: <b class="durata"></b></p>
+                    <p class="titolo">[COSA FA]</p>
+                    <p>In questo round lo Sguardo non può scoprirti. Si usa da solo, poi scade.</p>
+                    <p class="titolo">[COME SI OTTIENE]</p>
+                    <p>Nell'Ora d'aria voti contro un Informatore e la maggioranza lo smaschera.</p>
+                    <p class="titolo">[ATTENZIONE]</p>
+                    <p>I voti sono pubblici: tutti, Guardiano compreso, possono capire che ce l'hai.<span class="cursore" aria-hidden="true"></span></p>
+                </div>
                 <!-- solo Informatore -->
                 <div id="osservati" hidden></div>
                 <p id="esito-cella" role="status" hidden></p>
@@ -396,12 +446,12 @@
     </main>
 
         <!-- carica i file javascript -->
-        <script src="js/init.js?v=20"></script>
-        <script src="js/utilities.js?v=20"></script>
-        <script src="js/master.js?v=20"></script>
-        <script src="js/client.js?v=20"></script>
-        <script src="js/connect.js?v=20"></script>
+        <script src="js/init.js?v=22"></script>
+        <script src="js/utilities.js?v=22"></script>
+        <script src="js/master.js?v=22"></script>
+        <script src="js/client.js?v=22"></script>
+        <script src="js/connect.js?v=22"></script>
         <!-- SOLO TEST: togliere prima di pubblicare -->
-        <script src="js/prova.js?v=20"></script>
+        <script src="js/prova.js?v=22"></script>
     </body>
 </html>
