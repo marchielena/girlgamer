@@ -10,7 +10,7 @@
         <script src="js/vendor/batur-2.0.3.js"></script>
 
         <!-- link al foglio di stile (le font sono in fonts/, dichiarate nel CSS) -->
-        <link rel="stylesheet" href="css/stili.css?v=23"/>
+        <link rel="stylesheet" href="css/stili.css?v=24"/>
     </head>
     <body>
     <!-- Tutto il gioco sta in un'area fissa di 1900 x 1000, poi scalata alla finestra -->
@@ -235,6 +235,32 @@
                     <p class="titolo">[ATTENZIONE]</p>
                     <p>I voti sono pubblici: tutti, Guardiano compreso, possono capire che ce l'hai.<span class="cursore" aria-hidden="true"></span></p>
                 </div>
+                <!-- la mappa delle celle appesa al muro: un click la ingrandisce -->
+                <button type="button" id="mappa" class="oggetto sagoma" aria-label="Mappa delle celle: ingrandisci" aria-haspopup="dialog" aria-describedby="log-mappa">
+                    <svg class="disegno" viewBox="1275 122 126 146" aria-hidden="true">
+                        <polygon class="ombra" points="1281,131 1403,137 1401,265 1282,271"/>
+                        <polygon class="pianta" points="1277,126 1399,132 1397,260 1278,266"/>
+                        <path class="griglia" d="M1284 150L1392 154M1283.5 242L1391 238M1308 133L1308 259M1368 136L1367 256"/>
+                        <circle class="giro" cx="1338" cy="196" r="42"/>
+                        <circle class="torre" cx="1338" cy="196" r="13"/>
+                        <circle class="luce" cx="1338" cy="196" r="4"/>
+                        <!-- le celle le disegna client.js -->
+                        <g id="mappa-celle"></g>
+                        <circle class="chiodo" cx="1338" cy="137" r="3.5"/>
+                    </svg>
+                    <svg class="contorno" viewBox="1275 122 126 146" aria-hidden="true">
+                        <polygon points="1277,126 1399,132 1397,260 1278,266"/>
+                    </svg>
+                </button>
+                <div id="log-mappa" class="log" role="tooltip">
+                    <p class="testata">MAPPA // LE CELLE</p>
+                    <p>&gt; la tua cella: <b class="tua"></b></p>
+                    <p>&gt; <span class="quanti-vicini">vicini</span>: <b class="vicini"></b></p>
+                    <p>&gt; comando: <b>clicca la mappa per ingrandirla</b></p>
+                    <p class="titolo">[COME SI LEGGE]</p>
+                    <p class="voce">al centro c'è la Torre del Guardiano</p>
+                    <p class="voce">le celle accanto alla tua sono i tuoi vicini: solo a loro puoi passare frammenti<span class="cursore" aria-hidden="true"></span></p>
+                </div>
                 <!-- solo Informatore -->
                 <div id="osservati" hidden></div>
                 <p id="esito-cella" role="status" hidden></p>
@@ -247,6 +273,21 @@
                 <div class="timer"><span class="cuore" aria-hidden="true">♥</span><span class="tempo">--</span></div>
                 <p class="banner-piccolo" hidden></p>
             </header>
+
+            <!-- la mappa ingrandita: non copre la barra in alto, la stanza resta visibile -->
+            <div id="velo-mappa" hidden>
+                <div id="finestra-mappa" role="dialog" aria-modal="true" aria-label="Mappa delle celle">
+                    <header>
+                        <h2>MAPPA // LE CELLE</h2>
+                        <button type="button" id="chiudi-mappa" aria-label="Chiudi la mappa">✕</button>
+                    </header>
+                    <div id="mappa-anello">
+                        <svg viewBox="0 0 636 590" aria-hidden="true"></svg>
+                        <div class="celle"></div>
+                    </div>
+                    <p id="mappa-fuori" hidden></p>
+                </div>
+            </div>
 
             <!-- pannello ingrandito: uno solo alla volta -->
             <div id="velo-cella" hidden>
@@ -446,12 +487,12 @@
     </main>
 
         <!-- carica i file javascript -->
-        <script src="js/init.js?v=23"></script>
-        <script src="js/utilities.js?v=23"></script>
-        <script src="js/master.js?v=23"></script>
-        <script src="js/client.js?v=23"></script>
-        <script src="js/connect.js?v=23"></script>
+        <script src="js/init.js?v=24"></script>
+        <script src="js/utilities.js?v=24"></script>
+        <script src="js/master.js?v=24"></script>
+        <script src="js/client.js?v=24"></script>
+        <script src="js/connect.js?v=24"></script>
         <!-- SOLO TEST: togliere prima di pubblicare -->
-        <script src="js/prova.js?v=23"></script>
+        <script src="js/prova.js?v=24"></script>
     </body>
 </html>

@@ -143,6 +143,16 @@ $("#bigliettini").on("click", function () {
     c_s.nonLetti = 0;
     c_apri_cella("bigliettini");
 });
+// la mappa sul muro si ingrandisce; si chiude con la X, con un click fuori o con Esc
+$("#mappa").on("click", function () { c_apri_mappa(); });
+$("#chiudi-mappa").on("click", function () { c_chiudi_mappa(true); });
+$("#velo-mappa").on("click", function (e) { if (e.target === this) c_chiudi_mappa(true); });
+$(document).on("keydown", function (e) {
+    if ($("#velo-mappa").prop("hidden") || !$("#o2").prop("hidden")) return;
+    if (e.key === "Escape") c_chiudi_mappa(true);
+    else if (e.key === "Tab") c_tieni_tab($("#finestra-mappa"), e);
+});
+
 // si chiude con la X, con un click fuori o con Esc
 $("#velo-cella").on("click", function (e) { if (e.target === this) c_chiudi_cella(); });
 $("#finestra-cella").on("click", ".chiudi-pannello", function () { c_chiudi_cella(); });
@@ -791,6 +801,7 @@ function c_azzera_vista() {
     c_chiudi_pannello();
     c_ritorno_cella = null;
     c_chiudi_cella();
+    c_chiudi_mappa(false);
     c_annulla_attesa_fine();
     c_chiudi_eventi();
     c_azzera_memoria();
@@ -865,7 +876,10 @@ function c_disegna_tutto() {
     else if (c_s.fase === "fine") id = "s5";
     else if (c_s.fase !== null) id = c_s.ruolo === "guardiano" ? "s3" : c_s.ruolo === "spia" ? "s4" : "s2";
     if (id !== "s3") c_chiudi_pannello();
-    if (id !== "s2") c_chiudi_cella();
+    if (id !== "s2") {
+        c_chiudi_cella();
+        c_chiudi_mappa(false);
+    }
     $(".schermata").removeClass("attiva");
     $("#" + id).addClass("attiva");
 
@@ -1449,6 +1463,7 @@ var c_PANNELLI_CELLA = {
 function c_apri_cella(tipo) {
     if (!c_e_prigioniero() || !$("#o2").prop("hidden")) return;
     clearTimeout(c_timeout_quaderno);
+    c_chiudi_mappa(false);
     c_s.pannelloCella = tipo;
     c_ritorno_cella = c_PANNELLI_CELLA[tipo].oggetto;
     $("#s2 .errore").prop("hidden", true);
@@ -1469,6 +1484,84 @@ function c_chiudi_cella() {
     c_s.daLeggere = 0;
     $("#velo-cella").prop("hidden", true);
     if (c_ritorno_cella) $(c_ritorno_cella).focus();
+}
+
+// ---------- la mappa delle celle ----------
+
+function c_apri_mappa() {
+    if (!c_e_prigioniero() || !$("#o2").prop("hidden")) return;
+    c_disegna_mappa();
+    $("#velo-mappa").prop("hidden", false);
+    $("#chiudi-mappa").focus();
+}
+
+// torna_fuoco: false quando si chiude da sola (altro pannello o altra schermata)
+function c_chiudi_mappa(torna_fuoco) {
+    if ($("#velo-mappa").prop("hidden")) return;
+    $("#velo-mappa").prop("hidden", true);
+    if (torna_fuoco) $("#mappa").focus();
+}
+
+// "Marta (Rosso)"
+function c_nome_mappa(numero) {
+    return c_prigioniero(numero).nome + " (" + c_nome_colore(numero) + ")";
+}
+
+// il colore di un giocatore per i disegni SVG (le stesse variabili dei pallini)
+function c_tinta(colore) {
+    return "var(" + (c_COLORI.indexOf(colore) !== -1 ? "--" + colore : "--linea") + ")";
+}
+
+// ridisegna il foglio sul muro, il suo log e la mappa ingrandita
+function c_disegna_mappa() {
+    var anello = c_s.anello, vicini = c_vicini();
+    var posti = c_posizioni_anello(anello, c_s.numero);
+
+    // il foglio sul muro: la Torre al centro, le celle in cerchio
+    var foglio = $("#mappa-celle").empty()[0];
+    posti.forEach(function (pos) {
+        var io = pos.numero === c_s.numero;
+        var x = 1338 + pos.x * 42, y = 196 + pos.y * 42;
+        var l = io ? 24 : 20, h = io ? 19 : 16;
+        c_svg("line", { "class": "raggio", x1: 1338, y1: 196, x2: x, y2: y }, foglio);
+        c_svg("rect", { "class": io ? "cella io" : "cella", x: x - l / 2, y: y - h / 2, width: l, height: h,
+            style: "fill: " + c_tinta(c_prigioniero(pos.numero).colore) }, foglio);
+    });
+
+    // il log
+    var log = $("#log-mappa");
+    log.find(".tua").text(c_nome_mappa(c_s.numero));
+    log.find(".quanti-vicini").text(vicini.length === 1 ? "vicino" : "vicini");
+    log.find(".vicini").text(vicini.map(c_nome_mappa).join(", ") || "nessuno");
+
+    // la mappa ingrandita: prima le linee tra celle adiacenti, poi le celle
+    var linee = $("#mappa-anello > svg").empty()[0];
+    var box = $("#mappa-anello .celle").empty();
+    var punti = posti.map(function (pos) {
+        return { numero: pos.numero, x: 318 + pos.x * 210, y: 285 + pos.y * 210 };
+    });
+    var coppie = punti.length > 2 ? punti.length : punti.length - 1; // con 2 celle basta una linea
+    for (var i = 0; i < coppie; i++) {
+        var a = punti[i], b = punti[(i + 1) % punti.length];
+        var mia = a.numero === c_s.numero || b.numero === c_s.numero;
+        c_svg("line", { "class": mia ? "vicino" : "", x1: a.x, y1: a.y, x2: b.x, y2: b.y }, linee);
+    }
+    $("<div class='mappa-torre'>").text("Torre").css({ left: 318, top: 285 }).appendTo(box);
+    punti.forEach(function (punto) {
+        var p = c_prigioniero(punto.numero);
+        var io = punto.numero === c_s.numero;
+        var vicino = vicini.indexOf(punto.numero) !== -1;
+        $("<div class='casella'>").toggleClass("io", io).toggleClass("vicino", vicino)
+            .css({ left: punto.x, top: punto.y })
+            .append(c_pallino(p.colore),
+                $("<span class='nome'>").attr("title", p.nome).text(p.nome),
+                $("<span class='colore'>").text(c_maiuscola(p.colore)),
+                io || vicino ? $("<span class='nota'>").text(io ? "tu" : "vicino") : "")
+            .appendTo(box);
+    });
+
+    // le Spie non hanno più una cella nell'anello
+    $("#mappa-fuori").text("> Spie, fuori dall'anello: " + c_s.spie.map(c_nome_mappa).join(", ")).prop("hidden", !c_s.spie.length);
 }
 
 // perché un'azione è spenta (vuoto se è accesa)
@@ -1627,6 +1720,7 @@ function c_disegna_cella() {
     c_disegna_bigliettini();
     c_disegna_frammenti();
     c_disegna_osservati();
+    c_disegna_mappa();
     c_disegna_conferma_prigioniero();
     if (fuoco) $('#finestra-cella [data-fuoco="' + fuoco + '"]:enabled').focus();
 }
@@ -2328,6 +2422,7 @@ function c_disegna_oraaria() {
     var chiusa = prigioniero && c_s.o2Chiuso;
     $("#o2").prop("hidden", !aperta || chiusa);
     if (!aperta || chiusa) return;
+    c_chiudi_mappa(false); // l'Ora d'aria copre la cella
 
     var voto = !risultato && c_s.fase === "oraAria_voto";
     var chat = !risultato && c_s.fase === "oraAria_chat";
