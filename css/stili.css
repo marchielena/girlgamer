@@ -195,6 +195,9 @@ button:hover > .contorno > *, button:focus-visible > .contorno > * { stroke: var
 #quaderno-azione { left: 1426px; top: 545px; width: 172px; height: 50px; }
 #quaderno-azione:hover, #quaderno-azione:focus-visible { box-shadow: none; outline: none; }
 #quaderno-azione[aria-disabled="true"] { cursor: help; }
+/* il mouse conta solo dentro la forma del quaderno, non sulla riga di comando */
+#quaderno-azione { pointer-events: none; }
+#quaderno-azione .contorno > * { pointer-events: all; }
 /* tocca a te: il contorno pulsa e sotto compare la riga di comando */
 #quaderno-azione.richiamo .contorno > * { animation: richiamo 1.6s ease-in-out infinite; }
 @keyframes richiamo {

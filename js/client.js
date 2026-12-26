@@ -1516,7 +1516,8 @@ function c_disegna_cella() {
     comando.find("b").text(quaderno);
     comando.find(".cursore").prop("hidden", !attivo);
     $("#log-quaderno .stato").text(quaderno);
-    $("#log-quaderno .apertura").text(scelta ? "clicca per aprire" : "si riapre alla prossima scelta");
+    $("#log-quaderno .apertura").text(!scelta ? "il quaderno si riapre alla prossima scelta"
+        : attivo ? "clicca il quaderno per aprire le azioni possibili" : "clicca il quaderno per rivedere la tua scelta");
 
     // mini-anello
     var box = $("#anello .celle").empty();
