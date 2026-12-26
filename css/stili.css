@@ -171,11 +171,21 @@ button.cellina[aria-pressed="true"] { background: var(--verde); color: var(--ner
 #cella .oggetto:disabled:hover { box-shadow: none; }
 #cella .etichetta-oggetto { font-size: 18px; }
 #terminale { left: 145px; top: 310px; width: 100px; height: 115px; }
-#terminale .etichetta-oggetto { top: 118px; }
-#terminale .vetro { position: absolute; left: 36px; top: 14px; width: 48px; height: 39px; background: rgba(2,8,5,.9); }
-#terminale.acceso { box-shadow: 0 0 0 3px var(--verde), 0 0 30px 6px var(--verde); animation: richiamo 1.6s ease-in-out infinite; }
-#terminale.acceso .vetro { background: rgba(125,240,168,.45); box-shadow: 0 0 18px var(--verde); }
-#terminale.acceso .etichetta-oggetto { background: var(--verde); color: var(--nero); }
+/* niente scritte né riquadri: parla solo la luce dello schermo */
+#terminale:hover, #terminale:focus-visible { box-shadow: none; outline: none; }
+#terminale svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+#terminale .incavo { fill: #08110e; }
+#terminale .spento .schermo { fill: #0f1d18; stroke: #1b2f28; stroke-width: .6; }
+#terminale .riflesso { fill: #fff; opacity: .05; }
+#terminale .luce { display: none; }
+#terminale .luce .schermo { fill: #9dffe0; }
+#terminale.acceso .spento { animation: schermo-cala 1.8s ease-in-out infinite; }
+#terminale.acceso .luce { display: block; animation: schermo-pulsa 1.8s ease-in-out infinite; }
+/* col mouse sopra o da tastiera la luce resta piena */
+#terminale.acceso:hover .luce, #terminale.acceso:focus-visible .luce { animation: none; opacity: 1; }
+#terminale.acceso:hover .spento, #terminale.acceso:focus-visible .spento { animation: none; opacity: 0; }
+@keyframes schermo-pulsa { 0%, 100% { opacity: .08; } 50% { opacity: 1; } }
+@keyframes schermo-cala { 0%, 100% { opacity: .5; } 50% { opacity: 0; } }
 #pila-frammenti { left: 240px; top: 455px; width: 122px; height: 58px; }
 #pila-frammenti .etichetta-oggetto { top: 62px; }
 #quaderno-azione { left: 1430px; top: 545px; width: 162px; height: 48px; }

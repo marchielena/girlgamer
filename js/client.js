@@ -2328,9 +2328,10 @@ function c_disegna_oraaria() {
 
 // il terminale della cella: spento fuori dall'Ora d'aria
 function c_disegna_terminale(momento) {
-    var testo = { chat: "Ora d'aria", voto: "Vota", risultato: "Risultato" }[momento] || "Spento";
+    // nessuna scritta visibile: il testo serve solo ai lettori di schermo
+    var testo = { chat: "apri la chat dell'Ora d'aria", voto: "apri la votazione", risultato: "apri il risultato" }[momento] || "spento";
     $("#terminale").prop("disabled", !momento).toggleClass("acceso", !!momento)
-        .find(".etichetta-oggetto").text(testo);
+        .attr("aria-label", "Terminale: " + testo);
 }
 
 function c_chiudi_o2() {

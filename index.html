@@ -10,7 +10,7 @@
         <script src="js/vendor/batur-2.0.3.js"></script>
 
         <!-- link al foglio di stile (le font sono in fonts/, dichiarate nel CSS) -->
-        <link rel="stylesheet" href="css/stili.css?v=8"/>
+        <link rel="stylesheet" href="css/stili.css?v=9"/>
     </head>
     <body>
     <!-- Tutto il gioco sta in un'area fissa di 1900 x 1000, poi scalata alla finestra -->
@@ -62,8 +62,25 @@
                 </svg>
 
                 <button type="button" id="terminale" class="oggetto" disabled>
-                    <span class="vetro" aria-hidden="true"></span>
-                    <span class="etichetta-oggetto">Spento</span>
+                    <!-- le forme ricalcano lo schermo dipinto nello sfondo -->
+                    <svg viewBox="0 0 100 115" aria-hidden="true">
+                        <defs>
+                            <radialGradient id="alone-terminale">
+                                <stop offset="0" stop-color="#5dffce" stop-opacity=".75"/>
+                                <stop offset=".35" stop-color="#3dfcc8" stop-opacity=".32"/>
+                                <stop offset="1" stop-color="#3dfcc8" stop-opacity="0"/>
+                            </radialGradient>
+                        </defs>
+                        <g class="spento">
+                            <polygon class="incavo" points="32.3,10.6 77,13.6 83.2,47.6 40.2,46.6"/>
+                            <polygon class="schermo" points="40.6,17.2 72.2,19.3 76.6,44.2 45.8,43.3"/>
+                            <polygon class="riflesso" points="43,18.6 55,19.4 50,42.2 47.2,42.2"/>
+                        </g>
+                        <g class="luce">
+                            <ellipse cx="59" cy="31" rx="85" ry="75" fill="url(#alone-terminale)"/>
+                            <polygon class="schermo" points="40.6,17.2 72.2,19.3 76.6,44.2 45.8,43.3"/>
+                        </g>
+                    </svg>
                 </button>
                 <button type="button" id="pila-frammenti" class="oggetto"><span class="etichetta-oggetto"></span></button>
                 <button type="button" id="quaderno-azione" class="oggetto" disabled><span class="etichetta-oggetto">In attesa</span></button>
@@ -283,12 +300,12 @@
     </main>
 
         <!-- carica i file javascript -->
-        <script src="js/init.js?v=8"></script>
-        <script src="js/utilities.js?v=8"></script>
-        <script src="js/master.js?v=8"></script>
-        <script src="js/client.js?v=8"></script>
-        <script src="js/connect.js?v=8"></script>
+        <script src="js/init.js?v=9"></script>
+        <script src="js/utilities.js?v=9"></script>
+        <script src="js/master.js?v=9"></script>
+        <script src="js/client.js?v=9"></script>
+        <script src="js/connect.js?v=9"></script>
         <!-- SOLO TEST: togliere prima di pubblicare -->
-        <script src="js/prova.js?v=8"></script>
+        <script src="js/prova.js?v=9"></script>
     </body>
 </html>
