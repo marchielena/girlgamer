@@ -1275,9 +1275,9 @@ function c_disegna_cella() {
     });
     if (!c_s.inventario.length) inv.append($("<p>").text("Nessun frammento."));
 
-    // marchi (due spie nel quadro elettrico) e lasciapassare
+    // marchi (le spie accese nella scatola sul muro) e lasciapassare
     var marchi = $("#marchi").empty();
-    for (var i = 0; i < 2; i++) marchi.append($("<i aria-hidden='true'>").toggleClass("pieno", i < c_s.marchi));
+    if (c_s.marchi > 0) marchi.append($("<i aria-hidden='true'>").toggleClass("due", c_s.marchi > 1));
     marchi.append($("<span class='etichetta-oggetto'>").text("Marchi " + c_s.marchi + " di 2"));
     $("#lasciapassare").prop("hidden", !c_s.lasciapassare);
 

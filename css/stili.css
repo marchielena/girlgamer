@@ -152,7 +152,7 @@ button.cellina[aria-pressed="true"] { background: var(--verde); color: var(--ner
 /* ---------------- S2 cella ---------------- */
 /* la stanza a schermo intero: stesso linguaggio di S3 */
 #cella { position: absolute; inset: 0; }
-#cella-sfondo { position: absolute; inset: 0; background: url("../img/stanza-prigioniero.jpg") 0 0 / 1900px 1000px; }
+#cella-sfondo { position: absolute; inset: 0; background: url("../img/stanza-prigioniero.jpg?v=2") 0 0 / 1900px 1000px; }
 /* S2-I, l'Informatore: luce più calda */
 #s2.caldo #cella-sfondo { filter: sepia(.55) saturate(1.15) brightness(1.08); }
 #s2.caldo #manifesto .foglio { fill: #140e08; }
@@ -190,11 +190,13 @@ button.cellina[aria-pressed="true"] { background: var(--verde); color: var(--ner
 #bigliettini b { display: block; font-size: 28px; font-weight: normal; font-family: var(--font-titoli); }
 #bigliettini.nuovi { background: #fff; border: 4px solid var(--verde); box-shadow: 0 0 22px var(--verde); }
 
-/* marchi: due spie rosse nel quadro elettrico */
-#marchi { position: absolute; left: 1575px; top: 300px; width: 75px; height: 85px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: rgba(4,11,8,.6); border-radius: 6px; }
-#marchi i { width: 28px; height: 28px; border-radius: 50%; background: #2a0d0b; border: 2px solid #a9746d; }
-#marchi i.pieno { background: #ff4438; border-color: #ffd0cb; box-shadow: 0 0 14px 4px #ff4438; }
-#marchi .etichetta-oggetto { top: 112px; }
+/* marchi: le spie accese si appoggiano sulla scatola dipinta nello sfondo */
+#marchi { position: absolute; left: 1560px; top: 250px; width: 230px; height: 240px; pointer-events: none; }
+#marchi i { position: absolute; inset: 0; background: url("../img/marchi-1.png") 0 0 / 100% 100%; }
+#marchi i.due { background-image: url("../img/marchi-2.png"); }
+/* Informatore: la stanza ha un'altra luce, quindi si tiene solo la scatola */
+#s2.caldo #marchi i { clip-path: inset(56px 62px 66px 59px round 10px); }
+#marchi .etichetta-oggetto { top: 182px; bottom: auto; }
 
 /* lasciapassare: tesserino sulla scrivania */
 #lasciapassare { position: absolute; left: 1640px; top: 580px; width: 146px; height: 48px; transform: rotate(5deg); display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.05; font-size: 18px; letter-spacing: -.5px; background: #e8efe2; color: #0d1f17; border: 3px solid #2f7a52; border-radius: 6px; box-shadow: 0 4px 8px #000; }
@@ -310,7 +312,7 @@ button.cellina[aria-pressed="true"] { background: var(--verde); color: var(--ner
 
 /* monitor delle celle */
 .monitor { position: absolute; overflow: hidden; }
-.mon-sfondo { position: absolute; inset: 0; background: url("../img/stanza-prigioniero.jpg") center / cover; filter: brightness(.45) saturate(.5) sepia(.5) hue-rotate(70deg) blur(1px); }
+.mon-sfondo { position: absolute; inset: 0; background: url("../img/stanza-prigioniero.jpg?v=2") center / cover; filter: brightness(.45) saturate(.5) sepia(.5) hue-rotate(70deg) blur(1px); }
 /* disturbo fermo: righe di scansione e fasce, senza sfarfallio */
 .mon-sfondo::after, #schermo-chat.spenta::after {
     content: ""; position: absolute; inset: 0;
