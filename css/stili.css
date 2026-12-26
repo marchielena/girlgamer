@@ -285,43 +285,42 @@ button:hover + .log p, button:focus-visible + .log p { animation: riga-log .16s 
 #log-frammenti .colori small { display: block; font-size: 14px; line-height: 1; }
 
 
-/* la mappa delle celle: un foglio scuro appeso al muro */
-#mappa { left: 1275px; top: 122px; width: 126px; height: 146px; }
-.disegno .pianta { fill: #0b1d15; stroke: var(--linea); stroke-width: 2; }
-.disegno .griglia, .disegno .giro, .disegno .raggio { fill: none; stroke: var(--linea); stroke-width: 1; opacity: .6; }
-.disegno .torre { fill: var(--nero); stroke: var(--verde); stroke-width: 2.5; }
-.disegno .luce { fill: var(--verde); }
-.disegno .chiodo { fill: var(--testo-tenue); stroke: var(--nero); stroke-width: 1.5; }
-.disegno .cella { stroke: var(--nero); stroke-width: 1.5; }
-.disegno .cella.io { stroke: #fff; stroke-width: 4; }
-/* a destra della mappa, per non coprirla */
-#log-mappa { left: 1420px; top: 96px; width: 400px; }
 
-/* la mappa ingrandita: sotto la barra col timer, sopra oggetti e log */
-#velo-mappa { position: absolute; left: 0; top: 56px; width: 1900px; height: 944px; z-index: 9; background: rgba(3,6,5,.25); display: flex; align-items: center; justify-content: center; }
-#finestra-mappa {
-    width: 640px; min-height: 680px; display: flex; flex-direction: column; color: var(--verde);
+/* la mappa delle celle: nell'angolo in alto a destra, sotto la barra col timer */
+#mappa, #finestra-mappa {
+    position: absolute; right: 0; top: 56px; padding: 0; color: var(--verde); text-align: left;
     background: repeating-linear-gradient(rgba(0,0,0,.28) 0 1px, transparent 1px 4px), #04100a;
-    border: 2px solid var(--verde); box-shadow: 0 0 26px rgba(125,240,168,.35), inset 0 0 40px rgba(125,240,168,.12);
+    border: 2px solid var(--verde); border-width: 0 0 2px 2px; border-radius: 0;
 }
-#finestra-mappa header { display: flex; align-items: center; justify-content: space-between; padding: 4px 6px 4px 16px; background: var(--verde); color: var(--nero); }
+#mappa { width: 387px; height: 205px; box-shadow: 0 0 16px rgba(125,240,168,.3); }
+#mappa:hover, #mappa:focus-visible { outline: none; box-shadow: 0 0 26px rgba(125,240,168,.75); }
+#finestra-mappa { z-index: 9; width: 781px; min-height: 470px; padding-bottom: 12px; box-shadow: 0 0 26px rgba(125,240,168,.35); transform-origin: 100% 0; animation: apri-mappa .18s ease-out; }
+@keyframes apri-mappa { from { transform: scale(.5, .44); } }
+.testata-mappa { display: flex; align-items: center; justify-content: space-between; height: 28px; padding: 0 10px; background: var(--verde); color: var(--nero); font-size: 17px; }
+.testata-mappa b { font-weight: normal; }
+#finestra-mappa header { height: 44px; padding: 0 6px 0 16px; }
 #finestra-mappa h2 { font-family: var(--font-testo); font-size: 22px; letter-spacing: 0; }
+#finestra-mappa p { padding: 0 16px; font-size: 18px; line-height: 1.3; }
 #chiudi-mappa { width: 36px; height: 36px; background: var(--nero); border: 0; border-radius: 4px; color: var(--verde); }
-#mappa-anello { position: relative; height: 590px; flex: none; }
-#mappa-anello > svg, #mappa-anello .celle { position: absolute; inset: 0; width: 100%; height: 100%; }
-#mappa-anello line { stroke: var(--linea); stroke-width: 2; opacity: .55; }
-#mappa-anello line.vicino { stroke: var(--verde); stroke-width: 5; opacity: 1; filter: drop-shadow(0 0 6px var(--verde)); }
+/* il cerchio delle celle, uguale nelle due misure */
+.giro { display: block; position: relative; height: 175px; }
+#finestra-mappa .giro { height: 344px; }
+.giro svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.giro line { stroke: var(--linea); stroke-width: 2; opacity: .55; }
+.giro line.vicino { stroke: var(--verde); stroke-width: 4; opacity: 1; filter: drop-shadow(0 0 5px var(--verde)); }
 .casella, .mappa-torre { position: absolute; transform: translate(-50%, -50%); text-align: center; }
-.casella { width: 180px; padding: 8px 6px; background: #04100a; border: 2px solid var(--linea); border-radius: 6px; line-height: 1.15; color: var(--testo); }
+.casella { width: 104px; padding: 5px 4px; background: #04100a; border: 2px solid var(--linea); border-radius: 5px; font-size: 16px; line-height: 1.15; color: var(--testo); }
 .casella.vicino { border-color: var(--verde); }
-.casella.io { border: 4px solid #fff; }
-.casella .pallino { display: block; width: 24px; height: 24px; margin: 0 auto 4px; }
+.casella.io { border: 3px solid #fff; }
+.casella .pallino { width: 14px; height: 14px; margin: 0 5px 0 0; vertical-align: -1px; }
+.casella .nome { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#finestra-mappa .casella { width: 204px; padding: 8px 6px; font-size: 20px; }
 /* nomi lunghi: al massimo due righe, poi i puntini */
-.casella .nome { overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+#finestra-mappa .casella .nome { overflow-wrap: anywhere; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .casella .colore { display: block; font-size: 16px; color: var(--testo-tenue); }
-.casella .nota { display: block; font-size: 16px; color: var(--verde); }
-.mappa-torre { width: 110px; height: 110px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--nero); border: 3px solid var(--verde); color: var(--testo); }
-#mappa-fuori { padding: 0 16px 14px; font-size: 18px; }
+.casella .nota { color: var(--verde); }
+.mappa-torre { width: 58px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--nero); border: 2px solid var(--verde); color: var(--testo); font-size: 15px; }
+#finestra-mappa .mappa-torre { width: 100px; height: 80px; font-size: 20px; }
 
 /* Informatore: chi è stato osservato, scritto sul muro */
 #osservati { position: absolute; left: 1030px; top: 612px; width: 205px; padding: 6px 10px; background: rgba(20,14,8,.92); border: 2px solid var(--giallo); border-radius: 6px; font-size: 18px; }
