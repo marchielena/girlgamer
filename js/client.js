@@ -31,8 +31,8 @@ var c_NOMI_FASI = {
     ordine: "Fase 3, Ordine", aggiornamento: "Fase 4, Aggiornamento", oraAria_chat: "Ora d'aria",
     oraAria_voto: "Ora d'aria", oraAria_esito: "Ora d'aria", fine: "Rivelazione"
 };
-var c_COLORI = ["rosso", "blu", "verde", "giallo", "viola"];
-var c_NUMERO_SCHEDA = { rosso: 1, blu: 2, verde: 3, giallo: 4, viola: 5 };
+var c_COLORI = ["rosso", "blu", "arancione", "giallo", "rosa"];
+var c_NUMERO_SCHEDA = { rosso: 1, blu: 2, arancione: 3, giallo: 4, rosa: 5 };
 
 // disegni dei glifi (SVG in un quadrato 40x40)
 var c_GLIFI = {
@@ -1316,6 +1316,11 @@ function c_disegna_bigliettini() {
 }
 
 // i frammenti divisi per colore, solo da guardare
+// il floppy di un frammento: un'immagine per colore, il nome è sempre scritto accanto
+function c_floppy(colore) {
+    return $("<img class='floppy' alt=''>").attr("src", "img/frammento-" + colore + ".webp");
+}
+
 function c_disegna_frammenti() {
     var n = c_s.inventario.length;
     var io = c_prigioniero(c_s.numero), log = $("#log-frammenti"), righe = $("<p>");
@@ -1335,8 +1340,7 @@ function c_disegna_frammenti() {
         var quanti = c_conta(colore);
         if (!quanti) return;
         box.append($("<div class='dischetto'>").append(
-            $("<div class='disco' aria-hidden='true'>").append($("<img src='img/floppy.png' alt=''>"),
-                $("<i>").addClass("c-" + colore)),
+            c_floppy(colore),
             $("<p>").text(c_maiuscola(colore)),
             $("<b>").text("×" + quanti)));
     });
@@ -1563,7 +1567,7 @@ function c_disegna_cella() {
         $("<button type='button' class='btn aggiungi'>")
             .attr({ "data-colore": colore, "data-fuoco": "agg-" + colore, "aria-pressed": sel > 0 })
             .prop("disabled", !usaFrammenti)
-            .append($("<i class='quadrato'>").addClass("c-" + colore), $("<span>").text(c_maiuscola(colore) + " ×" + quanti),
+            .append(c_floppy(colore), $("<span>").text(c_maiuscola(colore) + " ×" + quanti),
                 sel ? $("<small>").text("scelti: " + sel) : "")
             .appendTo(gruppo);
         if (sel && usaFrammenti) {
@@ -1609,7 +1613,7 @@ function c_disegna_cella() {
             $("<button type='button' class='btn'>")
                 .attr({ "data-colore": lista[k], "data-fuoco": "spazio" + k, "aria-label": "Togli " + lista[k] })
                 .prop("disabled", !attivo)
-                .append($("<i class='quadrato'>").addClass("c-" + lista[k]), $("<span>").text(c_maiuscola(lista[k])))
+                .append(c_floppy(lista[k]), $("<span>").text(c_maiuscola(lista[k])))
                 .appendTo(spazi);
         }
         else spazi.append($("<span class='vuoto'>").text("+"));

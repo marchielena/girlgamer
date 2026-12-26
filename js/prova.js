@@ -19,9 +19,9 @@
     var PRIGIONIERI = [
         { numero: 0, nome: "Marta", colore: "rosso" },
         { numero: 1, nome: "Luca", colore: "blu" },
-        { numero: 2, nome: "Sara", colore: "verde" },
+        { numero: 2, nome: "Sara", colore: "arancione" },
         { numero: 3, nome: "Elena", colore: "giallo" },
-        { numero: 4, nome: "Gio", colore: "viola" }
+        { numero: 4, nome: "Gio", colore: "rosa" }
     ];
     var LEGENDA = [
         { glifo: "g0", tipo: "cella", valore: 0 }, { glifo: "g1", tipo: "cella", valore: 1 },
@@ -44,7 +44,7 @@
     function prigioniero(ruolo) {
         vista(ruolo === "informatore" ? 2 : 0, ruolo || "leale");
         t("aggiorna_inventario", ruolo === "informatore"
-            ? ["verde", "verde", "verde", "rosso", "blu"] : ["rosso", "rosso", "rosso", "blu", "verde"]);
+            ? ["arancione", "arancione", "arancione", "rosso", "blu"] : ["rosso", "rosso", "rosso", "blu", "arancione"]);
         t("aggiorna_marchi", ruolo === "informatore" ? 2 : 1);
         t("aggiorna_lasciapassare", ruolo !== "informatore");
         t("ricevi_bigliettino", 3, 1, "Ricostruisci al cinque");
@@ -80,7 +80,7 @@
             vigilanzaIniziale: null, prigionieri: PRIGIONIERI.map(function (g, i) {
                 return { numero: g.numero, nome: nomi[i], colore: g.colore };
             }) });
-        t("aggiorna_inventario", ["rosso", "rosso", "blu", "verde", "giallo", "viola"]);
+        t("aggiorna_inventario", ["rosso", "rosso", "blu", "arancione", "giallo", "rosa"]);
         t("ricevi_bigliettino", 3, 1, "Precipitevolissimevolmente ricostruiremo incontrovertibilmente appuntamento contemporaneamente");
         t("celle_osservate", 3, [1, 4]);
         t("cambia_fase", "scelta", 4, 28);
@@ -103,9 +103,9 @@
 
     function rapporti() {
         t("rapporto_sguardo", 4, { cella: 0, azione: "passare", destinatario: 1, frammenti: ["rosso", "rosso", "blu"],
-            bigliettino: "Ricostruisci al cinque", inventario: { rosso: 3, blu: 1, verde: 1 } });
+            bigliettino: "Ricostruisci al cinque", inventario: { rosso: 3, blu: 1, arancione: 1 } });
         t("rapporto_sguardo", 4, { cella: 1, azione: "obbedire", destinatario: null, frammenti: [],
-            bigliettino: "", inventario: { blu: 2, verde: 1 } });
+            bigliettino: "", inventario: { blu: 2, arancione: 1 } });
         t("aggiorna_prigionieri", [{ numero: 0, marchi: 2, ruolo: "leale" }]);
     }
 
@@ -120,8 +120,8 @@
         t("aggiorna_archivio", [
             { round: 1, rapporti: [], log: [0], ordine: null, messaggiSpia: {}, oraAria: null },
             { round: 2, rapporti: [
-                  { cella: 2, azione: "obbedire", destinatario: null, frammenti: [], bigliettino: "", inventario: { verde: 3 } },
-                  { cella: 4, azione: "passare", destinatario: 0, frammenti: ["viola"], bigliettino: "Aspetto il quinto", inventario: { viola: 2 } }],
+                  { cella: 2, azione: "obbedire", destinatario: null, frammenti: [], bigliettino: "", inventario: { arancione: 3 } },
+                  { cella: 4, azione: "passare", destinatario: 0, frammenti: ["rosa"], bigliettino: "Aspetto il quinto", inventario: { rosa: 2 } }],
               log: [0, 2], ordine: null, messaggiSpia: {}, oraAria: null },
             { round: 3, rapporti: [], log: [1, 4], ordine: { tipo: "ispezione", cella: null },
               messaggiSpia: { 3: ["g1", "g4"] }, oraAria: {
@@ -132,9 +132,9 @@
     // il caso più lungo: 5 colori, 5 parole lunghe, Informatore, allarme
     function casoLungo() {
         t("rapporto_sguardo", 4, { cella: 2, azione: "passare", destinatario: 4,
-            frammenti: ["rosso", "blu", "verde", "giallo", "viola"],
+            frammenti: ["rosso", "blu", "arancione", "giallo", "rosa"],
             bigliettino: "Precipitevolissimevolmente ricostruiremo incontrovertibilmente appuntamento contemporaneamente",
-            inventario: { rosso: 12, blu: 11, verde: 10, giallo: 13, viola: 14 } });
+            inventario: { rosso: 12, blu: 11, arancione: 10, giallo: 13, rosa: 14 } });
         t("rapporto_ispezione", 4, [{ cella: 0, quanti: 5 }, { cella: 2, quanti: 60 }, { cella: 4, quanti: 2 }]);
     }
 
@@ -185,7 +185,7 @@
             return {
                 0: { azione: "passare", destinatario: 1, frammenti: [{ colore: "rosso", contaminato: false }], bigliettino: "" },
                 1: { azione: "ricostruire", destinatario: null, frammenti: [], bigliettino: "" },
-                2: { azione: "passare", destinatario: 4, frammenti: [{ colore: "verde", contaminato: r > 2 }], bigliettino: "" },
+                2: { azione: "passare", destinatario: 4, frammenti: [{ colore: "arancione", contaminato: r > 2 }], bigliettino: "" },
                 3: { azione: "obbedire", destinatario: null, frammenti: [], bigliettino: "" },
                 4: { azione: "obbedire", destinatario: null, frammenti: [], bigliettino: "" }
             };

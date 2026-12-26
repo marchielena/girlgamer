@@ -16,11 +16,11 @@
     --allarme: #ffb0a6;
 
     /* colori dei giocatori: sempre accompagnati dal nome */
-    --rosso: #ff6b63;
+    --rosso: #f0493e;
     --blu: #6fa4ff;
-    --verde-giocatore: #52d273;
-    --giallo: #f0c93c;
-    --viola: #bd8cf2;
+    --arancione: #ff9438;
+    --giallo: #f5dc3f;
+    --rosa: #ffa3c4;
 
     --font-titoli: "VT323", monospace;
     --font-testo: "Share Tech Mono", monospace;
@@ -52,9 +52,9 @@ svg { display: block; }
 .pallino { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-right: 8px; background: var(--linea); flex: none; }
 .c-rosso { background: var(--rosso); }
 .c-blu { background: var(--blu); }
-.c-verde { background: var(--verde-giocatore); }
+.c-arancione { background: var(--arancione); }
 .c-giallo { background: var(--giallo); }
-.c-viola { background: var(--viola); }
+.c-rosa { background: var(--rosa); }
 
 /* ---------------- PULSANTI E CAMPI ---------------- */
 button, input { font: inherit; color: inherit; }
@@ -142,7 +142,7 @@ input::placeholder { color: #8fab9c; }
 .cellina.vicino { border: 2px solid var(--testo); }
 .cellina.io { border: 3px solid var(--verde); }
 .cellina .testi { min-width: 0; text-align: left; }
-.cellina .testi span, .cella-spia .nome > span { display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cellina .testi span { display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cellina .testi span { max-width: 136px; }
 button.cellina:hover:not(:disabled) { background: var(--riquadro-alto); border-color: var(--verde); }
 button.cellina:disabled { cursor: default; }
@@ -299,12 +299,9 @@ button:hover + .log p, button:focus-visible + .log p { animation: riga-log .16s 
 #corpo-bigliettini li { padding: 10px; border-bottom: 1px solid var(--linea); overflow-wrap: anywhere; font-size: 22px; }
 #corpo-bigliettini li.nuovo { border-left: 6px solid var(--verde); background: var(--riquadro-alto); }
 #corpo-frammenti { display: flex; justify-content: center; align-items: center; gap: 24px; }
-.dischetto { width: 140px; text-align: center; font-size: 22px; }
-/* l'etichetta colorata copre la scritta "Direttive Guardiano" del floppy */
-.disco { position: relative; width: 130px; margin: 0 auto 8px; }
-.disco img { display: block; width: 100%; }
-.disco i { position: absolute; left: 23%; top: 43%; width: 54%; height: 44%; border: 2px solid #0d1f17; border-radius: 3px;
-    background-image: repeating-linear-gradient(transparent 0 11px, rgba(5,8,6,.45) 11px 13px); }
+.dischetto { width: 150px; text-align: center; font-size: 22px; }
+.dischetto .floppy { display: block; width: 100%; margin-bottom: 10px; }
+.pagina .floppy { display: block; width: 52px; margin: 0 auto 4px; }
 .dischetto b { display: block; font-family: var(--font-titoli); font-weight: normal; font-size: 46px; }
 .quadrato { display: inline-block; width: 16px; height: 16px; margin-right: 6px; vertical-align: -2px; }
 
@@ -347,7 +344,7 @@ button:hover + .log p, button:focus-visible + .log p { animation: riga-log .16s 
 #conta-parole { white-space: nowrap; font-size: 18px; }
 #conta-parole.troppe { color: #9c1c10; font-weight: bold; }
 .spazi { display: flex; gap: 14px; margin: 10px 0; }
-.spazi > * { width: 150px; height: 90px; }
+.spazi > * { width: 150px; height: 104px; }
 .spazi .vuoto { border: 2px dashed #3f5c4b; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 30px; }
 .avviso { font-size: 18px; }
 .fondo-pagina { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
@@ -531,7 +528,9 @@ button:hover + .log p, button:focus-visible + .log p { animation: riga-log .16s 
 .cella-spia[aria-pressed="true"] { background: var(--riquadro-alto); color: var(--testo); border: 5px solid #fff; }
 .cella-spia:disabled { color: var(--testo); border-style: solid; background: rgba(13,31,23,.96); cursor: default; }
 .cella-spia .tag { white-space: normal; line-height: 1.15; }
-.cella-spia .nome { display: flex; align-items: center; white-space: nowrap; max-width: 100%; overflow: hidden; }
+.cella-spia .nome { display: flex; align-items: baseline; max-width: 100%; }
+/* i nomi lunghi vanno a capo, al massimo su due righe */
+.cella-spia .nome > span { min-width: 0; overflow: hidden; overflow-wrap: anywhere; line-height: 1.15; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 #spia-tu { position: absolute; left: 1010px; top: 900px; width: 260px; height: 76px; display: flex; align-items: center; justify-content: center; background: var(--nero); border: 3px dashed var(--testo-tenue); }
 #legenda { left: 1320px; top: 100px; width: 560px; height: 300px; }
 #legenda .colonne { display: flex; gap: 20px; margin-top: 4px; }
@@ -576,6 +575,7 @@ button:hover + .log p, button:focus-visible + .log p { animation: riga-log .16s 
 .memoria-replay .tessere span { height: 50px; }
 .voti li, #o2-risultato li { display: flex; align-items: center; gap: 30px; margin-bottom: 14px; font-size: 24px; }
 .voti li > span, #o2-risultato li > span { display: flex; align-items: center; min-width: 220px; }
+.voti li > span:first-child, #o2-risultato li > span:first-child { min-width: 280px; }
 .voti li > .freccia, #o2-risultato li > .freccia { min-width: 60px; }
 #replay .voti { padding: 40px 60px; }
 #replay .verdetto, #o2-risultato .verdetto { border: 3px solid var(--testo); padding: 18px; font-size: 26px; margin-top: 20px; }

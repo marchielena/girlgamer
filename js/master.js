@@ -34,7 +34,7 @@ var m_DURATE = {
     oraAria_voto: 20
 };
 
-var m_COLORI = ["rosso", "blu", "verde", "giallo", "viola"];
+var m_COLORI = ["rosso", "blu", "arancione", "giallo", "rosa"];
 var m_AZIONI = ["obbedire", "passare", "ricostruire"];
 var m_ORDINI = ["sorveglianza", "ispezione", "silenzio"];
 var m_GLIFI = ["g0", "g1", "g2", "g3", "g4", "g5", "g6", "g7"];

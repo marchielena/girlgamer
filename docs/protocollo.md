@@ -5,7 +5,7 @@ Tutti i messaggi che client e master si scambiano. Gli articoli R… sono quelli
 ## Convenzioni
 
 - **Giocatore**: sempre il suo numero Batur (0, 1, 2…). Una **cella** è il numero del prigioniero che la occupa.
-- **Colori**: `"rosso"`, `"blu"`, `"verde"`, `"giallo"`, `"viola"`.
+- **Colori**: `"rosso"`, `"blu"`, `"arancione"`, `"giallo"`, `"rosa"`.
 - **Ruoli**: `"guardiano"`, `"leale"`, `"informatore"`, `"spia"`.
 - **Azioni**: `"obbedire"`, `"passare"`, `"ricostruire"`.
 - **Ordini**: `"sorveglianza"`, `"ispezione"`, `"silenzio"`.
