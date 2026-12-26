@@ -192,11 +192,21 @@ button.cellina[aria-pressed="true"] { background: var(--verde); color: var(--ner
 .contorno { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .contorno > * { fill: none; stroke: var(--testo); stroke-width: 3; stroke-linejoin: round; filter: drop-shadow(0 0 4px var(--verde)); }
 button:hover > .contorno > *, button:focus-visible > .contorno > * { stroke: var(--verde); filter: drop-shadow(0 0 9px var(--verde)); }
-#quaderno-azione { left: 1430px; top: 545px; width: 162px; height: 48px; }
-#quaderno-azione .etichetta-oggetto { top: 54px; }
-#quaderno-azione.richiamo { box-shadow: 0 0 0 3px var(--verde), 0 0 26px 8px var(--verde); animation: richiamo 1.6s ease-in-out infinite; }
-#quaderno-azione.richiamo .etichetta-oggetto { background: var(--verde); color: var(--nero); font-size: 22px; }
-@keyframes richiamo { 50% { box-shadow: 0 0 0 3px var(--testo), 0 0 8px 2px var(--verde); } }
+#quaderno-azione { left: 1426px; top: 545px; width: 172px; height: 50px; }
+#quaderno-azione:hover, #quaderno-azione:focus-visible { box-shadow: none; outline: none; }
+#quaderno-azione[aria-disabled="true"] { cursor: help; }
+/* tocca a te: il contorno pulsa e sotto compare la riga di comando */
+#quaderno-azione.richiamo .contorno > * { animation: richiamo 1.6s ease-in-out infinite; }
+@keyframes richiamo {
+    0%, 100% { stroke: var(--testo); filter: drop-shadow(0 0 3px var(--verde)); }
+    50% { stroke: var(--verde); filter: drop-shadow(0 0 12px var(--verde)); }
+}
+.comando {
+    position: absolute; left: 50%; top: 62px; transform: translateX(-50%); padding: 4px 12px; white-space: nowrap; font-size: 20px; color: var(--verde);
+    background: repeating-linear-gradient(rgba(0,0,0,.28) 0 1px, transparent 1px 4px), #04100a;
+    border: 2px solid var(--verde); box-shadow: 0 0 16px rgba(125,240,168,.3);
+}
+.comando b { font-weight: normal; color: var(--testo); }
 
 /* bigliettini: un foglio sul pavimento, davanti alla porta */
 #bigliettini { position: absolute; left: 690px; top: 640px; width: 190px; height: 70px; transform: rotate(-3deg); background: #cfd8c8; color: #0d1f17; border: 2px solid #6c8b76; box-shadow: 0 4px 8px #000; font-size: 18px; }
@@ -225,7 +235,7 @@ button:hover + .log, button:focus-visible + .log { visibility: visible; }
 .log .titolo { margin-top: 10px; color: var(--testo); }
 .log .voce { margin: 0; padding: 0 0 0 20px; text-indent: -20px; }
 .log .voce::before { content: "- "; white-space: pre; }
-.log .cursore { display: inline-block; width: 10px; height: 17px; margin-left: 6px; vertical-align: -2px; background: var(--verde); animation: cursore 1s steps(2, jump-none) infinite; }
+.cursore { display: inline-block; width: 10px; height: 17px; margin-left: 6px; vertical-align: -2px; background: var(--verde); animation: cursore 1s steps(2, jump-none) infinite; }
 @keyframes cursore { from { opacity: 1; } to { opacity: 0; } }
 /* le righe compaiono una dopo l'altra, come stampate */
 button:hover + .log p, button:focus-visible + .log p { animation: riga-log .16s steps(12) backwards; }
@@ -247,6 +257,8 @@ button:hover + .log p, button:focus-visible + .log p { animation: riga-log .16s 
 #terminale[aria-disabled="true"] { cursor: help; }
 #log-terminale { left: 268px; top: 66px; width: 450px; }
 #log-terminale.attivo .stato { color: var(--verde); }
+/* sopra il quaderno: cresce verso l'alto */
+#log-quaderno { right: 298px; bottom: 470px; width: 372px; }
 #log-frammenti { left: 384px; top: 66px; width: 504px; }
 #log-frammenti .colori { display: flex; gap: 13px; margin: 8px 0; }
 #log-frammenti .colori span { width: 82px; text-align: center; }

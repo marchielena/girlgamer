@@ -137,7 +137,7 @@ $("#conferma-prigioniero").on("click", function () {
 });
 
 // oggetti della cella che aprono un pannello
-$("#quaderno-azione").on("click", function () { c_apri_cella("quaderno"); });
+$("#quaderno-azione").on("click", function () { if (c_s.fase === "scelta") c_apri_cella("quaderno"); });
 $("#bigliettini").on("click", function () {
     c_s.daLeggere = c_s.nonLetti;
     c_s.nonLetti = 0;
@@ -1509,10 +1509,14 @@ function c_disegna_cella() {
     $("#esito-cella").text(c_s.esitoTesto).prop("hidden", scelta || !c_s.esitoTesto);
 
     // il quaderno sulla scrivania
-    var quaderno = c_s.confermato && scelta ? "Scelta inviata" : c_s.inviato ? "Invio…"
-        : scelta ? "Scegli l'azione" : "In attesa";
-    $("#quaderno-azione").prop("disabled", !scelta).toggleClass("richiamo", attivo)
-        .find(".etichetta-oggetto").text(quaderno);
+    var quaderno = !scelta ? "in attesa" : c_s.confermato ? "scelta inviata" : c_s.inviato ? "invio…" : "scegli l'azione";
+    // da chiuso non si usa la proprietà disabled: il log deve aprirsi anche da tastiera
+    var comando = $("#quaderno-azione").attr({ "aria-disabled": String(!scelta), "aria-label": "Quaderno: " + quaderno })
+        .toggleClass("richiamo", attivo).find(".comando").prop("hidden", !scelta);
+    comando.find("b").text(quaderno);
+    comando.find(".cursore").prop("hidden", !attivo);
+    $("#log-quaderno .stato").text(quaderno);
+    $("#log-quaderno .apertura").text(scelta ? "clicca per aprire" : "si riapre alla prossima scelta");
 
     // mini-anello
     var box = $("#anello .celle").empty();
