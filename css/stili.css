@@ -213,7 +213,9 @@ button:hover > .contorno > *, button:focus-visible > .contorno > * { stroke: var
 .comando b { font-weight: normal; color: var(--testo); }
 
 /* bigliettini e lasciapassare: oggetti disegnati, in prospettiva come la stanza */
-#bigliettini { left: 697px; top: 645px; width: 186px; height: 76px; }
+#bigliettini { left: 702px; top: 606px; width: 115px; height: 47px; }
+/* il disegno è rimpicciolito: il tratto si allarga per restare di 3px come gli altri */
+#bigliettini .contorno > * { stroke-width: 4.85px; }
 #lasciapassare { left: 1648px; top: 580px; width: 128px; height: 35px; cursor: help; }
 .disegno { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .disegno .ombra { fill: #000; opacity: .45; }
@@ -224,7 +226,7 @@ button:hover > .contorno > *, button:focus-visible > .contorno > * { stroke: var
 .disegno .foto { fill: #4c5a51; }
 .disegno .timbro { fill: none; stroke: #9c2f26; stroke-width: 4; }
 #s2.caldo .disegno { filter: sepia(.35) saturate(.9) brightness(.95); }
-#bigliettini .comando { top: 88px; }
+#bigliettini .comando { top: 59px; }
 
 /* marchi: le spie accese si appoggiano sulla scatola dipinta nello sfondo */
 #marchi { position: absolute; left: 1560px; top: 250px; width: 230px; height: 240px; pointer-events: none; }
@@ -271,7 +273,7 @@ button:hover + .log p, button:focus-visible + .log p { animation: riga-log .16s 
 #log-terminale.attivo .stato { color: var(--verde); }
 /* a sinistra del poster, per non coprirlo */
 #log-memoria { right: 888px; top: 150px; width: 450px; }
-#log-bigliettini { left: 565px; bottom: 372px; width: 450px; }
+#log-bigliettini { left: 535px; bottom: 411px; width: 450px; }
 #log-lasciapassare { right: 60px; bottom: 432px; width: 400px; }
 /* sopra il quaderno: cresce verso l'alto */
 #log-quaderno { right: 298px; bottom: 470px; width: 372px; }
