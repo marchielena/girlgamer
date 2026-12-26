@@ -188,10 +188,10 @@ button.cellina[aria-pressed="true"] { background: var(--verde); color: var(--ner
 @keyframes schermo-cala { 0%, 100% { opacity: .5; } 50% { opacity: 0; } }
 #pila-frammenti { left: 240px; top: 455px; width: 122px; height: 58px; }
 #pila-frammenti:hover, #pila-frammenti:focus-visible { box-shadow: none; outline: none; }
-/* il contorno segnala che la pila si può esplorare; col mouse sopra diventa verde */
-#pila-frammenti svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-#pila-frammenti polygon { fill: none; stroke: var(--testo); stroke-width: 3; stroke-linejoin: round; filter: drop-shadow(0 0 4px var(--verde)); }
-#pila-frammenti:hover polygon, #pila-frammenti:focus-visible polygon { stroke: var(--verde); filter: drop-shadow(0 0 9px var(--verde)); }
+/* il contorno segnala che un oggetto si può esplorare; col mouse sopra diventa verde */
+.contorno { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.contorno > * { fill: none; stroke: var(--testo); stroke-width: 3; stroke-linejoin: round; filter: drop-shadow(0 0 4px var(--verde)); }
+button:hover > .contorno > *, button:focus-visible > .contorno > * { stroke: var(--verde); filter: drop-shadow(0 0 9px var(--verde)); }
 #quaderno-azione { left: 1430px; top: 545px; width: 162px; height: 48px; }
 #quaderno-azione .etichetta-oggetto { top: 54px; }
 #quaderno-azione.richiamo { box-shadow: 0 0 0 3px var(--verde), 0 0 26px 8px var(--verde); animation: richiamo 1.6s ease-in-out infinite; }
@@ -210,6 +210,7 @@ button.cellina[aria-pressed="true"] { background: var(--verde); color: var(--ner
 #marchi i.due { background-image: url("../img/marchi-2.png"); }
 /* Informatore: la stanza ha un'altra luce, quindi si tiene solo la scatola */
 #s2.caldo #marchi i { clip-path: inset(56px 62px 66px 59px round 10px); }
+#marchi button:focus-visible { outline: none; }
 #marchi button { position: absolute; left: 58px; top: 54px; width: 110px; height: 126px; background: none; border: 0; border-radius: 10px; cursor: help; pointer-events: auto; }
 /* i log: come la schermata di un vecchio computer, accanto all'oggetto */
 .log {
