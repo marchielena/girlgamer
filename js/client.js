@@ -1323,18 +1323,17 @@ function c_floppy(colore) {
 
 function c_disegna_frammenti() {
     var n = c_s.inventario.length;
-    var io = c_prigioniero(c_s.numero), log = $("#log-frammenti"), righe = $("<p>");
+    var io = c_prigioniero(c_s.numero), log = $("#log-frammenti");
     $("#pila-frammenti").attr("aria-label", "Frammenti: " + n);
     log.find(".chi").text(io.nome + " (" + c_maiuscola(io.colore) + ")");
     log.find(".quanti").text(n || "nessuno");
     log.find(".stato").text(c_si_puo_ricostruire() ? "possibile" : n < 3 ? "servono 3 frammenti" : "serve un altro colore");
-    c_COLORI.forEach(function (colore) { // un quadratino per ogni frammento
-        var quanti = c_conta(colore), riga = $("<span>");
-        if (!quanti) return;
-        for (var i = 0; i < Math.min(quanti, 8); i++) riga.append($("<i class='quadrato' aria-hidden='true'>").addClass("c-" + colore));
-        righe.append(riga.append(document.createTextNode(colore + " ×" + quanti)));
+    // una riga di floppy, uno per colore, con sotto la quantità
+    var riga = log.find(".colori").empty().prop("hidden", !n);
+    c_COLORI.forEach(function (colore) {
+        var quanti = c_conta(colore);
+        if (quanti) riga.append($("<span>").append(c_floppy(colore), $("<b>").text("×" + quanti), $("<small>").text(colore)));
     });
-    log.find(".colori").html(righe.html());
     var box = $("#corpo-frammenti").empty();
     c_COLORI.forEach(function (colore) {
         var quanti = c_conta(colore);

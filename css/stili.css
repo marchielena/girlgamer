@@ -247,10 +247,12 @@ button:hover + .log p, button:focus-visible + .log p { animation: riga-log .16s 
 #terminale[aria-disabled="true"] { cursor: help; }
 #log-terminale { left: 268px; top: 66px; width: 450px; }
 #log-terminale.attivo .stato { color: var(--verde); }
-#log-frammenti { left: 384px; top: 66px; width: 450px; }
-#log-frammenti .colori span { display: flex; align-items: center; padding-left: 20px; color: var(--testo); }
-#log-frammenti .colori .quadrato { width: 14px; height: 14px; margin: 0 6px 0 0; }
-#log-frammenti .colori .quadrato:last-of-type { margin-right: 12px; }
+#log-frammenti { left: 384px; top: 66px; width: 504px; }
+#log-frammenti .colori { display: flex; gap: 13px; margin: 8px 0; }
+#log-frammenti .colori span { width: 82px; text-align: center; }
+#log-frammenti .colori .floppy { display: block; width: 100%; }
+#log-frammenti .colori b { display: block; font-size: 24px; line-height: 1.1; }
+#log-frammenti .colori small { display: block; font-size: 14px; line-height: 1; }
 
 /* lasciapassare: tesserino sulla scrivania */
 #lasciapassare { position: absolute; left: 1640px; top: 580px; width: 146px; height: 48px; transform: rotate(5deg); display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.05; font-size: 18px; letter-spacing: -.5px; background: #e8efe2; color: #0d1f17; border: 3px solid #2f7a52; border-radius: 6px; box-shadow: 0 4px 8px #000; }
