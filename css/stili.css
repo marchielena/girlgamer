@@ -188,6 +188,10 @@ button.cellina[aria-pressed="true"] { background: var(--verde); color: var(--ner
 @keyframes schermo-cala { 0%, 100% { opacity: .5; } 50% { opacity: 0; } }
 #pila-frammenti { left: 240px; top: 455px; width: 122px; height: 58px; }
 #pila-frammenti:hover, #pila-frammenti:focus-visible { box-shadow: none; outline: none; }
+/* il contorno segnala che la pila si può esplorare; col mouse sopra diventa verde */
+#pila-frammenti svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+#pila-frammenti polygon { fill: none; stroke: var(--testo); stroke-width: 3; stroke-linejoin: round; filter: drop-shadow(0 0 4px var(--verde)); }
+#pila-frammenti:hover polygon, #pila-frammenti:focus-visible polygon { stroke: var(--verde); filter: drop-shadow(0 0 9px var(--verde)); }
 #quaderno-azione { left: 1430px; top: 545px; width: 162px; height: 48px; }
 #quaderno-azione .etichetta-oggetto { top: 54px; }
 #quaderno-azione.richiamo { box-shadow: 0 0 0 3px var(--verde), 0 0 26px 8px var(--verde); animation: richiamo 1.6s ease-in-out infinite; }

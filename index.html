@@ -10,7 +10,7 @@
         <script src="js/vendor/batur-2.0.3.js"></script>
 
         <!-- link al foglio di stile (le font sono in fonts/, dichiarate nel CSS) -->
-        <link rel="stylesheet" href="css/stili.css?v=11"/>
+        <link rel="stylesheet" href="css/stili.css?v=12"/>
     </head>
     <body>
     <!-- Tutto il gioco sta in un'area fissa di 1900 x 1000, poi scalata alla finestra -->
@@ -83,7 +83,12 @@
                     </svg>
                 </button>
                 <!-- frammenti: il log compare passandoci sopra, il click apre i floppy -->
-                <button type="button" id="pila-frammenti" class="oggetto" aria-describedby="log-frammenti"></button>
+                <button type="button" id="pila-frammenti" class="oggetto" aria-describedby="log-frammenti">
+                    <!-- il contorno ricalca la pila dipinta: coordinate della stanza -->
+                    <svg viewBox="240 455 122 58" aria-hidden="true">
+                        <polygon points="309,455 360,470.5 362,473 362,489 360,491.5 354.5,494.8 294.5,511 244,495 242.3,493 242.3,489 243.4,471.5 246,469.3"/>
+                    </svg>
+                </button>
                 <div id="log-frammenti" class="log" role="tooltip">
                     <p class="testata">INVENTARIO FRAMMENTI // A:\</p>
                     <p>&gt; detenuto: <b class="chi"></b></p>
@@ -334,12 +339,12 @@
     </main>
 
         <!-- carica i file javascript -->
-        <script src="js/init.js?v=11"></script>
-        <script src="js/utilities.js?v=11"></script>
-        <script src="js/master.js?v=11"></script>
-        <script src="js/client.js?v=11"></script>
-        <script src="js/connect.js?v=11"></script>
+        <script src="js/init.js?v=12"></script>
+        <script src="js/utilities.js?v=12"></script>
+        <script src="js/master.js?v=12"></script>
+        <script src="js/client.js?v=12"></script>
+        <script src="js/connect.js?v=12"></script>
         <!-- SOLO TEST: togliere prima di pubblicare -->
-        <script src="js/prova.js?v=11"></script>
+        <script src="js/prova.js?v=12"></script>
     </body>
 </html>
