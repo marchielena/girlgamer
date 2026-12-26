@@ -186,7 +186,7 @@ button.cellina[aria-pressed="true"] { background: var(--verde); color: var(--ner
 #terminale.acceso:hover .spento, #terminale.acceso:focus-visible .spento { animation: none; opacity: 0; }
 @keyframes schermo-pulsa { 0%, 100% { opacity: .08; } 50% { opacity: 1; } }
 @keyframes schermo-cala { 0%, 100% { opacity: .5; } 50% { opacity: 0; } }
-#pila-frammenti { left: 240px; top: 455px; width: 122px; height: 58px; }
+#pila-frammenti { left: 240px; top: 455px; width: 122px; height: 58px; cursor: help; }
 #pila-frammenti:hover, #pila-frammenti:focus-visible { box-shadow: none; outline: none; }
 /* il contorno segnala che un oggetto si può esplorare; col mouse sopra diventa verde */
 .contorno { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
@@ -295,16 +295,11 @@ button:hover + .log p, button:focus-visible + .log p { animation: riga-log .16s 
 #riservata { position: absolute; left: 1690px; top: 930px; width: 190px; border-radius: 30px; background: var(--nero); }
 
 /* pannelli della cella (la cornice è la stessa di S3, più sotto) */
-#finestra-cella.p-frammenti { width: 900px; height: 420px; }
 #finestra-cella.p-bigliettini { width: 760px; height: 620px; }
 .corpo-cella { flex: 1; min-height: 0; overflow: auto; }
 #corpo-bigliettini li { padding: 10px; border-bottom: 1px solid var(--linea); overflow-wrap: anywhere; font-size: 22px; }
 #corpo-bigliettini li.nuovo { border-left: 6px solid var(--verde); background: var(--riquadro-alto); }
-#corpo-frammenti { display: flex; justify-content: center; align-items: center; gap: 24px; }
-.dischetto { width: 150px; text-align: center; font-size: 22px; }
-.dischetto .floppy { display: block; width: 100%; margin-bottom: 10px; }
 .pagina .floppy { display: block; width: 52px; margin: 0 auto 4px; }
-.dischetto b { display: block; font-family: var(--font-titoli); font-weight: normal; font-size: 46px; }
 .quadrato { display: inline-block; width: 16px; height: 16px; margin-right: 6px; vertical-align: -2px; }
 
 /* il quaderno aperto: carta chiara, testo scuro */

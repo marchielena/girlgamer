@@ -235,7 +235,8 @@
             "S2-I informatore": function () { prigioniero("informatore"); t("cambia_fase", "scelta", 5, 22); },
             "S2 quaderno Passare": function () { quaderno("passare"); },
             "S2 quaderno Ricostruire": function () { quaderno("ricostruire"); },
-            "S2 frammenti aperti": function () { prigioniero(); t("cambia_fase", "scelta", 4, 28); c_apri_cella("frammenti"); },
+            "S2 frammenti (5 colori)": function () { prigioniero(); t("cambia_fase", "scelta", 4, 28);
+                t("aggiorna_inventario", ["rosso", "rosso", "rosso", "blu", "arancione", "giallo", "giallo", "rosa"]); },
             "S2 bigliettini aperti": function () {
                 prigioniero(); t("ricevi_bigliettino", 4, 4, "Aspetto il quinto"); t("cambia_fase", "scelta", 5, 28);
                 $("#bigliettini").click();

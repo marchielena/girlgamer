@@ -138,7 +138,6 @@ $("#conferma-prigioniero").on("click", function () {
 
 // oggetti della cella che aprono un pannello
 $("#quaderno-azione").on("click", function () { c_apri_cella("quaderno"); });
-$("#pila-frammenti").on("click", function () { c_apri_cella("frammenti"); });
 $("#bigliettini").on("click", function () {
     c_s.daLeggere = c_s.nonLetti;
     c_s.nonLetti = 0;
@@ -1334,16 +1333,6 @@ function c_disegna_frammenti() {
         var quanti = c_conta(colore);
         if (quanti) riga.append($("<span>").append(c_floppy(colore), $("<b>").text("×" + quanti), $("<small>").text(colore)));
     });
-    var box = $("#corpo-frammenti").empty();
-    c_COLORI.forEach(function (colore) {
-        var quanti = c_conta(colore);
-        if (!quanti) return;
-        box.append($("<div class='dischetto'>").append(
-            c_floppy(colore),
-            $("<p>").text(c_maiuscola(colore)),
-            $("<b>").text("×" + quanti)));
-    });
-    if (!n) box.append($("<p>").text("Nessun frammento."));
 }
 
 // S2-I: chi è stato osservato nell'ultimo round, scritto sul muro
@@ -1447,7 +1436,6 @@ function c_disegna_iride() {
 
 var c_PANNELLI_CELLA = {
     quaderno: { titolo: "Il tuo quaderno", oggetto: "#quaderno-azione" },
-    frammenti: { titolo: "Frammenti", oggetto: "#pila-frammenti" },
     bigliettini: { titolo: "Bigliettini ricevuti", oggetto: "#bigliettini" }
 };
 
