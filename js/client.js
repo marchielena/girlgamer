@@ -242,6 +242,7 @@ $("#finestra-torre").on("click", ".linguetta", function () {
 }).on("input", "#nota-testo", function () {
     c_bozza_nota($(this).closest("form")).testo = $(this).val();
     $(".stato-nota").text("Non ancora salvata");
+    $("#finestra-torre .stato-info").text("nota: non ancora salvata");
 }).on("click", ".etichette button", function () {
     c_bozza_nota($(this).closest("form")).etichetta = $(this).attr("data-etichetta");
     c_disegna_pannello();
@@ -252,6 +253,7 @@ $("#finestra-torre").on("click", ".linguetta", function () {
     delete c_s.bozze["nota" + numero];
     batur.sendControl("scrivi_nota", numero, bozza.testo, bozza.etichetta || null);
     $(".stato-nota").text("Inviata");
+    $("#finestra-torre .stato-info").text("nota: inviata");
 }).on("input", "input.traduzione", function () {
     c_s.bozze["trad" + $(this).attr("data-glifo")] = $(this).val();
 }).on("focusout", "input.traduzione", function () {
@@ -2159,6 +2161,10 @@ function c_disegna_pannello() {
     corpo.empty();
     var nav = finestra.find("nav").empty().prop("hidden", p.tipo !== "detenuto" && p.tipo !== "round");
     if (!nav.prop("hidden")) c_disegna_linguette(nav, p);
+    // riga di stato; per il detenuto la prima voce la scrive la scheda
+    finestra.find(".riga-stato").prop("hidden", p.tipo === "cifrario");
+    finestra.find(".stato-info").text(p.tipo === "ordini" ? "si emanano nella fase 3" : "sola lettura");
+    finestra.find(".stato-round").text("round " + c_s.round + " di " + c_s.roundTotali);
     var titolo = {
         detenuto: c_pannello_detenuto, round: c_pannello_round, chat: c_pannello_chat,
         log: c_pannello_log, ordini: c_pannello_ordini, cifrario: c_pannello_cifrario
@@ -2220,15 +2226,17 @@ function c_pannello_detenuto(corpo, n) {
 
     $("<img class='scheda-foto'>").attr({ src: "img/scheda-" + (c_NUMERO_SCHEDA[p.colore] || 1) + ".jpg",
         alt: "Scheda segnaletica di " + p.nome }).appendTo(sinistra);
-    sinistra.append($("<p>").text(spia ? "Stato: fuori dall'anello, è la Spia" : "Stato: nell'anello"),
-        $("<p>").text("Marchi: " + stato.marchi + " di 2"));
+    sinistra.append($("<p class='riga-dato'>").text(spia ? "stato: fuori dall'anello, è la Spia" : "stato: nell'anello"),
+        $("<p class='riga-dato'>").text("colore: " + p.colore),
+        $("<p class='riga-dato'>").text("marchi: " + stato.marchi + " di 2"));
     if (stato.ruolo === "informatore") sinistra.append($("<p><span class='tag forte'>Informatore · solo tu lo vedi</span></p>"));
 
     // annotazione: la bozza resta finché non si salva
     var bozza = c_s.bozze["nota" + n] || { testo: nota.testo, etichetta: nota.etichetta || "" };
     var form = $("<form class='form-nota'>").attr("data-numero", n).appendTo(sinistra);
     form.append($("<label for='nota-testo'>").text("Nota (max 40 caratteri)"),
-        $("<input id='nota-testo' type='text' maxlength='40' autocomplete='off' data-fuoco='nota'>").val(bozza.testo));
+        $("<div class='riga-comando'>").append($("<span aria-hidden='true'>").text(">"),
+            $("<input id='nota-testo' type='text' maxlength='40' autocomplete='off' data-fuoco='nota'>").val(bozza.testo)));
     var scelte = $("<div class='etichette'>").appendTo(form);
     [["", "Nessuna"], ["sospetto", "Sospetto"], ["leale", "Leale?"], ["informatore", "Informatore"]].forEach(function (e) {
         $("<button type='button' class='btn'>").attr({ "data-etichetta": e[0], "data-fuoco": "et-" + e[0],
@@ -2237,6 +2245,8 @@ function c_pannello_detenuto(corpo, n) {
     var modificata = bozza.testo !== nota.testo || bozza.etichetta !== (nota.etichetta || "");
     form.append($("<button type='submit' class='btn pieno' data-fuoco='salva'>").text("Salva nota"),
         $("<span class='stato-nota'>").text(modificata ? "Non ancora salvata" : ""));
+    $("#finestra-torre .stato-info").text("nota: " +
+        (modificata ? "non ancora salvata" : nota.testo || nota.etichetta ? "salvata" : "vuota"));
 
     var storia = c_sezione(destra, "Visto di " + p.nome);
     var vuoto = true;
@@ -2253,14 +2263,14 @@ function c_pannello_detenuto(corpo, n) {
         if (allarme) box.append($("<p class='rosso'>").text("⚠ Allarme dei sensori"));
     }
     if (vuoto) storia.append($("<p>").text("Ancora niente."));
-    return p.nome + " · " + c_maiuscola(p.colore);
+    return "Archivio // Detenuto " + ("0" + (n + 1)).slice(-2) + " · " + p.nome;
 }
 
 function c_pannello_round(corpo, r) {
     var v = c_voce_round(r);
     if (!v.giocato && r !== c_s.round) {
-        corpo.append($("<p>").text("Round non ancora giocato."));
-        return "Round " + r;
+        corpo.append($("<p class='stato-vuoto'>").text("Round non ancora giocato."));
+        return "Archivio // Round " + r;
     }
     var colonne = $("<div class='due-colonne uguali'>").appendTo(corpo);
     var sinistra = $("<div>").appendTo(colonne), destra = $("<div>").appendTo(colonne);
@@ -2295,7 +2305,7 @@ function c_pannello_round(corpo, r) {
             ora.append($("<p>").text(c_testo_verdetto(v.voto.accusato, v.voto.esito)));
         }
     }
-    return "Round " + r;
+    return "Archivio // Round " + r;
 }
 
 function c_messaggio(autore, testo) {
@@ -2316,21 +2326,33 @@ function c_pannello_chat(corpo) {
     corpo.append($("<p class='avviso-chat'>").text(avviso));
     var lista = $("<div class='chat-lista' tabindex='0' data-fuoco='chat' aria-live='polite'>").appendTo(corpo);
     messaggi.forEach(function (m) { lista.append(c_messaggio(m.autore, m.testo)); });
-    return "Linea aperta";
+    // cursore che aspetta il prossimo messaggio, solo a linea aperta
+    if (stato === "ascolto") lista.append("<p class='riga-attesa' aria-hidden='true'>&gt;<i class='cursore'></i></p>");
+    return "Chat // Linea aperta";
 }
 
+// una riga per round, dal più recente
 function c_pannello_log(corpo) {
     if (!c_s.log) {
-        corpo.append($("<p>").text(c_s.round < 2 ? "Attivi dal round 2." : "Nessun dato dai sensori."));
+        corpo.append($("<p class='stato-vuoto'>").text(c_s.round < 2 ? "Attivi dal round 2." : "Nessun dato dai sensori."));
     }
+    var righe = $("<tbody>");
     for (var r = c_s.roundTotali; r >= 1; r--) {
         var v = c_voce_round(r);
         if (!v.log) continue;
-        var s = c_sezione(corpo, "Round " + r);
-        v.log.forEach(function (n) { s.append($("<p>").append(c_nome_completo(n))); });
-        s.append($("<p class='nota-log'>").text(v.log.length ? "Uno degli allarmi può essere falso." : "Nessun allarme."));
+        var celle = $("<td>");
+        v.log.forEach(function (n) { celle.append(c_nome_completo(n)); });
+        if (!v.log.length) celle.text("Nessun allarme.");
+        righe.append($("<tr>").append($("<th scope='row'>").text("R" + r), celle,
+            $("<td class='nota-log'>").text(v.log.length ? "Uno degli allarmi può essere falso." : "—")));
     }
-    return "Log dei sensori";
+    if (righe.children().length) {
+        var testa = $("<tr>");
+        ["Round", "Allarmi", "Nota"].forEach(function (t) { testa.append($("<th scope='col'>").text(t)); });
+        $("<table class='registro'>").append($("<thead>").append(testa), righe).appendTo(corpo);
+    }
+    else if (c_s.log) corpo.append($("<p class='stato-vuoto'>").text("Nessun dato dai sensori."));
+    return "Sensori // Log degli allarmi";
 }
 
 function c_stato_ordine(o) {
@@ -2357,7 +2379,7 @@ function c_pannello_ordini(corpo) {
         corpo.append($("<button type='button' class='btn nessun-ordine' data-fuoco='nessuno'>").text("Nessun Ordine"));
     }
     else corpo.append($("<p>").text("Puoi consultarli sempre; si emanano solo nella Fase 3."));
-    return "Ordini del Partito";
+    return "Ordini // Comandi del Partito";
 }
 
 function c_pannello_cifrario(corpo) {
@@ -2666,7 +2688,7 @@ function c_disegna_rivelazione() {
         else if (v.conversioni.length) nota = v.conversioni.map(function (n) { return st.giocatori[n].nome; }).join(", ") + " 101";
         else if (i === c_s.tappe.length - 1) nota = "fine";
         $("<button type='button' class='btn'>").attr("data-tappa", i)
-            .append($("<span>").text(t.tipo === "round" ? "R" + v.round : "OA " + v.round), $("<small>").text(nota))
+            .append($("<span>").text(t.tipo === "round" ? "R" + v.round : "Linea " + v.round), $("<small>").text(nota))
             .appendTo(linea);
     });
 
