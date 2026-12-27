@@ -10,7 +10,7 @@
         <script src="js/vendor/batur-2.0.3.js"></script>
 
         <!-- link al foglio di stile (le font sono in fonts/, dichiarate nel CSS) -->
-        <link rel="stylesheet" href="css/stili.css?v=26"/>
+        <link rel="stylesheet" href="css/stili.css?v=27"/>
     </head>
     <body>
     <!-- Tutto il gioco sta in un'area fissa di 1900 x 1000, poi scalata alla finestra -->
@@ -327,8 +327,41 @@
                 <div id="monitor"></div>
                 <!-- le 13 righe della colonna: 5 detenuti e 8 round -->
                 <div id="archivio-colonna" aria-label="Archivio"></div>
-                <button type="button" id="schermo-chat" class="oggetto"></button>
-                <button type="button" id="schermo-log" class="oggetto"></button>
+                <!-- i due schermi a destra: il testo lo scrive client.js, il contorno ricalca i monitor dipinti -->
+                <button type="button" id="schermo-chat" class="oggetto sagoma" aria-describedby="log-chat">
+                    <svg class="contorno" viewBox="1641 90 183 108" aria-hidden="true">
+                        <polygon points="1599,82 1612,75 1617,74 1866,74 1871,79 1871,212 1866,216 1618,216 1599,219"/>
+                    </svg>
+                </button>
+                <div id="log-chat" class="log" role="tooltip">
+                    <p class="testata">CHAT // ORA D'ARIA</p>
+                    <p>&gt; stato: <b class="stato"></b></p>
+                    <p>&gt; messaggi: <b class="quanti"></b></p>
+                    <p>&gt; comando: <b class="apertura"></b></p>
+                    <p class="titolo">[COSA VEDI]</p>
+                    <p>Quello che i prigionieri si scrivono nell'Ora d'aria, alla fine dei round 3 e 6.</p>
+                    <p class="titolo">[REGOLE]</p>
+                    <p class="voce">leggi tutto e vedi i voti, ma non puoi scrivere</p>
+                    <p class="voce">i prigionieri sanno che li ascolti: possono mentire</p>
+                    <p class="voce">con l'Ordine Silenzio non c'è chat: si vota subito<span class="cursore" aria-hidden="true"></span></p>
+                </div>
+                <button type="button" id="schermo-log" class="oggetto sagoma" aria-describedby="log-sensori">
+                    <svg class="contorno" viewBox="1625 262 210 281" aria-hidden="true">
+                        <polygon points="1595,239 1607,232 1611,231 1875,231 1881,237 1881,556 1876,560 1595,560"/>
+                    </svg>
+                </button>
+                <div id="log-sensori" class="log" role="tooltip">
+                    <p class="testata">SENSORI // LOG DEGLI ALLARMI</p>
+                    <p>&gt; stato: <b class="stato"></b></p>
+                    <p>&gt; allarmi: <b class="quanti"></b></p>
+                    <p>&gt; comando: <b>clicca lo schermo per vedere tutti i round</b></p>
+                    <p class="titolo">[COME FUNZIONA]</p>
+                    <p class="voce">l'allarme scatta dove un leale ha provato a passare o ricostruire nel round prima</p>
+                    <p class="voce">ti dice la cella, non l'azione</p>
+                    <p class="titolo">[ATTENZIONE]</p>
+                    <p class="voce">a ogni round il sistema aggiunge un allarme falso</p>
+                    <p class="voce">chi obbedisce e gli Informatori non fanno scattare allarmi<span class="cursore" aria-hidden="true"></span></p>
+                </div>
                 <button type="button" id="floppy" class="oggetto">
                     <img src="img/floppy.png" alt="" />
                     <span class="etichetta-oggetto"></span>
@@ -479,12 +512,12 @@
     </main>
 
         <!-- carica i file javascript -->
-        <script src="js/init.js?v=26"></script>
-        <script src="js/utilities.js?v=26"></script>
-        <script src="js/master.js?v=26"></script>
-        <script src="js/client.js?v=26"></script>
-        <script src="js/connect.js?v=26"></script>
+        <script src="js/init.js?v=27"></script>
+        <script src="js/utilities.js?v=27"></script>
+        <script src="js/master.js?v=27"></script>
+        <script src="js/client.js?v=27"></script>
+        <script src="js/connect.js?v=27"></script>
         <!-- SOLO TEST: togliere prima di pubblicare -->
-        <script src="js/prova.js?v=26"></script>
+        <script src="js/prova.js?v=27"></script>
     </body>
 </html>

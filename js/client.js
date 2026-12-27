@@ -449,7 +449,7 @@ batur.onChangeReceived("cambia_fase", function (fase, round, secondi) {
     if (fase === "ordine") c_apri_pannello("ordini", null, "#floppy");
     if (fase === "oraAria_chat" && !c_s.silenzio && c_s.chatAutoRound !== round) {
         c_s.chatAutoRound = round;
-        c_apri_pannello("chat", null, "#schermo-chat");
+        c_apri_pannello("chat", null, null); // si apre da sola: alla chiusura non deve comparire il log
     }
 });
 
@@ -1977,7 +1977,10 @@ function c_stato_chat() {
 
 function c_disegna_schermo_chat() {
     var stato = c_stato_chat();
-    var el = $("#schermo-chat").empty().attr("class", "oggetto " + stato);
+    // "ascolto" e "voto": sta succedendo adesso, quindi il contorno pulsa
+    var dal_vivo = stato === "ascolto" || stato === "voto";
+    var el = $("#schermo-chat").attr("class", "oggetto sagoma " + stato).toggleClass("richiamo", dal_vivo);
+    el.children(":not(.contorno)").remove();
     var titoli = { ascolto: "In ascolto", voto: "Votazione in corso",
         silenzio: "Il Partito non concede parola", spenta: "Nessun segnale" };
     el.append($("<b>").text(titoli[stato]));
@@ -1986,10 +1989,21 @@ function c_disegna_schermo_chat() {
             el.append($("<span>").append(c_pallino(c_prigioniero(m.autore).colore), document.createTextNode(m.testo)));
         });
     }
+    var ultima = stato === "spenta" ? c_ultima_chat() : null;
+    var log = $("#log-chat");
+    log.find(".stato").text(titoli[stato].toLowerCase().replace("partito", "Partito"));
+    log.find(".quanti").text(ultima ? ultima.chat.length + " nell'ultima Ora d'aria (round " + ultima.round + ")"
+        : c_s.chat.length && stato !== "spenta" ? c_s.chat.length : "nessuno");
+    log.find(".apertura").text(ultima ? "clicca lo schermo per rileggere l'ultima chat"
+        : dal_vivo ? "clicca lo schermo per leggere la chat" : "clicca lo schermo per aprirlo");
 }
 
 function c_disegna_schermo_log() {
-    var el = $("#schermo-log").empty();
+    var el = $("#schermo-log"), log = $("#log-sensori");
+    el.children(":not(.contorno)").remove();
+    log.find(".stato").text(c_s.log ? "dati del round " + c_s.log.round
+        : c_s.round < 2 ? "attivi dal round 2" : "nessun dato");
+    log.find(".quanti").text(c_s.log && c_s.log.celle.length ? c_s.log.celle.length : "nessuno");
     if (c_s.log) {
         el.append($("<b>").text("Sensori · R" + c_s.log.round));
         c_s.log.celle.forEach(function (n) {
