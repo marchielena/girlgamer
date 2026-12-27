@@ -10,7 +10,7 @@
         <script src="js/vendor/batur-2.0.3.js"></script>
 
         <!-- link al foglio di stile (le font sono in fonts/, dichiarate nel CSS) -->
-        <link rel="stylesheet" href="css/stili.css?v=39"/>
+        <link rel="stylesheet" href="css/stili.css?v=40"/>
     </head>
     <body>
     <!-- Tutto il gioco sta in un'area fissa di 1900 x 1000, poi scalata alla finestra -->
@@ -459,8 +459,6 @@
                             <linearGradient id="crt-metallo" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#52645a"/><stop offset=".08" stop-color="#2b3831"/><stop offset=".55" stop-color="#18211c"/><stop offset=".93" stop-color="#232e28"/><stop offset="1" stop-color="#465249"/></linearGradient>
                             <linearGradient id="crt-smusso" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070c09"/><stop offset=".7" stop-color="#1b251f"/><stop offset="1" stop-color="#718679"/></linearGradient>
                             <linearGradient id="crt-labbro" x1="0" y1="0" x2=".15" y2="1"><stop offset="0" stop-color="#3f4f46"/><stop offset=".1" stop-color="#202b25"/><stop offset=".9" stop-color="#26322b"/><stop offset="1" stop-color="#56655b"/></linearGradient>
-                            <radialGradient id="crt-fondo" cx=".5" cy=".45" r=".65"><stop offset="0" stop-color="#0b3420"/><stop offset=".65" stop-color="#062013"/><stop offset="1" stop-color="#020a06"/></radialGradient>
-                            <radialGradient id="crt-alone"><stop offset="0" stop-color="#38e384" stop-opacity=".22"/><stop offset="1" stop-color="#2fd577" stop-opacity="0"/></radialGradient>
                             <pattern id="crt-righe" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="1.6" fill="#000" opacity=".45"/></pattern>
                             <filter id="crt-grana" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="3" seed="7"/><feColorMatrix values="0 0 0 0 .55  0 0 0 0 .65  0 0 0 0 .58  1.6 0 0 0 -.7"/><feComposite in2="SourceGraphic" operator="in"/></filter>
                         </defs>
@@ -485,11 +483,8 @@
                         <!-- vetro -->
                         <use href="#crt-forma" fill="none" stroke="#6b8275" stroke-width="18"/>
                         <use href="#crt-forma" fill="none" stroke="#020503" stroke-width="12"/>
-                        <use href="#crt-forma" fill="url(#crt-fondo)"/>
+                        <use href="#crt-forma" fill="#08271a"/>
                         <g clip-path="url(#crt-taglio)">
-                            <ellipse cx="330" cy="620" rx="380" ry="250" fill="url(#crt-alone)"/>
-                            <ellipse cx="1000" cy="240" rx="420" ry="230" fill="url(#crt-alone)"/>
-                            <ellipse cx="760" cy="710" rx="300" ry="150" fill="url(#crt-alone)"/>
                             <rect x="30" y="30" width="1340" height="820" fill="url(#crt-righe)"/>
                         </g>
                     </svg>
@@ -505,18 +500,10 @@
                     <div class="corpo"></div>
                     <!-- riga di stato dello schermo (non c'è nel cifrario) -->
                     <p class="riga-stato"><span class="stato-info"></span><span>ESC chiude</span><span class="stato-round"></span></p>
-                    <!-- riflesso e righe sopra il testo -->
+                    <!-- righe sopra il testo -->
                     <svg class="crt-solo crt-vetro" viewBox="0 0 1400 880" width="1400" height="880" aria-hidden="true">
-                        <defs>
-                            <radialGradient id="crt-buio" cx=".5" cy=".5" r=".72"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>
-                            <linearGradient id="crt-riflesso" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6fff0" stop-opacity=".13"/><stop offset="1" stop-color="#e6fff0" stop-opacity="0"/></linearGradient>
-                            <filter id="crt-sfoca" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="13"/></filter>
-                        </defs>
                         <g clip-path="url(#crt-taglio)">
                             <rect x="30" y="30" width="1340" height="820" fill="url(#crt-righe)" opacity=".4"/>
-                            <rect x="34" y="34" width="1332" height="812" fill="url(#crt-buio)"/>
-                            <use href="#crt-forma" fill="none" stroke="#000" stroke-width="34" filter="url(#crt-sfoca)"/>
-                            <path d="M94 158C98 96 138 76 206 72Q700 54 1194 72C1262 76 1302 96 1306 150Q700 100 94 158Z" fill="url(#crt-riflesso)"/>
                         </g>
                         <use href="#crt-forma" fill="none" stroke="#9fd8b8" stroke-width="1.5" opacity=".25"/>
                     </svg>
@@ -624,12 +611,12 @@
     </main>
 
         <!-- carica i file javascript -->
-        <script src="js/init.js?v=39"></script>
-        <script src="js/utilities.js?v=39"></script>
-        <script src="js/master.js?v=39"></script>
-        <script src="js/client.js?v=39"></script>
-        <script src="js/connect.js?v=39"></script>
+        <script src="js/init.js?v=40"></script>
+        <script src="js/utilities.js?v=40"></script>
+        <script src="js/master.js?v=40"></script>
+        <script src="js/client.js?v=40"></script>
+        <script src="js/connect.js?v=40"></script>
         <!-- SOLO TEST: togliere prima di pubblicare -->
-        <script src="js/prova.js?v=39"></script>
+        <script src="js/prova.js?v=40"></script>
     </body>
 </html>
