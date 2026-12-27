@@ -280,13 +280,11 @@ $("#finestra-torre").on("click", ".linguetta", function () {
     var ordine = $(this).attr("data-ordine");
     c_s.sceltaOrdine = c_s.sceltaOrdine === ordine ? null : ordine;
     c_s.cellaOrdine = null;
-    c_chiudi_pannello();
-    c_disegna_torre();
+    c_disegna_torre(); // la finestra resta aperta: la chiude il Guardiano
 }).on("click", ".nessun-ordine", function () {
     c_s.sceltaOrdine = null;
     c_s.cellaOrdine = null;
-    c_chiudi_pannello();
-    c_disegna_torre();
+    c_disegna_torre(); // la finestra resta aperta: la chiude il Guardiano
 });
 
 // annulla la Sorveglianza speciale non ancora emanata
@@ -2422,7 +2420,7 @@ function c_stato_ordine(o) {
     if (c_s.ordiniDisponibili.indexOf(o) === -1) return ["usato", "✗ Già usato"];
     if (o === "silenzio" && c_s.round !== 3 && c_s.round !== 6) return ["chiuso", "Non disponibile adesso: solo nei round 3 e 6"];
     if (c_s.fase !== "ordine" || c_bloccato()) return ["chiuso", "Non disponibile adesso: si emana nella Fase 3"];
-    if (c_s.sceltaOrdine === o) return ["scelto", "✓ Selezionato"];
+    if (c_s.sceltaOrdine === o) return ["scelto", o === "sorveglianza" ? "✓ Selezionato: chiudi e scegli la cella" : "✓ Selezionato: chiudi e conferma"];
     return ["libero", "Disponibile: clicca per scegliere"];
 }
 

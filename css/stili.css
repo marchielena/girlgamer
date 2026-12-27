@@ -765,7 +765,7 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 }
 .crt .area-ordine.libero:hover .ordine-nome { background: #1c6b40; color: var(--testo); }
 /* scelto: tutta verde, scritte nere */
-.crt .area-ordine.scelto { border: 6px double #021208; outline: 3px solid var(--verde); color: #021208; text-shadow: none; box-shadow: 0 0 26px rgba(82,251,146,.55);
+.crt .area-ordine.scelto { border: 6px double #021208; padding: 8px 12px 6px; outline: 3px solid var(--verde); color: #021208; text-shadow: none; box-shadow: 0 0 26px rgba(82,251,146,.55);
     background: repeating-linear-gradient(rgba(0,0,0,.16) 0 1px, transparent 1px 4px), var(--verde); }
 .crt .area-ordine.scelto * { color: #021208; }
 .crt .area-ordine.scelto svg { filter: none; }
