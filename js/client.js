@@ -35,12 +35,18 @@ var c_COLORI = ["rosso", "blu", "arancione", "giallo", "rosa"];
 var c_NUMERO_SCHEDA = { rosso: 1, blu: 2, arancione: 3, giallo: 4, rosa: 5 };
 
 // pannelli mostrati dentro il monitor a tubo (classe "crt")
-var c_TIPI_CRT = ["detenuto", "round"];
+var c_TIPI_CRT = ["detenuto", "round", "chat", "log", "ordini"];
+
+// il "programma" scritto in testa al monitor
+var c_PROGRAMMI = { detenuto: "ARCHIVIO CENTRALE", round: "ARCHIVIO CENTRALE", chat: "UFFICIO ASCOLTO",
+    log: "RETE SENSORI", ordini: "SALA COMANDI" };
 
 // icone a pixel dei gruppi dell'elenco (quadrato 16x16)
 var c_ICONE = {
     cassetto: "M1 2h14v12H1z M3 4v3h10V4z M3 9v3h10V9z M6 5h4v1H6z M6 10h4v1H6z",
-    cartella: "M1 3h6v2h8v9H1z M3 7v5h10V7z"
+    cartella: "M1 3h6v2h8v9H1z M3 7v5h10V7z",
+    onda: "M1 7h2v2H1z M4 4h2v8H4z M7 1h2v14H7z M10 4h2v8h-2z M13 7h2v2h-2z",
+    sirena: "M5 5h6v1h1v5H4V6h1z M2 12h12v3H2z M7 0h2v3H7z M1 3h2v2H1z M13 3h2v2h-2z M0 8h2v2H0z M14 8h2v2h-2z"
 };
 
 // disegni dei glifi (SVG in un quadrato 40x40)
@@ -1734,8 +1740,18 @@ var c_DESCRIZIONI_ORDINI = {
     ispezione: "Nel round successivo vedi quanti frammenti ha ogni prigioniero, ma non le azioni.",
     silenzio: "Alla prossima Linea aperta niente chat: si vota subito."
 };
-// le tre aree cliccabili sull'immagine img/ordini.jpg (1900 x 1068), in percentuale
-var c_AREE_ORDINI = { sorveglianza: 66, ispezione: 665, silenzio: 1264 };
+var c_PERCHE_ORDINI = {
+    sorveglianza: "Blocca un prigioniero sospetto senza spendere Vigilanza.",
+    ispezione: "Capisci chi sta accumulando frammenti per ricostruire.",
+    silenzio: "Rende più facile che i prigionieri accusino un innocente e si marchino da soli."
+};
+
+// disegni dentro il triangolo: occhio, lente, altoparlante muto
+var c_ICONE_ORDINI = {
+    sorveglianza: "<path d='M34 70q26-28 52 0-26 28-52 0Z'/><circle cx='60' cy='70' r='8'/>",
+    ispezione: "<circle cx='65' cy='62' r='14'/><path d='M75 73 89 88M33 72h12M33 81h20M33 90h28'/>",
+    silenzio: "<path d='M35 63h11l15-13v40L46 77H35Z'/><path d='M70 61 87 79M87 61 70 79'/>"
+};
 
 var c_ritorno_fuoco = null;   // selettore dell'oggetto che ha aperto il pannello
 var c_sto_ridisegnando = false;
@@ -2135,11 +2151,7 @@ function c_errore_torre(testo) {
 
 function c_apri_pannello(tipo, valore, ritorno) {
     if (c_s.ruolo !== "guardiano") return;
-    if (!c_s.pannello) {
-        c_ritorno_fuoco = ritorno || null;
-        // l'accensione dipende da che schermo si apre, non cambia passando ad altro
-        $("#velo-torre").toggleClass("da-crt", c_TIPI_CRT.indexOf(tipo) !== -1);
-    }
+    if (!c_s.pannello) c_ritorno_fuoco = ritorno || null;
     c_s.pannello = { tipo: tipo, valore: valore };
     $("#s3 .errore").prop("hidden", true); // un vecchio avviso non deve coprire il pannello
     if (tipo === "cifrario") c_s.nuovoSpia = false;
@@ -2180,6 +2192,11 @@ function c_disegna_pannello() {
     corpo.empty();
     var nav = finestra.find("nav").empty().prop("hidden", p.tipo !== "detenuto" && p.tipo !== "round");
     if (!nav.prop("hidden")) c_disegna_linguette(nav, p);
+    else if (crt) finestra.addClass("senza-elenco");
+    finestra.find(".crt-testata b").text("MINISTERO // " + (c_PROGRAMMI[p.tipo] || ""));
+    var icona = { chat: "onda", log: "sirena" }[p.tipo];
+    finestra.find(".crt-icona").html(icona ? c_icona(icona) : "");
+    finestra.find(".crt-conta").text("");
     // riga di stato; per il detenuto la prima voce la scrive la scheda
     finestra.find(".riga-stato").prop("hidden", p.tipo === "cifrario");
     finestra.find(".stato-info").text(p.tipo === "ordini" ? "si emanano nella fase 3" : "sola lettura");
@@ -2189,9 +2206,6 @@ function c_disegna_pannello() {
         log: c_pannello_log, ordini: c_pannello_ordini, cifrario: c_pannello_cifrario
     }[p.tipo](corpo, p.valore);
     finestra.find("h2").text(titolo);
-    finestra.find(".crt-conta").text(
-        p.tipo === "detenuto" ? (c_s.prigionieri.indexOf(c_prigioniero(p.valore)) + 1) + "/" + c_s.prigionieri.length
-        : p.tipo === "round" ? p.valore + "/" + c_s.roundTotali : "");
     c_sto_ridisegnando = false;
 
     corpo.scrollTop(scorri);
@@ -2205,6 +2219,12 @@ function c_disegna_pannello() {
             if (el.tagName === "INPUT") el.setSelectionRange(inizio, fine);
         }
     }
+}
+
+function c_conta(testo) { $("#finestra-torre .crt-conta").text(testo); }
+
+function c_icona(nome) {
+    return "<svg viewBox='0 0 16 16' width='24' height='24' shape-rendering='crispEdges' fill='currentColor' aria-hidden='true'><path fill-rule='evenodd' d='" + c_ICONE[nome] + "'/></svg>";
 }
 
 // l'elenco per passare da un elemento dell'archivio all'altro
@@ -2225,7 +2245,7 @@ function c_disegna_linguette(nav, p) {
 
 function c_gruppo_elenco(nav, icona, nome) {
     $("<p class='elenco-gruppo'>")
-        .html("<svg viewBox='0 0 16 16' width='24' height='24' shape-rendering='crispEdges' fill='currentColor' aria-hidden='true'><path fill-rule='evenodd' d='" + c_ICONE[icona] + "'/></svg>")
+        .html(c_icona(icona))
         .append($("<span>").text("─ " + nome + " ─")).appendTo(nav);
 }
 
@@ -2256,6 +2276,7 @@ function c_pannello_detenuto(corpo, n) {
     var stato = c_s.stato[n] || { marchi: 0, ruolo: "leale" };
     var nota = c_s.note[n] || { testo: "", etichetta: null };
     var spia = c_s.spie.indexOf(n) !== -1;
+    c_conta((c_s.prigionieri.indexOf(p) + 1) + "/" + c_s.prigionieri.length);
     var scheda = $("<div class='scheda'>").appendTo(corpo);
 
     // foto virata al verde del fosforo
@@ -2307,6 +2328,7 @@ function c_pannello_detenuto(corpo, n) {
 
 function c_pannello_round(corpo, r) {
     var v = c_voce_round(r);
+    c_conta(r + "/" + c_s.roundTotali);
     if (!v.giocato && r !== c_s.round) {
         corpo.append($("<p class='stato-vuoto'>").text("Round non ancora giocato."));
         return "Round " + r;
@@ -2362,12 +2384,13 @@ function c_pannello_chat(corpo) {
         : stato === "voto" ? "Votazione in corso."
         : stato === "silenzio" ? "Il Partito non concede parola."
         : v ? "Ultima Linea aperta ascoltata (round " + v.round + "). Sola lettura." : "Linea chiusa.";
-    corpo.append($("<p class='avviso-chat'>").text(avviso));
+    c_conta(messaggi.length + (messaggi.length === 1 ? " messaggio" : " messaggi"));
+    corpo.append($("<p class='avviso-chat'>").toggleClass("muto", stato === "silenzio").text(avviso));
     var lista = $("<div class='chat-lista' tabindex='0' data-fuoco='chat' aria-live='polite'>").appendTo(corpo);
     messaggi.forEach(function (m) { lista.append(c_messaggio(m.autore, m.testo)); });
     // cursore che aspetta il prossimo messaggio, solo a linea aperta
     if (stato === "ascolto") lista.append("<p class='riga-attesa' aria-hidden='true'>&gt;<i class='cursore'></i></p>");
-    return "Chat // Linea aperta";
+    return "Linea aperta";
 }
 
 // una riga per round, dal più recente
@@ -2385,13 +2408,14 @@ function c_pannello_log(corpo) {
         righe.append($("<tr>").append($("<th scope='row'>").text("R" + r), celle,
             $("<td class='nota-log'>").text(v.log.length ? "Uno degli allarmi può essere falso." : "—")));
     }
+    c_conta(righe.children().length + "/" + c_s.roundTotali);
     if (righe.children().length) {
         var testa = $("<tr>");
         ["Round", "Allarmi", "Nota"].forEach(function (t) { testa.append($("<th scope='col'>").text(t)); });
         $("<table class='registro'>").append($("<thead>").append(testa), righe).appendTo(corpo);
     }
     else if (c_s.log) corpo.append($("<p class='stato-vuoto'>").text("Nessun dato dai sensori."));
-    return "Sensori // Log degli allarmi";
+    return "Log degli allarmi";
 }
 
 function c_stato_ordine(o) {
@@ -2402,23 +2426,31 @@ function c_stato_ordine(o) {
     return ["libero", "Disponibile: clicca per scegliere"];
 }
 
+// tre schede del terminale, una per Ordine
 function c_pannello_ordini(corpo) {
-    var tavola = $("<div class='tavola-ordini'>").append($("<img>").attr({ src: "img/ordini.jpg",
-        alt: "I tre Ordini del Partito" })).appendTo(corpo);
-    ["sorveglianza", "ispezione", "silenzio"].forEach(function (o) {
+    c_conta(c_s.ordiniDisponibili.length + "/3");
+    var schede = $("<div class='schede-ordini'>").appendTo(corpo);
+    ["sorveglianza", "ispezione", "silenzio"].forEach(function (o, i) {
         var s = c_stato_ordine(o);
-        $("<button type='button' class='area-ordine'>").addClass(s[0])
-            .css("left", (c_AREE_ORDINI[o] / 19) + "%")
+        var b = $("<button type='button' class='area-ordine'>").addClass(s[0])
             .attr({ "data-ordine": o, "data-fuoco": "ord-" + o, "aria-pressed": s[0] === "scelto",
                 "aria-disabled": s[0] === "usato" || s[0] === "chiuso",
                 "aria-label": c_NOMI_ORDINI[o] + ". " + c_DESCRIZIONI_ORDINI[o] + " " + s[1] })
-            .append($("<span>").text(s[1])).appendTo(tavola);
+            .appendTo(schede);
+        b.append($("<span class='ordine-numero'>").text("ORDINE 0" + (i + 1)),
+            $("<span class='ordine-icona'>").html("<svg viewBox='0 0 120 104' width='120' height='104' aria-hidden='true'><path d='M60 6 114 98H6Z'/>" + c_ICONE_ORDINI[o] + "</svg>"),
+            $("<span class='ordine-nome'>").text(c_NOMI_ORDINI[o]),
+            $("<span class='ordine-voce'>").text("[EFFETTO]"),
+            $("<span class='ordine-testo'>").text(c_DESCRIZIONI_ORDINI[o]),
+            $("<span class='ordine-voce'>").text("[PERCHÉ TI SERVE]"),
+            $("<span class='ordine-testo'>").text(c_PERCHE_ORDINI[o]),
+            $("<span class='ordine-stato'>").text(s[1]));
     });
     if (c_s.fase === "ordine" && !c_bloccato()) {
         corpo.append($("<button type='button' class='btn nessun-ordine' data-fuoco='nessuno'>").text("Nessun Ordine"));
     }
-    else corpo.append($("<p>").text("Puoi consultarli sempre; si emanano solo nella Fase 3."));
-    return "Ordini // Comandi del Partito";
+    else corpo.append($("<p class='nota-ordini'>").text("Puoi consultarli sempre; si emanano solo nella Fase 3."));
+    return "Ordini del Partito";
 }
 
 function c_pannello_cifrario(corpo) {
