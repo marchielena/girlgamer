@@ -1934,6 +1934,14 @@ function c_disegna_monitor() {
 }
 
 function c_disegna_colonna() {
+    var annotati = c_s.prigionieri.filter(function (p) {
+        var n = c_s.note[p.numero];
+        return n && (n.testo || n.etichetta);
+    }).length;
+    var registrati = 0;
+    for (var k = 1; k <= c_s.roundTotali; k++) if (c_voce_round(k).giocato) registrati++;
+    $("#log-archivio .annotati").text(annotati + " di " + c_s.prigionieri.length);
+    $("#log-archivio .registrati").text(registrati + " di " + c_s.roundTotali);
     $("#archivio-colonna .riga-archivio").each(function (i) {
         var b = $(this).empty();
         if (i < 5) {

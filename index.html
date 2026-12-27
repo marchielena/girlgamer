@@ -10,7 +10,7 @@
         <script src="js/vendor/batur-2.0.3.js"></script>
 
         <!-- link al foglio di stile (le font sono in fonts/, dichiarate nel CSS) -->
-        <link rel="stylesheet" href="css/stili.css?v=27"/>
+        <link rel="stylesheet" href="css/stili.css?v=28"/>
     </head>
     <body>
     <!-- Tutto il gioco sta in un'area fissa di 1900 x 1000, poi scalata alla finestra -->
@@ -326,7 +326,24 @@
                 <!-- 5 monitor (creati da client.js), uno per prigioniero -->
                 <div id="monitor"></div>
                 <!-- le 13 righe della colonna: 5 detenuti e 8 round -->
-                <div id="archivio-colonna" aria-label="Archivio"></div>
+                <div id="archivio-colonna" role="group" aria-label="Archivio" aria-describedby="log-archivio">
+                    <!-- sta sotto le righe, che restano cliccabili una per una -->
+                    <svg class="contorno" viewBox="110 164 185 515" aria-hidden="true">
+                        <polygon points="89,92 96,85 308,85 317,90 338,106 338,146 328,150 328,692 338,689 338,727 309,741 96,741 89,733"/>
+                    </svg>
+                </div>
+                <div id="log-archivio" class="log" role="tooltip">
+                    <p class="testata">ARCHIVIO // SCHEDE RISERVATE</p>
+                    <p>&gt; detenuti annotati: <b class="annotati"></b></p>
+                    <p>&gt; round registrati: <b class="registrati"></b></p>
+                    <p>&gt; comando: <b>clicca un nome o un round per aprire la scheda</b></p>
+                    <p class="titolo">[COSA CONTIENE]</p>
+                    <p class="voce"><b>nomi</b>: una tua nota e un'etichetta per ogni detenuto</p>
+                    <p class="voce"><b>round</b>: celle osservate, allarmi, Ordini, messaggi della Spia, chat e voti</p>
+                    <p class="titolo">[REGOLE]</p>
+                    <p class="voce">puoi consultarlo in ogni momento</p>
+                    <p class="voce">è segreto: gli altri vedono le tue note solo a fine partita<span class="cursore" aria-hidden="true"></span></p>
+                </div>
                 <!-- i due schermi a destra: il testo lo scrive client.js, il contorno ricalca i monitor dipinti -->
                 <button type="button" id="schermo-chat" class="oggetto sagoma" aria-describedby="log-chat">
                     <svg class="contorno" viewBox="1641 90 183 108" aria-hidden="true">
@@ -512,12 +529,12 @@
     </main>
 
         <!-- carica i file javascript -->
-        <script src="js/init.js?v=27"></script>
-        <script src="js/utilities.js?v=27"></script>
-        <script src="js/master.js?v=27"></script>
-        <script src="js/client.js?v=27"></script>
-        <script src="js/connect.js?v=27"></script>
+        <script src="js/init.js?v=28"></script>
+        <script src="js/utilities.js?v=28"></script>
+        <script src="js/master.js?v=28"></script>
+        <script src="js/client.js?v=28"></script>
+        <script src="js/connect.js?v=28"></script>
         <!-- SOLO TEST: togliere prima di pubblicare -->
-        <script src="js/prova.js?v=27"></script>
+        <script src="js/prova.js?v=28"></script>
     </body>
 </html>
