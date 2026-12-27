@@ -197,7 +197,7 @@ button:hover > .contorno > *, button:focus-visible > .contorno > * { stroke: var
 /* sagoma: il mouse conta solo dentro la forma dell'oggetto, non sulla riga di comando */
 #poster { left: 1028px; top: 222px; width: 201px; height: 376px; cursor: help; }
 .sagoma { pointer-events: none; }
-#cella .sagoma:hover, #cella .sagoma:focus-visible { box-shadow: none; outline: none; }
+#cella .sagoma:hover, #cella .sagoma:focus-visible, #stanza .sagoma:hover, #stanza .sagoma:focus-visible { box-shadow: none; outline: none; }
 .sagoma .contorno > * { pointer-events: all; }
 /* tocca a te, o c'è posta nuova: il contorno pulsa e sotto compare la riga di comando */
 .richiamo .contorno > * { animation: richiamo 1.6s ease-in-out infinite; }
@@ -507,10 +507,10 @@ button:hover + .log p, button:focus-visible + .log p { animation: riga-log .16s 
 #floppy .etichetta-oggetto { bottom: -2px; }
 #floppy.attivo img { animation: brilla 2.4s ease-in-out infinite; filter: drop-shadow(0 0 14px var(--verde)); }
 @keyframes brilla { 50% { filter: drop-shadow(0 0 30px #fff); } }
-#quaderno { left: 800px; top: 826px; width: 245px; height: 122px; overflow: visible; border-radius: 10px; }
-#quaderno:hover, #quaderno:focus-visible { box-shadow: 0 0 0 3px var(--verde), 0 0 22px var(--verde); }
-#quaderno .etichetta-oggetto { bottom: -14px; }
-#quaderno .nuovo { position: absolute; right: -20px; top: -10px; background: var(--testo); color: var(--nero); font-size: 16px; padding: 1px 8px; border-radius: 4px; }
+#quaderno { left: 799px; top: 817px; width: 246px; height: 133px; overflow: visible; }
+#quaderno .comando { top: 141px; }
+/* a destra del libro, per non coprirlo */
+#log-cifrario { left: 1160px; bottom: 16px; width: 420px; }
 
 /* conferma, istruzioni ed errori, tra i monitor bassi e le tastiere */
 #conferma-guardiano { left: 760px; top: 747px; width: 380px; height: 48px; font-size: 21px; padding: 0 8px; min-height: 0; }

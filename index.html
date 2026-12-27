@@ -10,7 +10,7 @@
         <script src="js/vendor/batur-2.0.3.js"></script>
 
         <!-- link al foglio di stile (le font sono in fonts/, dichiarate nel CSS) -->
-        <link rel="stylesheet" href="css/stili.css?v=25"/>
+        <link rel="stylesheet" href="css/stili.css?v=26"/>
     </head>
     <body>
     <!-- Tutto il gioco sta in un'area fissa di 1900 x 1000, poi scalata alla finestra -->
@@ -333,10 +333,26 @@
                     <img src="img/floppy.png" alt="" />
                     <span class="etichetta-oggetto"></span>
                 </button>
-                <button type="button" id="quaderno" class="oggetto">
-                    <span class="etichetta-oggetto">Cifrario</span>
-                    <span class="nuovo" hidden>Nuovo messaggio</span>
+                <button type="button" id="quaderno" class="oggetto sagoma" aria-describedby="log-cifrario">
+                    <!-- il contorno ricalca il libro dipinto: coordinate della stanza -->
+                    <svg class="contorno" viewBox="799 817 246 133" aria-hidden="true">
+                        <polygon points="912,817 1043,870 1044,891 937,950 930,949 800,889 799,868 805,862"/>
+                    </svg>
+                    <!-- la riga di comando si vede solo con un messaggio nuovo -->
+                    <span class="comando" hidden>&gt; <b>nuovo messaggio</b><i class="cursore"></i></span>
                 </button>
+                <div id="log-cifrario" class="log" role="tooltip">
+                    <p class="testata">CIFRARIO // MESSAGGI DELLA SPIA</p>
+                    <p>&gt; ricevuti: <b class="ricevuti"></b></p>
+                    <p>&gt; glifi tradotti: <b class="tradotti"></b></p>
+                    <p>&gt; comando: <b class="apertura"></b></p>
+                    <p class="titolo">[COSA CONTIENE]</p>
+                    <p>I messaggi cifrati che una Spia ti manda. Arrivano all'inizio del round successivo.</p>
+                    <p class="titolo">[COME SI DECIFRA]</p>
+                    <p class="voce">primo glifo: una cella. Secondo: un'azione</p>
+                    <p class="voce">confrontali con il log dei sensori e con ciò che hai visto</p>
+                    <p class="voce">la legenda cambia a ogni partita: la conosce solo la Spia<span class="cursore" aria-hidden="true"></span></p>
+                </div>
             </div>
 
             <header class="striscia">
@@ -463,12 +479,12 @@
     </main>
 
         <!-- carica i file javascript -->
-        <script src="js/init.js?v=25"></script>
-        <script src="js/utilities.js?v=25"></script>
-        <script src="js/master.js?v=25"></script>
-        <script src="js/client.js?v=25"></script>
-        <script src="js/connect.js?v=25"></script>
+        <script src="js/init.js?v=26"></script>
+        <script src="js/utilities.js?v=26"></script>
+        <script src="js/master.js?v=26"></script>
+        <script src="js/client.js?v=26"></script>
+        <script src="js/connect.js?v=26"></script>
         <!-- SOLO TEST: togliere prima di pubblicare -->
-        <script src="js/prova.js?v=25"></script>
+        <script src="js/prova.js?v=26"></script>
     </body>
 </html>

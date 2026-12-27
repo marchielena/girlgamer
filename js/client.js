@@ -1796,10 +1796,28 @@ function c_disegna_torre() {
     c_disegna_schermo_chat();
     c_disegna_schermo_log();
     c_disegna_floppy();
-    $("#quaderno .nuovo").prop("hidden", !c_s.nuovoSpia);
-    $("#quaderno").attr("aria-label", "Cifrario" + (c_s.nuovoSpia ? ", nuovo messaggio" : ""));
+    c_disegna_cifrario();
     c_disegna_conferma_guardiano();
     c_disegna_pannello();
+}
+
+// il libro sul tavolo: contorno che pulsa con un messaggio nuovo, e il suo log
+function c_disegna_cifrario() {
+    var n = c_s.messaggi.length, glifi = [];
+    c_s.messaggi.forEach(function (m) {
+        m.glifi.forEach(function (g) { if (glifi.indexOf(g) === -1) glifi.push(g); });
+    });
+    var tradotti = glifi.filter(function (g) {
+        var bozza = c_s.bozze["trad" + g];
+        return ((bozza !== undefined ? bozza : c_s.traduzioni[g]) || "").trim();
+    }).length;
+    $("#quaderno").toggleClass("richiamo", !!c_s.nuovoSpia)
+        .attr("aria-label", "Cifrario" + (c_s.nuovoSpia ? ", nuovo messaggio" : ""))
+        .find(".comando").prop("hidden", !c_s.nuovoSpia);
+    var log = $("#log-cifrario");
+    log.find(".ricevuti").text((n || "nessuno") + (c_s.nuovoSpia ? ", c'è un messaggio nuovo" : ""));
+    log.find(".tradotti").text(glifi.length ? tradotti + " di " + glifi.length : "nessuno");
+    log.find(".apertura").text(n ? "clicca il libro per leggere e tradurre" : "clicca il libro per aprirlo");
 }
 
 function c_disegna_vigilanza() {
