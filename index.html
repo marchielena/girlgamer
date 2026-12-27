@@ -10,7 +10,7 @@
         <script src="js/vendor/batur-2.0.3.js"></script>
 
         <!-- link al foglio di stile (le font sono in fonts/, dichiarate nel CSS) -->
-        <link rel="stylesheet" href="css/stili.css?v=36"/>
+        <link rel="stylesheet" href="css/stili.css?v=38"/>
     </head>
     <body>
     <!-- Tutto il gioco sta in un'area fissa di 1900 x 1000, poi scalata alla finestra -->
@@ -451,14 +451,88 @@
             <!-- pannello ingrandito: uno solo alla volta -->
             <div id="velo-torre" hidden>
                 <div id="finestra-torre" role="dialog" aria-modal="true" aria-labelledby="titolo-finestra" tabindex="-1">
+                    <!-- monitor a tubo (solo classe crt) -->
+                    <svg class="crt-solo crt-scocca" viewBox="0 0 1400 900" width="1400" height="900" aria-hidden="true">
+                        <defs>
+                            <path id="crt-forma" d="M150,60 Q700,44 1250,60 C1306,62 1332,84 1334,130 Q1352,402 1334,674 C1332,720 1306,744 1250,746 Q700,764 150,746 C94,744 68,720 66,674 Q48,402 66,130 C68,84 94,62 150,60Z"/>
+                            <clipPath id="crt-taglio"><use href="#crt-forma"/></clipPath>
+                            <linearGradient id="crt-metallo" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#52645a"/><stop offset=".08" stop-color="#2b3831"/><stop offset=".55" stop-color="#18211c"/><stop offset=".93" stop-color="#232e28"/><stop offset="1" stop-color="#465249"/></linearGradient>
+                            <linearGradient id="crt-smusso" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070c09"/><stop offset=".7" stop-color="#1b251f"/><stop offset="1" stop-color="#718679"/></linearGradient>
+                            <linearGradient id="crt-labbro" x1="0" y1="0" x2=".15" y2="1"><stop offset="0" stop-color="#3f4f46"/><stop offset=".1" stop-color="#202b25"/><stop offset=".9" stop-color="#26322b"/><stop offset="1" stop-color="#56655b"/></linearGradient>
+                        <radialGradient id="crt-vite" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#a9bdb1"/><stop offset="1" stop-color="#34423a"/></radialGradient>
+                            <radialGradient id="crt-fondo" cx=".5" cy=".45" r=".65"><stop offset="0" stop-color="#0b3420"/><stop offset=".65" stop-color="#062013"/><stop offset="1" stop-color="#020a06"/></radialGradient>
+                            <radialGradient id="crt-alone"><stop offset="0" stop-color="#38e384" stop-opacity=".22"/><stop offset="1" stop-color="#2fd577" stop-opacity="0"/></radialGradient>
+                            <radialGradient id="crt-spia"><stop offset=".25" stop-color="#ff9a2c" stop-opacity=".6"/><stop offset="1" stop-color="#ff9a2c" stop-opacity="0"/></radialGradient>
+                            <pattern id="crt-righe" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="1.6" fill="#000" opacity=".45"/></pattern>
+                            <filter id="crt-grana" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="3" seed="7"/><feColorMatrix values="0 0 0 0 .55  0 0 0 0 .65  0 0 0 0 .58  1.6 0 0 0 -.7"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+                        </defs>
+                        <!-- base: viti, feritoie e sede del pulsante -->
+                        <path d="M222 778H1178L1196 864L1180 896H220L204 864Z" fill="url(#crt-metallo)" stroke="#030605" stroke-width="7" stroke-linejoin="round"/>
+                        <path d="M244 808H912V880H244Z" fill="#141d18" stroke="#030605" stroke-width="4"/>
+                        <path d="M246 882H912M222 890H1178" stroke="#7d9487" stroke-width="2" opacity=".6"/>
+                        <path d="M930 800V884" stroke="#030605" stroke-width="5"/><path d="M934 802V882" stroke="#62776b" stroke-width="2"/>
+                        <rect x="345" y="818" width="17" height="54" rx="8" fill="#020403" stroke="#6d8578" stroke-width="2"/><rect x="387" y="818" width="17" height="54" rx="8" fill="#020403" stroke="#6d8578" stroke-width="2"/><rect x="429" y="818" width="17" height="54" rx="8" fill="#020403" stroke="#6d8578" stroke-width="2"/><rect x="471" y="818" width="17" height="54" rx="8" fill="#020403" stroke="#6d8578" stroke-width="2"/><rect x="513" y="818" width="17" height="54" rx="8" fill="#020403" stroke="#6d8578" stroke-width="2"/><rect x="555" y="818" width="17" height="54" rx="8" fill="#020403" stroke="#6d8578" stroke-width="2"/><rect x="597" y="818" width="17" height="54" rx="8" fill="#020403" stroke="#6d8578" stroke-width="2"/><rect x="639" y="818" width="17" height="54" rx="8" fill="#020403" stroke="#6d8578" stroke-width="2"/><rect x="681" y="818" width="17" height="54" rx="8" fill="#020403" stroke="#6d8578" stroke-width="2"/><rect x="723" y="818" width="17" height="54" rx="8" fill="#020403" stroke="#6d8578" stroke-width="2"/><rect x="765" y="818" width="17" height="54" rx="8" fill="#020403" stroke="#6d8578" stroke-width="2"/>
+                        <rect x="1082" y="804" width="82" height="82" rx="10" fill="#050907" stroke="#6d8578" stroke-width="3"/>
+                        <text x="1062" y="866" text-anchor="end" font-family="VT323, monospace" font-size="30" letter-spacing="2" fill="#c3d3c8">SPEGNI</text>
+                        <!-- involucro -->
+                        <rect x="4" y="4" width="1392" height="792" rx="74" fill="#030605"/>
+                        <rect x="10" y="10" width="1380" height="780" rx="68" fill="url(#crt-metallo)"/>
+                        <rect x="10" y="10" width="1380" height="780" rx="68" filter="url(#crt-grana)" opacity=".35"/>
+                        <rect x="14" y="13" width="1372" height="772" rx="65" fill="none" stroke="#8ea597" stroke-width="2.5" opacity=".55"/>
+                        <!-- gradino, labbro in rilievo e smusso verso il vetro -->
+                        <rect x="24" y="23" width="1352" height="756" rx="62" fill="#040806"/>
+                        <rect x="29" y="29" width="1342" height="744" rx="58" fill="url(#crt-labbro)"/>
+                        <rect x="31" y="31" width="1338" height="740" rx="56" fill="none" stroke="#9fb6a8" stroke-width="2" opacity=".5"/>
+                        <rect x="31" y="31" width="1338" height="740" rx="56" filter="url(#crt-grana)" opacity=".22"/>
+                        <rect x="42" y="40" width="1316" height="724" rx="86" fill="#040806"/>
+                        <rect x="46" y="44" width="1308" height="717" rx="84" fill="url(#crt-smusso)"/>
+                        <path d="M130 758H1270" stroke="#c4d8cc" stroke-width="2.5" opacity=".65"/>
+                        <!-- graffi e scrostature -->
+                        <g fill="none" stroke="#b9cbbf" stroke-width="1.2" opacity=".4" stroke-linecap="round">
+                            <path d="M120 16l46 3M180 21l14 1M16 210l5 60M19 290l2 18M1384 420l-6 74M1100 14l70 2M1330 778l-44 5M300 784l60-2M22 640l8 26M1378 150l4 30M640 17h30"/>
+                        </g>
+                        <g fill="#8c9c91" opacity=".35"><path d="M14 120l8 4-3 12-6-3zM1384 610l-9 6 2 13 7-4zM720 12l20 2-6 5-13-2zM410 786l17-3 4 6-18 2z"/></g>
+                        <g transform="translate(272 844) rotate(30)"><circle r="11" fill="#030605"/><circle r="8" fill="url(#crt-vite)"/><path d="M-5 0H5M0-5V5" stroke="#0b110e" stroke-width="2.5"/></g><g transform="translate(862 844) rotate(75)"><circle r="11" fill="#030605"/><circle r="8" fill="url(#crt-vite)"/><path d="M-5 0H5M0-5V5" stroke="#0b110e" stroke-width="2.5"/></g>
+                        <!-- vetro -->
+                        <use href="#crt-forma" fill="none" stroke="#6b8275" stroke-width="18"/>
+                        <use href="#crt-forma" fill="none" stroke="#020503" stroke-width="12"/>
+                        <use href="#crt-forma" fill="url(#crt-fondo)"/>
+                        <g clip-path="url(#crt-taglio)">
+                            <ellipse cx="330" cy="560" rx="380" ry="250" fill="url(#crt-alone)"/>
+                            <ellipse cx="1000" cy="240" rx="420" ry="230" fill="url(#crt-alone)"/>
+                            <ellipse cx="760" cy="640" rx="300" ry="150" fill="url(#crt-alone)"/>
+                            <rect x="30" y="30" width="1340" height="740" fill="url(#crt-righe)"/>
+                        </g>
+                        <!-- alone arancione del pulsante -->
+                        <circle cx="1123" cy="845" r="88" fill="url(#crt-spia)"/>
+                    </svg>
                     <header>
                         <h2 id="titolo-finestra"></h2>
+                        <span class="crt-solo crt-conta" aria-hidden="true"></span>
                         <button type="button" class="btn chiudi-pannello" aria-label="Chiudi">✕</button>
                     </header>
+                    <p class="crt-solo crt-testata" aria-hidden="true"><b>MINISTERO // ARCHIVIO CENTRALE</b><span>- terminale del Guardiano -</span></p>
+                    <div class="crt-solo crt-filo" aria-hidden="true"></div>
                     <nav hidden></nav>
                     <div class="corpo"></div>
                     <!-- riga di stato dello schermo (non c'è nel cifrario) -->
                     <p class="riga-stato"><span class="stato-info"></span><span>ESC chiude</span><span class="stato-round"></span></p>
+                    <!-- riflesso e righe sopra il testo, poi la riga che accende lo schermo -->
+                    <svg class="crt-solo crt-vetro" viewBox="0 0 1400 900" width="1400" height="900" aria-hidden="true">
+                        <defs>
+                            <radialGradient id="crt-buio" cx=".5" cy=".5" r=".72"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>
+                            <linearGradient id="crt-riflesso" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6fff0" stop-opacity=".13"/><stop offset="1" stop-color="#e6fff0" stop-opacity="0"/></linearGradient>
+                            <filter id="crt-sfoca" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="13"/></filter>
+                        </defs>
+                        <g clip-path="url(#crt-taglio)">
+                            <rect x="30" y="30" width="1340" height="740" fill="url(#crt-righe)" opacity=".4"/>
+                            <rect x="34" y="34" width="1332" height="732" fill="url(#crt-buio)"/>
+                            <use href="#crt-forma" fill="none" stroke="#000" stroke-width="34" filter="url(#crt-sfoca)"/>
+                            <path d="M94 158C98 96 138 76 206 72Q700 54 1194 72C1262 76 1302 96 1306 150Q700 100 94 158Z" fill="url(#crt-riflesso)"/>
+                        </g>
+                        <use href="#crt-forma" fill="none" stroke="#9fd8b8" stroke-width="1.5" opacity=".25"/>
+                    </svg>
+                    <div class="crt-solo crt-lampo" aria-hidden="true"></div>
                 </div>
             </div>
         </section>
@@ -563,12 +637,12 @@
     </main>
 
         <!-- carica i file javascript -->
-        <script src="js/init.js?v=36"></script>
-        <script src="js/utilities.js?v=36"></script>
-        <script src="js/master.js?v=36"></script>
-        <script src="js/client.js?v=36"></script>
-        <script src="js/connect.js?v=36"></script>
+        <script src="js/init.js?v=38"></script>
+        <script src="js/utilities.js?v=38"></script>
+        <script src="js/master.js?v=38"></script>
+        <script src="js/client.js?v=38"></script>
+        <script src="js/connect.js?v=38"></script>
         <!-- SOLO TEST: togliere prima di pubblicare -->
-        <script src="js/prova.js?v=36"></script>
+        <script src="js/prova.js?v=38"></script>
     </body>
 </html>
