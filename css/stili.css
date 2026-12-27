@@ -169,8 +169,7 @@ button.cellina[aria-pressed="true"] { background: var(--verde); color: var(--ner
 #cella .oggetto { overflow: visible; border-radius: 8px; }
 #cella .oggetto:disabled { cursor: default; }
 #cella .oggetto:disabled:hover { box-shadow: none; }
-#cella .etichetta-oggetto { font-size: 18px; }
-#terminale { left: 145px; top: 310px; width: 100px; height: 115px; }
+#cella #terminale { left: 145px; top: 310px; width: 100px; height: 115px; }
 /* niente scritte né riquadri: parla solo la luce dello schermo */
 #terminale:hover, #terminale:focus-visible { box-shadow: none; outline: none; }
 #terminale svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
@@ -492,34 +491,34 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 .riga-archivio.spenta { color: var(--testo-tenue); background: rgba(4,11,8,.5); } /* round non ancora giocati */
 
 /* schermo chat e schermo log */
-#schermo-chat, #schermo-log { display: flex; flex-direction: column; gap: 3px; font-size: 14px; line-height: 1.25; text-align: left; }
+#schermo-chat, #schermo-log, #schermo-ordini { display: flex; flex-direction: column; gap: 3px; font-size: 14px; line-height: 1.25; text-align: left; }
 #schermo-chat { left: 1641px; top: 90px; width: 183px; height: 108px; padding: 6px 8px; }
-#schermo-chat b, #schermo-log b { font-weight: normal; text-transform: uppercase; }
+#schermo-chat b, #schermo-log b, #schermo-ordini b { font-weight: normal; text-transform: uppercase; }
 #schermo-chat > span { display: block; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; }
 #schermo-chat .pallino, #schermo-log .pallino { width: 10px; height: 10px; margin-right: 5px; }
 #schermo-chat.spenta, #schermo-chat.silenzio, #schermo-chat.voto { justify-content: center; align-items: center; text-align: center; }
 #schermo-chat.spenta::after { pointer-events: none; }
 #schermo-chat.spenta b { position: relative; z-index: 1; background: var(--nero); padding: 2px 6px; }
-#schermo-log { left: 1625px; top: 262px; width: 210px; height: 281px; padding: 10px; }
-#schermo-chat, #schermo-log { overflow: visible; }
+#schermo-log { left: 1625px; top: 262px; width: 210px; height: 159px; padding: 8px 10px; }
+/* metà bassa: i tre Ordini con il loro stato */
+#schermo-ordini { left: 1625px; top: 427px; width: 210px; height: 116px; padding: 8px 10px; }
+.voce-ordine { display: flex; justify-content: space-between; width: 100%; font-size: 15px; }
+.voce-ordine.usato { color: var(--testo-tenue); }
+.voce-ordine.usato span:first-child { text-decoration: line-through; }
+.voce-ordine.attivo span:last-child, .voce-ordine.scelto span:last-child { background: var(--verde); color: var(--nero); padding: 0 5px; }
+#schermo-chat, #schermo-log, #schermo-ordini { overflow: visible; }
 /* un log alla volta: quello sotto il mouse vince su quello dell'oggetto selezionato */
 #stanza:has(#archivio-colonna:hover) button:focus-visible + .log,
 #stanza:has(button:hover) button:focus-visible:not(:hover) + .log, #cella:has(button:hover) button:focus-visible:not(:hover) + .log { visibility: hidden; }
 /* a sinistra degli schermi, per non coprirli */
 #log-chat { right: 318px; top: 74px; width: 460px; }
 #log-sensori { right: 322px; top: 231px; width: 450px; }
+#log-ordini { right: 322px; top: 270px; width: 450px; }
 .voce-log { display: flex; align-items: center; }
 .voce-log span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nota-log { margin-top: 6px; color: var(--testo-tenue); }
 
-/* floppy degli Ordini e quaderno del cifrario */
-#floppy { left: 1524px; top: 832px; width: 132px; height: 140px; overflow: visible; transform: rotate(-9deg); }
-#floppy:hover { box-shadow: none; transform: rotate(-4deg) scale(1.05); }
-#floppy img { display: block; width: 132px; filter: drop-shadow(5px 9px 6px #000); }
-.etichetta-oggetto { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; background: var(--nero); border: 1px solid var(--verde); border-radius: 4px; padding: 1px 8px; font-size: 16px; }
-#floppy .etichetta-oggetto { bottom: -2px; }
-#floppy.attivo img { animation: brilla 2.4s ease-in-out infinite; filter: drop-shadow(0 0 14px var(--verde)); }
-@keyframes brilla { 50% { filter: drop-shadow(0 0 30px #fff); } }
+/* quaderno del cifrario */
 #quaderno { left: 799px; top: 817px; width: 246px; height: 133px; overflow: visible; }
 #quaderno .comando { top: 141px; }
 /* a destra del libro, per non coprirlo */

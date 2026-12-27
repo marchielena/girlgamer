@@ -218,7 +218,7 @@ $("#archivio-colonna").on("click", "button", function () {
 
 $("#schermo-chat").on("click", function () { c_apri_pannello("chat", null, "#schermo-chat"); });
 $("#schermo-log").on("click", function () { c_apri_pannello("log", null, "#schermo-log"); });
-$("#floppy").on("click", function () { c_apri_pannello("ordini", null, "#floppy"); });
+$("#schermo-ordini").on("click", function () { c_apri_pannello("ordini", null, "#schermo-ordini"); });
 $("#quaderno").on("click", function () { c_apri_pannello("cifrario", null, "#quaderno"); });
 
 // si chiude con la X, con un click fuori o con Esc
@@ -277,7 +277,7 @@ $("#istruzione button").on("click", function () {
     c_s.sceltaOrdine = null;
     c_s.cellaOrdine = null;
     c_disegna_torre();
-    $("#floppy").focus();
+    $("#schermo-ordini").focus();
 });
 
 // la bozza di nota di un prigioniero (parte dalla nota salvata)
@@ -447,7 +447,7 @@ batur.onChangeReceived("cambia_fase", function (fase, round, secondi) {
     if ((tipo === "ordini" && fase !== "ordine") || (tipo === "chat" && eraOraAria && fase.indexOf("oraAria") !== 0)) {
         c_chiudi_pannello();
     }
-    if (fase === "ordine") c_apri_pannello("ordini", null, "#floppy");
+    if (fase === "ordine") c_apri_pannello("ordini", null, "#schermo-ordini");
     if (fase === "oraAria_chat" && !c_s.silenzio && c_s.chatAutoRound !== round) {
         c_s.chatAutoRound = round;
         c_apri_pannello("chat", null, null); // si apre da sola: alla chiusura non deve comparire il log
@@ -477,6 +477,7 @@ batur.onChangeReceived("aggiorna_memoria", function (scoperte, totali) {
 batur.onChangeReceived("annuncia_ordine", function (ordine, cella) {
     c_s.ordine = { tipo: ordine, cella: cella, round: c_s.fase === null ? null : c_s.round };
     if (c_s.fase !== null) c_diario(c_s.round).ordine = c_s.ordine;
+    c_disegna_torre();
     var testo = c_NOMI_ORDINI[ordine] + (cella !== null ? " sulla cella " + c_nome_colore(cella) : "");
     $(".banner-piccolo").text("Ordine: " + testo).prop("hidden", false);
     $("#banner-ordine").text((c_s.ruolo === "guardiano" ? "Hai emanato: " : "Ordine del Partito: ") + testo)
@@ -1796,7 +1797,7 @@ function c_disegna_torre() {
     c_disegna_colonna();
     c_disegna_schermo_chat();
     c_disegna_schermo_log();
-    c_disegna_floppy();
+    c_disegna_schermo_ordini();
     c_disegna_cifrario();
     c_disegna_conferma_guardiano();
     c_disegna_pannello();
@@ -2027,11 +2028,51 @@ function c_disegna_schermo_log() {
     }
 }
 
-function c_disegna_floppy() {
-    var n = c_s.ordiniDisponibili.length;
-    $("#floppy .etichetta-oggetto").text("Ordini · " + n);
-    $("#floppy").attr("aria-label", "Ordini del Partito: " + n + " disponibili")
-        .toggleClass("attivo", c_s.fase === "ordine" && !c_bloccato());
+// l'Ordine emanato nel round r (o null)
+function c_ordine_del_round(r) {
+    return c_s.ordine && c_s.ordine.round === r ? c_s.ordine : c_voce_round(r).ordine;
+}
+
+// l'Ordine in vigore adesso: Sorveglianza e Ispezione valgono nel round dopo, il Silenzio subito
+function c_ordine_in_vigore() {
+    var prima = c_ordine_del_round(c_s.round - 1), ora = c_ordine_del_round(c_s.round);
+    if (ora && ora.tipo === "silenzio") return ora;
+    if (c_s.silenzio && c_s.fase !== null && c_s.fase.indexOf("oraAria") === 0) return { tipo: "silenzio", cella: null };
+    return prima && prima.tipo !== "silenzio" ? prima : null;
+}
+
+// stato breve di un Ordine per lo schermo: [classe, testo]
+function c_stato_breve(o) {
+    var vigore = c_ordine_in_vigore(), ora = c_ordine_del_round(c_s.round);
+    if (vigore && vigore.tipo === o) return ["attivo", "attivo"];
+    if (ora && ora.tipo === o) return ["attivo", "dal R" + (c_s.round + 1)];
+    if (c_s.fase === "ordine" && c_s.sceltaOrdine === o) return ["scelto", c_bloccato() ? "inviato" : "scelto"];
+    if (c_s.ordiniDisponibili.indexOf(o) === -1) return ["usato", "usato"];
+    if (o === "silenzio") {
+        // si emana solo nei round 3 e 6, finché non è finita la Fase 3
+        var passata = c_s.fase !== null && (c_s.fase === "aggiornamento" || c_s.fase.indexOf("oraAria") === 0);
+        var r = c_s.round + (passata ? 1 : 0);
+        if (r > 6) return ["usato", "scaduto"];
+        if (r !== 3 && r !== 6) return ["", r < 3 ? "round 3" : "round 6"];
+    }
+    return ["", "pronto"];
+}
+
+function c_disegna_schermo_ordini() {
+    var el = $("#schermo-ordini"), log = $("#log-ordini"), n = c_s.ordiniDisponibili.length;
+    var scegli = c_s.fase === "ordine" && !c_bloccato();
+    el.children(":not(.contorno)").remove();
+    el.append($("<b>").text("Ordini"));
+    ["sorveglianza", "ispezione", "silenzio"].forEach(function (o) {
+        var s = c_stato_breve(o);
+        el.append($("<span class='voce-ordine'>").addClass(s[0])
+            .append($("<span>").text(c_maiuscola(o)), " ", $("<span>").text(s[1])));
+    });
+    el.toggleClass("richiamo", scegli && !c_s.sceltaOrdine && n > 0);
+    var v = c_ordine_in_vigore();
+    log.find(".quanti").text(n ? n + " di 3" : "nessuno");
+    log.find(".vigore").text(!v ? "nessuno" : c_NOMI_ORDINI[v.tipo] + (v.cella !== null ? " su " + c_nome_colore(v.cella) : ""));
+    log.find(".apertura").text(scegli ? "clicca lo schermo per scegliere un Ordine" : "clicca lo schermo per leggere le carte");
 }
 
 // il pulsante rosso: comando = riga sopra, pronta = si può confermare
