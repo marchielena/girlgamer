@@ -281,7 +281,7 @@
             "Sei smascherato": function () { prigioniero("informatore"); t("cambia_fase", "oraAria_esito", 6, null); t("diventa_spia", LEGENDA, [0, 1, 4]); },
             "Nuovo informatore": function () { guardiano(); t("cambia_fase", "risoluzione", 4, null); t("aggiorna_prigionieri", [{ numero: 4, marchi: 2, ruolo: "informatore" }]); }
         },
-        "Ora d'aria O2": {
+        "Linea aperta O2": {
             "Partecipante chat": function () { oraAria("leale", "chat"); },
             "Partecipante voto": function () { oraAria("leale", "voto"); },
             "Esito: informatore": function () { oraAria("leale", "risultato:informatore"); },

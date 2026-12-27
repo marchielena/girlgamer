@@ -681,7 +681,7 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 .riquadro-o1 h2 { font-size: 56px; margin-top: 40px; display: flex; align-items: center; }
 #banner-ordine { position: absolute; left: 0; top: 0; width: 1900px; height: 160px; z-index: 25; background: var(--nero); border-bottom: 4px solid var(--verde); display: flex; align-items: center; justify-content: center; font-family: var(--font-titoli); font-size: 56px; }
 
-/* ---------------- O2 Ora d'aria ---------------- */
+/* ---------------- O2 Linea aperta ---------------- */
 .velo { position: absolute; inset: 0; z-index: 20; background: rgba(3,6,5,.75); }
 .riquadro-o2 { position: absolute; left: 250px; top: 60px; width: 1400px; height: 880px; background: var(--pannello); border: 3px solid var(--verde); padding: 24px 32px; display: flex; flex-direction: column; gap: 16px; }
 .riquadro-o2 > header { display: flex; align-items: center; gap: 20px; }

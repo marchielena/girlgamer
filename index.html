@@ -10,7 +10,7 @@
         <script src="js/vendor/batur-2.0.3.js"></script>
 
         <!-- link al foglio di stile (le font sono in fonts/, dichiarate nel CSS) -->
-        <link rel="stylesheet" href="css/stili.css?v=29"/>
+        <link rel="stylesheet" href="css/stili.css?v=30"/>
     </head>
     <body>
     <!-- Tutto il gioco sta in un'area fissa di 1900 x 1000, poi scalata alla finestra -->
@@ -106,11 +106,11 @@
                     </svg>
                 </button>
                 <div id="log-terminale" class="log" role="tooltip">
-                    <p class="testata">TERMINALE // ORA D'ARIA</p>
+                    <p class="testata">TERMINALE // LINEA APERTA</p>
                     <p>&gt; stato: <b class="stato"></b></p>
                     <p>&gt; <span class="quando"></span> <b class="apertura"></b></p>
                     <p class="titolo">[COSA È]</p>
-                    <p>La chat comune dei prigionieri. Si accende solo due volte: alla fine dei round 3 e 6.</p>
+                    <p>La chat comune dei prigionieri. Il Partito apre la linea tra le celle solo due volte: alla fine dei round 3 e 6.</p>
                     <p class="titolo">[COME FUNZIONA]</p>
                     <p class="voce">60 secondi di chat: il Guardiano legge tutto</p>
                     <p class="voce">20 secondi di voto: scegli un prigioniero o nessuno. Alla fine tutti vedono chi ha votato chi</p>
@@ -231,7 +231,7 @@
                     <p class="titolo">[COSA FA]</p>
                     <p>In questo round lo Sguardo non può scoprirti. Si usa da solo, poi scade.</p>
                     <p class="titolo">[COME SI OTTIENE]</p>
-                    <p>Nell'Ora d'aria voti contro un Informatore e la maggioranza lo smaschera.</p>
+                    <p>Durante la Linea aperta voti contro un Informatore e la maggioranza lo smaschera.</p>
                     <p class="titolo">[ATTENZIONE]</p>
                     <p>I voti sono pubblici: tutti, Guardiano compreso, possono capire che ce l'hai.<span class="cursore" aria-hidden="true"></span></p>
                 </div>
@@ -351,12 +351,12 @@
                     </svg>
                 </button>
                 <div id="log-chat" class="log" role="tooltip">
-                    <p class="testata">CHAT // ORA D'ARIA</p>
+                    <p class="testata">CHAT // LINEA APERTA</p>
                     <p>&gt; stato: <b class="stato"></b></p>
                     <p>&gt; messaggi: <b class="quanti"></b></p>
                     <p>&gt; comando: <b class="apertura"></b></p>
                     <p class="titolo">[COSA VEDI]</p>
-                    <p>Quello che i prigionieri si scrivono nell'Ora d'aria, alla fine dei round 3 e 6.</p>
+                    <p>Quello che i prigionieri si scrivono durante la Linea aperta, alla fine dei round 3 e 6.</p>
                     <p class="titolo">[REGOLE]</p>
                     <p class="voce">leggi tutto e vedi i voti, ma non puoi scrivere</p>
                     <p class="voce">i prigionieri sanno che li ascolti: possono mentire</p>
@@ -484,11 +484,11 @@
             </div>
         </section>
 
-        <!-- O2: Ora d'aria -->
+        <!-- O2: Linea aperta -->
         <div id="o2" class="velo" hidden>
-            <div class="riquadro-o2" role="dialog" aria-label="Ora d'aria">
+            <div class="riquadro-o2" role="dialog" aria-label="Linea aperta">
                 <header>
-                    <h2>Ora d'aria</h2>
+                    <h2>Linea aperta</h2>
                     <span class="ascolta">LA TORRE ASCOLTA</span>
                     <span class="momento"></span>
                     <div class="timer"><span class="tempo">--</span></div>
@@ -529,12 +529,12 @@
     </main>
 
         <!-- carica i file javascript -->
-        <script src="js/init.js?v=29"></script>
-        <script src="js/utilities.js?v=29"></script>
-        <script src="js/master.js?v=29"></script>
-        <script src="js/client.js?v=29"></script>
-        <script src="js/connect.js?v=29"></script>
+        <script src="js/init.js?v=30"></script>
+        <script src="js/utilities.js?v=30"></script>
+        <script src="js/master.js?v=30"></script>
+        <script src="js/client.js?v=30"></script>
+        <script src="js/connect.js?v=30"></script>
         <!-- SOLO TEST: togliere prima di pubblicare -->
-        <script src="js/prova.js?v=29"></script>
+        <script src="js/prova.js?v=30"></script>
     </body>
 </html>

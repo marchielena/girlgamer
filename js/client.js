@@ -28,8 +28,8 @@ var c_NOMI_RUOLI = { guardiano: "Guardiano", leale: "Leale", informatore: "Infor
 var c_NOMI_ETICHETTE = { sospetto: "Sospetto", leale: "Leale?", informatore: "Informatore" };
 var c_NOMI_FASI = {
     ruolo: "Assegnazione dei ruoli", scelta: "Fase 1, Scelta", risoluzione: "Fase 2, Risoluzione",
-    ordine: "Fase 3, Ordine", aggiornamento: "Fase 4, Aggiornamento", oraAria_chat: "Ora d'aria",
-    oraAria_voto: "Ora d'aria", oraAria_esito: "Ora d'aria", fine: "Rivelazione"
+    ordine: "Fase 3, Ordine", aggiornamento: "Fase 4, Aggiornamento", oraAria_chat: "Linea aperta",
+    oraAria_voto: "Linea aperta", oraAria_esito: "Linea aperta", fine: "Rivelazione"
 };
 var c_COLORI = ["rosso", "blu", "arancione", "giallo", "rosa"];
 var c_NUMERO_SCHEDA = { rosso: 1, blu: 2, arancione: 3, giallo: 4, rosa: 5 };
@@ -79,7 +79,7 @@ function c_stato_iniziale() {
         // Spia
         legenda: [], votatoDa: [], bersaglio: null, spiato: null, esitoSpia: null,
         composto: { cella: null, azione: null },
-        // Ora d'aria
+        // Linea aperta
         silenzio: false, partecipanti: [], chat: [], voto: undefined, risultato: null,
         // conferme
         inviato: false, confermato: false,
@@ -157,11 +157,11 @@ $(document).on("keydown", function (e) {
 $("#velo-cella").on("click", function (e) { if (e.target === this) c_chiudi_cella(); });
 $("#finestra-cella").on("click", ".chiudi-pannello", function () { c_chiudi_cella(); });
 
-// il terminale riapre l'Ora d'aria, la X di O2 la chiude
+// il terminale riapre la Linea aperta, la X di O2 la chiude
 $("#terminale").on("click", function () { if ($(this).hasClass("acceso")) c_riapri_o2(); });
 $("#o2 .chiudi-o2").on("click", c_chiudi_o2);
 
-// Esc e Tab del prigioniero: prima l'Ora d'aria, poi il pannello della cella
+// Esc e Tab del prigioniero: prima la Linea aperta, poi il pannello della cella
 $(document).on("keydown", function (e) {
     if (c_s.fase === null || !c_e_prigioniero()) return;
     var o2 = !$("#o2").prop("hidden");
@@ -323,7 +323,7 @@ $("#conferma-bersaglio").on("click", function () { c_invia_conferma("conferma_be
 $("#invia-spia").on("click", function () { c_invia_conferma("invia_messaggio_spia", c_s.composto.cella, c_s.composto.azione); });
 $("#salta-spia").on("click", function () { c_invia_conferma("invia_messaggio_spia", null, null); });
 
-// --- Ora d'aria ---
+// --- Linea aperta ---
 $("#o2-chat form").on("submit", function (e) {
     e.preventDefault(); // anche il tasto Invio passa di qui
     var testo = $("#chat-testo").val().trim();
@@ -751,7 +751,7 @@ batur.onChangeReceived("esito_spionaggio", function (round, cella, azione) {
     c_disegna_spia();
 });
 
-// ---------- Ora d'aria ----------
+// ---------- Linea aperta ----------
 
 batur.onChangeReceived("apri_ora_aria", function (round, silenzio, partecipanti) {
     c_s.round = round;
@@ -763,7 +763,7 @@ batur.onChangeReceived("apri_ora_aria", function (round, silenzio, partecipanti)
     $("#o2-chat ul").empty();
     $("#chat-testo").val("");
     c_diario(round).chat = [];
-    c_s.o2Momento = null; // nuova Ora d'aria: O2 si apre da sola
+    c_s.o2Momento = null; // nuova Linea aperta: O2 si apre da sola
     c_disegna_torre();
     c_disegna_oraaria();
 });
@@ -1719,7 +1719,7 @@ var c_ETICHETTE_BREVI = { sospetto: "Sosp.", leale: "Leale?", informatore: "Info
 var c_DESCRIZIONI_ORDINI = {
     sorveglianza: "La cella scelta è osservata gratis nel round successivo, e tutti lo sanno.",
     ispezione: "Nel round successivo vedi quanti frammenti ha ogni prigioniero, ma non le azioni.",
-    silenzio: "Nella prossima Ora d'aria niente chat: si vota subito."
+    silenzio: "Alla prossima Linea aperta niente chat: si vota subito."
 };
 // le tre aree cliccabili sull'immagine img/ordini.jpg (1900 x 1068), in percentuale
 var c_AREE_ORDINI = { sorveglianza: 66, ispezione: 665, silenzio: 1264 };
@@ -1989,8 +1989,8 @@ function c_disegna_schermo_chat() {
     var dal_vivo = stato === "ascolto" || stato === "voto";
     var el = $("#schermo-chat").attr("class", "oggetto sagoma " + stato).toggleClass("richiamo", dal_vivo);
     el.children(":not(.contorno)").remove();
-    var titoli = { ascolto: "In ascolto", voto: "Votazione in corso",
-        silenzio: "Il Partito non concede parola", spenta: "Nessun segnale" };
+    var titoli = { ascolto: "Linea intercettata", voto: "Votazione in corso",
+        silenzio: "Il Partito non concede parola", spenta: "Linea chiusa" };
     el.append($("<b>").text(titoli[stato]));
     if (stato === "ascolto") {
         c_s.chat.slice(-3).forEach(function (m) {
@@ -2000,7 +2000,7 @@ function c_disegna_schermo_chat() {
     var ultima = stato === "spenta" ? c_ultima_chat() : null;
     var log = $("#log-chat");
     log.find(".stato").text(titoli[stato].toLowerCase().replace("partito", "Partito"));
-    log.find(".quanti").text(ultima ? ultima.chat.length + " nell'ultima Ora d'aria (round " + ultima.round + ")"
+    log.find(".quanti").text(ultima ? ultima.chat.length + " nell'ultima Linea aperta (round " + ultima.round + ")"
         : c_s.chat.length && stato !== "spenta" ? c_s.chat.length : "nessuno");
     log.find(".apertura").text(ultima ? "clicca lo schermo per rileggere l'ultima chat"
         : dal_vivo ? "clicca lo schermo per leggere la chat" : "clicca lo schermo per aprirlo");
@@ -2236,7 +2236,7 @@ function c_pannello_round(corpo, r) {
     });
     if (!v.spie.length) spie.append($("<p>").text("Nessuno."));
     if (v.chat.length || v.voto) {
-        var ora = c_sezione(destra, "Ora d'aria");
+        var ora = c_sezione(destra, "Linea aperta");
         v.chat.forEach(function (m) { ora.append(c_messaggio(m.autore, m.testo)); });
         if (v.voto) {
             var ul = $("<ul class='voti-piccoli'>").appendTo(ora);
@@ -2258,14 +2258,14 @@ function c_pannello_chat(corpo) {
     var stato = c_stato_chat();
     var v = stato === "spenta" ? c_ultima_chat() : null;
     var messaggi = v ? v.chat : stato === "spenta" ? [] : c_s.chat;
-    var avviso = stato === "ascolto" ? "In ascolto. Sola lettura."
+    var avviso = stato === "ascolto" ? "Linea intercettata. Sola lettura."
         : stato === "voto" ? "Votazione in corso."
         : stato === "silenzio" ? "Il Partito non concede parola."
-        : v ? "Ultima Ora d'aria ascoltata (round " + v.round + "). Sola lettura." : "Nessun segnale.";
+        : v ? "Ultima Linea aperta ascoltata (round " + v.round + "). Sola lettura." : "Linea chiusa.";
     corpo.append($("<p class='avviso-chat'>").text(avviso));
     var lista = $("<div class='chat-lista' tabindex='0' data-fuoco='chat' aria-live='polite'>").appendTo(corpo);
     messaggi.forEach(function (m) { lista.append(c_messaggio(m.autore, m.testo)); });
-    return "Ora d'aria";
+    return "Linea aperta";
 }
 
 function c_pannello_log(corpo) {
@@ -2418,7 +2418,7 @@ function c_disegna_spia() {
 
 
 //----------------------------------------------------------------------------------
-// FUNZIONI: O2 Ora d'aria
+// FUNZIONI: O2 Linea aperta
 
 function c_disegna_oraaria() {
     var aperta = c_s.fase !== null && c_s.fase.indexOf("oraAria") === 0;
@@ -2426,7 +2426,7 @@ function c_disegna_oraaria() {
     var risultato = c_s.risultato !== null;
     // il Guardiano segue chat e voto dalla sua stanza: qui vede solo il risultato
     if (c_s.ruolo === "guardiano" && !risultato) aperta = false;
-    // momento dell'Ora d'aria: quando cambia, O2 si riapre da sola
+    // momento della Linea aperta: quando cambia, O2 si riapre da sola
     var momento = !aperta ? null : risultato || c_s.fase === "oraAria_esito" ? "risultato"
         : c_s.fase === "oraAria_voto" ? "voto" : "chat";
     var prigioniero = c_e_prigioniero();
@@ -2443,14 +2443,14 @@ function c_disegna_oraaria() {
     var chiusa = prigioniero && c_s.o2Chiuso;
     $("#o2").prop("hidden", !aperta || chiusa);
     if (!aperta || chiusa) return;
-    c_chiudi_mappa(false); // l'Ora d'aria copre la cella
+    c_chiudi_mappa(false); // la Linea aperta copre la cella
 
     var voto = !risultato && c_s.fase === "oraAria_voto";
     var chat = !risultato && c_s.fase === "oraAria_chat";
 
     // cosa mostrare: attesa (Spia o Silenzio), chat, voto o risultato
     var attesa = null;
-    if (!risultato && spia) attesa = ["Ora d'aria in corso", "La Spia non partecipa: niente chat e niente voto. Vedrai il risultato."];
+    if (!risultato && spia) attesa = ["Gli altri sono in linea", "La Spia non partecipa: niente chat e niente voto. Vedrai il risultato."];
     else if (chat && c_s.silenzio) attesa = ["Il Partito non concede parola.", "Ordine Silenzio: la chat salta, si passa subito al voto."];
 
     $("#o2 .ascolta").prop("hidden", spia);
@@ -2469,17 +2469,17 @@ function c_disegna_oraaria() {
     if (risultato) c_disegna_risultato();
 }
 
-// il terminale della cella: spento fuori dall'Ora d'aria
+// il terminale della cella: spento fuori dalla Linea aperta
 function c_disegna_terminale(momento) {
     // nessuna scritta visibile: il testo serve solo ai lettori di schermo
-    var testo = { chat: "apri la chat dell'Ora d'aria", voto: "apri la votazione", risultato: "apri il risultato" }[momento] || "spento";
+    var testo = { chat: "apri la chat della Linea aperta", voto: "apri la votazione", risultato: "apri il risultato" }[momento] || "spento";
     // da spento non si usa la proprietà disabled: il log deve aprirsi anche da tastiera
     $("#terminale").attr("aria-disabled", String(!momento)).toggleClass("acceso", !!momento)
         .attr("aria-label", "Terminale: " + testo);
-    var stato = { chat: c_s.silenzio ? "Ordine Silenzio, niente chat" : "chat aperta", voto: "votazione in corso", risultato: "esito dei voti" }[momento];
+    var stato = { chat: c_s.silenzio ? "Ordine Silenzio, niente chat" : "linea aperta, chat in corso", voto: "votazione in corso", risultato: "esito dei voti" }[momento];
     var prossima = c_s.round <= 3 ? 3 : c_s.round <= 6 ? 6 : 0;
     var log = $("#log-terminale").toggleClass("attivo", !!momento);
-    log.find(".stato").text(stato || "spento");
+    log.find(".stato").text(stato || "linea chiusa");
     log.find(".quando").text(momento ? "comando:" : "prossima apertura:");
     log.find(".apertura").text(momento ? "clicca per aprire"
         : !prossima ? "nessuna" : "fine del round " + prossima);
@@ -2600,7 +2600,7 @@ function c_disegna_rivelazione() {
     clearTimeout(c_timeout_titolo);
     c_timeout_titolo = setTimeout(function () { $("#titolone").prop("hidden", true); }, 3000);
 
-    // linea del tempo: i round e le Ore d'aria
+    // linea del tempo: i round e le Linee aperte
     c_s.tappe = [];
     r.storico.forEach(function (v) {
         c_s.tappe.push({ tipo: "round", voce: v });
@@ -2642,7 +2642,7 @@ function c_vai_a(i) {
     var t = c_s.tappe[c_s.tappa], v = t.voce, st = c_s.rivelazione.statistiche;
     $("#linea-tempo button").each(function (k) { $(this).attr("aria-pressed", k === c_s.tappa); });
     $("#controlli .dove").text(t.tipo === "round" ? "Round " + v.round + " di " + c_s.roundTotali
-        : "Ora d'aria dopo il round " + v.round);
+        : "Linea aperta dopo il round " + v.round);
     var box = $("#replay").empty();
 
     if (t.tipo === "oraAria") {

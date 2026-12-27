@@ -88,7 +88,7 @@ var m_messaggiSpia;      // idSpia -> [glifoCella, glifoAzione]
 var m_scoperti;          // lista di id
 var m_ordineEmanato;     // null oppure {tipo, cella, valeNelRound}
 
-// Ora d'aria (si azzerano a ogni Ora d'aria)
+// Linea aperta (si azzerano a ogni Linea aperta)
 var m_silenzio;
 var m_chat;              // lista di {da, testo, ora}
 var m_voti;              // id -> id oppure null (= nessuno)
@@ -188,7 +188,7 @@ batur.onInitView(function () {
     var ordine = m_ordineEmanato || m_ordineAttivo;
     if (ordine) batur.sendInit("annuncia_ordine", ordine.tipo, ordine.cella);
 
-    // --- Ora d'aria o fine partita ---
+    // --- Linea aperta o fine partita ---
     if (m_fase.indexOf("oraAria") === 0) {
         batur.sendInit("apri_ora_aria", m_round, m_silenzio, m_anello.slice());
         if (g.ruolo !== "spia") {
@@ -353,7 +353,7 @@ batur.onControlReceived("scrivi_traduzione", function (glifo, testo) {
 batur.onControlReceived("invia_chat", function (testo) {
     var g = m_mittente();
     if (!g) return;
-    if (!m_e_attivo(g)) return m_rifiuta("Solo i prigionieri parlano nell'Ora d'aria.");
+    if (!m_e_attivo(g)) return m_rifiuta("Solo i prigionieri parlano durante la Linea aperta.");
     if (m_fase !== "oraAria_chat" || m_silenzio) return m_rifiuta("La chat è chiusa.");
     if (typeof testo !== "string" || testo.trim() === "" || testo.length > 200) {
         return m_rifiuta("Il messaggio deve avere da 1 a 200 caratteri.");

@@ -90,7 +90,9 @@ Interazioni che **non** mandano messaggi: aprire un bigliettino, cambiare scheda
 | `diventa_spia` | 1. legenda: lista `{glifo, tipo, valore}` con tipo `"cella"` o `"azione"`; 2. lista di chi l'ha votata |
 | `esito_spionaggio` | 1. round; 2. cella; 3. azione |
 
-### Ora d'aria
+### Linea aperta
+
+È il nuovo nome dell'«Ora d'aria». Nei messaggi e nel codice restano i nomi tecnici `apri_ora_aria` e `oraAria_…`.
 
 | Nome | Argomenti | A chi |
 |---|---|---|
