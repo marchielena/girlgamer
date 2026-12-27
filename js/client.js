@@ -2034,7 +2034,7 @@ function c_disegna_floppy() {
         .toggleClass("attivo", c_s.fase === "ordine" && !c_bloccato());
 }
 
-// la tastiera sinistra: comando = riga sotto, pronta = si può inviare
+// il pulsante rosso: comando = riga sopra, pronta = si può confermare
 function c_disegna_conferma_guardiano() {
     var scelta = c_s.fase === "scelta", ordine = c_s.fase === "ordine";
     var n = c_s.celle.length, o = c_s.sceltaOrdine;
@@ -2043,7 +2043,7 @@ function c_disegna_conferma_guardiano() {
     else if (scelta) {
         pronta = true;
         scelto = n > 0;
-        comando = n === 0 ? "invio: non guardare nessuno" : "invio: osserva " + n + (n === 1 ? " cella" : " celle");
+        comando = n === 0 ? "conferma: non guardare nessuno" : "conferma: osserva " + n + (n === 1 ? " cella" : " celle");
     }
     else if (ordine && o === "sorveglianza" && c_s.cellaOrdine === null) {
         comando = "manca la cella";
@@ -2052,18 +2052,18 @@ function c_disegna_conferma_guardiano() {
     else if (ordine) {
         pronta = true;
         scelto = !!o;
-        comando = !o ? "invio: nessun Ordine" : o === "sorveglianza"
-            ? "invio: sorveglia " + c_nome_colore(c_s.cellaOrdine)
-            : "invio: " + c_NOMI_ORDINI[o];
+        comando = !o ? "conferma: nessun Ordine" : o === "sorveglianza"
+            ? "conferma: sorveglia " + c_nome_colore(c_s.cellaOrdine)
+            : "conferma: " + c_NOMI_ORDINI[o];
         if (o === "sorveglianza") istruzione = "Puoi cliccare un'altra cella";
     }
-    $("#conferma-guardiano").attr({ "aria-disabled": String(!pronta), "aria-label": "Tastiera: " + (comando || "in attesa") })
+    $("#conferma-guardiano").attr({ "aria-disabled": String(!pronta), "aria-label": "Pulsante rosso: " + (comando || "in attesa") })
         .toggleClass("richiamo", pronta && scelto)
         .find(".comando").prop("hidden", !comando).find("b").text(comando);
     $("#conferma-guardiano .cursore").prop("hidden", !pronta);
     var log = $("#log-conferma");
-    log.find(".stato").text(pronta ? "pronta" : comando || "in attesa");
-    log.find(".apertura").text(!pronta ? "nessuno" : "clicca la tastiera per "
+    log.find(".stato").text(pronta ? "pronto" : comando || "in attesa");
+    log.find(".apertura").text(!pronta ? "nessuno" : "clicca il pulsante rosso per "
         + (scelta ? (n === 0 ? "non guardare nessuno" : "osservare " + n + (n === 1 ? " cella" : " celle"))
             : !o ? "non emanare Ordini" : "emanare l'Ordine"));
     $("#istruzione").prop("hidden", !istruzione).find("span").text(istruzione);
