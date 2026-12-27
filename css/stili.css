@@ -525,13 +525,19 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 /* a destra del libro, per non coprirlo */
 #log-cifrario { left: 1160px; bottom: 16px; width: 420px; }
 
-/* conferma, istruzioni ed errori, tra i monitor bassi e le tastiere */
-#conferma-guardiano { left: 760px; top: 747px; width: 380px; height: 48px; font-size: 21px; padding: 0 8px; min-height: 0; }
-#conferma-guardiano:disabled { background: var(--nero); }
-#istruzione { position: absolute; left: 650px; top: 800px; width: 600px; display: flex; justify-content: center; align-items: center; gap: 14px; background: var(--nero); border: 2px solid var(--testo); padding: 2px 8px; font-size: 18px; z-index: 2; }
+/* la tastiera sinistra conferma: senza niente da inviare il contorno è spento */
+#conferma-guardiano { left: 251px; top: 814px; width: 546px; height: 126px; overflow: visible; }
+#conferma-guardiano .comando { top: 134px; }
+#conferma-guardiano[aria-disabled="true"] { cursor: default; }
+#conferma-guardiano[aria-disabled="true"]:not(:hover):not(:focus-visible) .contorno { opacity: 0; }
+/* sopra la tastiera */
+#log-conferma { left: 345px; bottom: 200px; width: 440px; }
+
+/* istruzioni ed errori, tra i monitor bassi e la scrivania */
+#istruzione { position: absolute; left: 650px; top: 746px; width: 600px; display: flex; justify-content: center; align-items: center; gap: 14px; background: var(--nero); border: 2px solid var(--testo); padding: 2px 8px; font-size: 18px; z-index: 2; }
 #istruzione .btn { min-height: 0; padding: 0 12px; }
-#s3 .errore { left: 650px; top: 800px; width: 600px; text-align: center; z-index: 11; }
-#s3 #istruzione:not([hidden]) ~ .errore { top: 838px; }
+#s3 .errore { left: 650px; top: 746px; width: 600px; text-align: center; z-index: 11; }
+#s3 #istruzione:not([hidden]) ~ .errore { top: 786px; }
 
 /* pannello ingrandito */
 #velo-torre, #velo-cella { position: absolute; left: 0; top: 56px; width: 1900px; height: 944px; z-index: 10; background: rgba(3,6,5,.72); display: flex; align-items: center; justify-content: center; }
