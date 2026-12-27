@@ -2011,6 +2011,7 @@ function c_disegna_schermo_chat() {
 function c_disegna_schermo_log() {
     var el = $("#schermo-log"), log = $("#log-sensori");
     el.children(":not(.contorno)").remove();
+    el.toggleClass("pieno", !!c_s.log && c_s.log.celle.length > 3);
     log.find(".stato").text(c_s.log ? "dati del round " + c_s.log.round
         : c_s.round < 2 ? "attivi dal round 2" : "nessun dato");
     log.find(".quanti").text(c_s.log && c_s.log.celle.length ? c_s.log.celle.length : "nessuno");
