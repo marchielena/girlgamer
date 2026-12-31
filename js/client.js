@@ -1142,7 +1142,7 @@ function c_guarda(camera, da, x, y, inizio, durata) {
 
 // Obbedire: due scene diverse. La cinepresa va su un oggetto della cella, poi un primo piano disegnato
 function c_scena_obbedire() {
-    return c_s.ruolo === "informatore" ? c_scena_falsificare() : c_scena_copiare();
+    return c_s.ruolo === "informatore" ? c_scena_convincersi() : c_scena_copiare();
 }
 
 // la cinepresa scende sul punto (x, y) della cella e il primo piano appare in dissolvenza.
@@ -1191,9 +1191,9 @@ var c_FRASE = [
 ];
 
 // i tratti di una parola legata diventano un disegno solo
-function c_tratti_frase() {
+function c_tratti_frase(frase) {
     var tratti = [], legata = null;
-    c_FRASE.forEach(function (t) {
+    frase.forEach(function (t) {
         var x = t[0], d = t[1].replace(/(-?\d+),(-?\d+)/g, function (tutto, a, b) { return (+a + x) + "," + b; });
         if (d.charAt(0) === "C" && legata !== null) tratti[legata] += " " + d;
         else {
@@ -1244,182 +1244,159 @@ function c_disegna_quaderno(svg) {
     return foglio;
 }
 
+// la base comune delle due scene: la cinepresa scende sul quaderno e si vede la pagina da vicino
+function c_apri_quaderno(scena, camera) {
+    var primo = $("<div class='primo-piano'>");
+    c_avvicina(scena, camera, 1541, 571, primo);
+    var foglio = c_disegna_quaderno(c_svg("svg", { viewBox: "0 0 1900 1000" }, primo[0]));
+    return { primo: primo, foglio: foglio };
+}
+
+// una riga della frase copiata: più si va giù, più è storta, stretta e calcata (riga da 0 a 7).
+// Restituisce i tratti di penna
+function c_riga_copiata(foglio, tratti, caso, riga) {
+    var k = riga / 7;
+    var g = c_svg("g", { fill: "none", stroke: "#1c2420", "stroke-width": 3.9 + 1.1 * k + caso() * .5,
+        "stroke-linecap": "round", "stroke-linejoin": "round", opacity: .93,
+        transform: "translate(" + (522 + (caso() - .5) * 26 + k * 8) + "," + (216 + riga * 82 + (caso() - .5) * 5) +
+            ") rotate(" + ((caso() - .5) * .8 + k * .25) + ") scale(" + 1.16 * (1 - .09 * k) + "," + (.95 - .04 * k) + ") skewX(" +
+            (-9 - 7 * k + (caso() - .5) * 3) + ")" }, foglio);
+    return tratti.map(function (d) {
+        var mosso = d.replace(/(-?\d+),(-?\d+)/g, function (tutto, a, b) {
+            var quanto = .5 + 3.6 * k;
+            return (+a + (caso() - .5) * quanto).toFixed(1) + "," + (+b + (caso() - .5) * quanto).toFixed(1);
+        });
+        return c_svg("path", { d: mosso, pathLength: 1 }, g);
+    });
+}
+
+// la penna invisibile scrive i tratti uno dopo l'altro. Restituisce quando ha finito
+function c_scrivi(penne, quando, durata) {
+    var lunghezze = penne.map(function (p) { return p.getTotalLength() + 14; }); // 14: la penna che si alza
+    var totale = lunghezze.reduce(function (a, b) { return a + b; });
+    penne.forEach(function (p, i) {
+        var tempo = durata * lunghezze[i] / totale;
+        p.style.strokeDasharray = "1 2";
+        c_anima($(p), [{ strokeDashoffset: 1, opacity: 0 }, { opacity: 1, offset: .02 },
+            { strokeDashoffset: 0, opacity: 1 }], quando, tempo * (1 - 10 / lunghezze[i]));
+        quando += tempo;
+    });
+    return quando;
+}
+
+// il floppy del proprio colore posato sulla pagina, senza rimbalzo
+function c_posa_floppy(primo, colore, inizio) {
+    var floppy = $("<div class='floppy-posato'>").append(c_floppy(colore)).appendTo(primo);
+    var posato = { opacity: 1, transform: "rotate(8deg) scale(1)", filter: "drop-shadow(8px 10px 5px rgba(0,0,0,.5))" };
+    if (c_senza_movimento()) floppy.css(posato);
+    else c_anima(floppy, [
+        { opacity: 0, transform: "translate(50px,-56px) rotate(15deg) scale(1.14)",
+            filter: "drop-shadow(48px 64px 20px rgba(0,0,0,.18))" },
+        { opacity: 1, offset: .3 }, posato], inizio, .65, "cubic-bezier(.25,.6,.3,1)");
+    return floppy;
+}
+
 // il prigioniero copia la frase finché la pagina è piena, poi ci posano sopra il frammento
 function c_scena_copiare() {
     var colore = c_s.colore;
     return c_scena("scena-copiare", function (scena, camera) {
         var ferma = c_senza_movimento();
-        var primo = $("<div class='primo-piano'>");
-        c_avvicina(scena, camera, 1541, 571, primo);
-        var svg = c_svg("svg", { viewBox: "0 0 1900 1000" }, primo[0]);
-        var foglio = c_disegna_quaderno(svg);
+        var q = c_apri_quaderno(scena, camera);
 
-        // ogni riga è più in fretta, più storta, stretta e calcata di quella prima
+        // ogni riga è più in fretta di quella prima
         var caso = c_generatore(1984);
-        var durate = [.9, .45, .29, .21, .16, .13, .11, .1];
         var quando = .98;
-        var tratti = c_tratti_frase();
-        durate.forEach(function (durata, riga) {
-            var k = riga / (durate.length - 1);
-            var g = c_svg("g", { fill: "none", stroke: "#1c2420", "stroke-width": 3.9 + 1.1 * k + caso() * .5,
-                "stroke-linecap": "round", "stroke-linejoin": "round", opacity: .93,
-                transform: "translate(" + (522 + (caso() - .5) * 26 + k * 8) + "," + (216 + riga * 82 + (caso() - .5) * 5) +
-                    ") rotate(" + ((caso() - .5) * .8 + k * .25) + ") scale(" + 1.16 * (1 - .09 * k) + "," + (.95 - .04 * k) + ") skewX(" +
-                    (-9 - 7 * k + (caso() - .5) * 3) + ")" }, foglio);
-            var penne = tratti.map(function (d) {
-                var mosso = d.replace(/(-?\d+),(-?\d+)/g, function (tutto, a, b) {
-                    var quanto = .5 + 3.6 * k;
-                    return (+a + (caso() - .5) * quanto).toFixed(1) + "," + (+b + (caso() - .5) * quanto).toFixed(1);
-                });
-                return c_svg("path", { d: mosso, pathLength: 1 }, g);
-            });
-            if (ferma) return;
-            var lunghezze = penne.map(function (p) { return p.getTotalLength() + 14; }); // 14: la penna che si alza
-            var totale = lunghezze.reduce(function (a, b) { return a + b; });
-            penne.forEach(function (p, i) {
-                var tempo = durata * lunghezze[i] / totale;
-                p.style.strokeDasharray = "1 2";
-                c_anima($(p), [{ strokeDashoffset: 1, opacity: 0 }, { opacity: 1, offset: .02 },
-                    { strokeDashoffset: 0, opacity: 1 }], quando, tempo * (1 - 10 / lunghezze[i]));
-                quando += tempo;
-            });
+        var tratti = c_tratti_frase(c_FRASE);
+        [.9, .45, .29, .21, .16, .13, .11, .1].forEach(function (durata, riga) {
+            var penne = c_riga_copiata(q.foglio, tratti, caso, riga);
+            if (!ferma) quando = c_scrivi(penne, quando, durata);
         });
 
-        var floppy = $("<div class='floppy-posato'>").append(c_floppy(colore)).appendTo(primo);
-        var posato = { opacity: 1, transform: "rotate(8deg) scale(1)", filter: "drop-shadow(8px 10px 5px rgba(0,0,0,.5))" };
-        if (ferma) floppy.css(posato);
-        else c_anima(floppy, [
-            { opacity: 0, transform: "translate(50px,-56px) rotate(15deg) scale(1.14)",
-                filter: "drop-shadow(48px 64px 20px rgba(0,0,0,.18))" },
-            { opacity: 1, offset: .3 }, posato], 3.28, .65, "cubic-bezier(.25,.6,.3,1)");
-
+        c_posa_floppy(q.primo, colore, 3.28);
         c_riga_scena(scena, $("<span>").append("+1 frammento ", c_pallino(colore), $("<span>").text(colore)),
             ferma ? .6 : 3.7);
     });
 }
 
-// ---------- Obbedire: l'informatore falsifica il ricordo ----------
+// ---------- Obbedire: l'informatore scrive la stessa frase, che poi cambia ----------
 
-// il terminale visto da vicino: cassa di metallo, cornice dello schermo, fessura del dischetto
-function c_disegna_unita(svg) {
-    function forma(tipo, attributi) {
-        return c_svg(tipo, $.extend({ stroke: "#080c0a", "stroke-width": 6, "stroke-linejoin": "round" }, attributi), svg);
-    }
-    function segno(d, colore, spessore, opacita) {
-        forma("path", { d: d, fill: "none", stroke: colore, "stroke-width": spessore, opacity: opacita || 1,
-            "stroke-linecap": "round" });
-    }
-    // luce dello schermo sul muro e sul metallo, da in alto
-    var luci = c_svg("defs", {}, svg);
-    [["unita-muro", [[0, "#26322c"], [1, "#0a0f0d"]]], ["unita-cassa", [[0, "#4a574f"], [.6, "#333e39"], [1, "#1b221f"]]]]
-        .forEach(function (g) {
-            var sfuma = c_svg("radialGradient", { id: g[0], cx: "45%", cy: "28%", r: "78%" }, luci);
-            g[1].forEach(function (s) { c_svg("stop", { offset: s[0], "stop-color": s[1] }, sfuma); });
-        });
-    forma("rect", { width: 1900, height: 1000, fill: "url(#unita-muro)", stroke: "none" });
-    segno("M0,300 L420,304 M1480,296 L1900,300 M0,660 L420,656 M1480,664 L1900,660 M180,304 L176,656 M1720,300 L1724,660",
-        "#090d0b", 4);
-    forma("path", { d: "M442,88 L1480,84 L1506,112 L1512,1010 L436,1010 L440,112Z", fill: "#000", opacity: .45,
-        transform: "translate(26,20)", stroke: "none" });
-    forma("path", { d: "M448,64 L1452,60 Q1478,62 1480,90 L1486,1010 L414,1010 L420,92 Q422,66 448,64Z", fill: "url(#unita-cassa)" });
-    segno("M442,82 L1458,79", "#66756d", 4, .8);
-    segno("M1462,100 L1466,990", "#1d2522", 16);
-    forma("path", { d: "M566,92 L1334,90 Q1352,92 1352,110 L1354,602 Q1352,620 1334,620 L568,622 Q550,620 550,602 L548,112 Q550,94 566,92Z",
-        fill: "#1b221f" });
-    segno("M566,612 L1338,610", "#55635b", 3, .7);
-    // il pannello del dischetto
-    forma("rect", { x: 752, y: 628, width: 396, height: 40, rx: 8, fill: "#242c29" });
-    forma("rect", { x: 826, y: 638, width: 248, height: 16, rx: 6, fill: "#010201", "stroke-width": 4 });
-    // viti, prese d'aria e graffi
-    [[446, 90], [1452, 88], [446, 940], [1456, 940]].forEach(function (v) {
-        forma("circle", { cx: v[0], cy: v[1], r: 10, fill: "#525e57", "stroke-width": 4 });
-        segno("M" + (v[0] - 5) + "," + (v[1] + 4) + " L" + (v[0] + 5) + "," + (v[1] - 4), "#0c100e", 3);
-    });
-    // la tastiera, come quella del terminale sul muro
-    forma("rect", { x: 488, y: 660, width: 206, height: 190, rx: 10, fill: "#252d29", "stroke-width": 5 });
-    for (var t = 0; t < 9; t++) {
-        var tx = 508 + (t % 3) * 60, ty = 678 + Math.floor(t / 3) * 55;
-        forma("rect", { x: tx + 4, y: ty + 6, width: 46, height: 40, rx: 8, fill: "#080c0a", stroke: "none" });
-        forma("rect", { x: tx, y: ty, width: 46, height: 40, rx: 8, fill: "#4b5750", "stroke-width": 4 });
-        forma("circle", { cx: tx + 23, cy: ty + 20, r: 6, fill: t % 4 === 1 ? "#8a5a32" : "#1c2320", stroke: "none" });
-    }
-    // tratteggio a china sui lati in ombra
-    for (var h = 0; h < 34; h++) {
-        segno("M1424," + (130 + h * 25) + " l34,-22", "#0d1210", 3, .7);
-        if (h > 22) segno("M424," + (130 + h * 25) + " l28,-18", "#0d1210", 3, .5);
-    }
-    for (var i = 0; i < 6; i++) {
-        segno("M1240," + (675 + i * 22) + " L1414," + (676 + i * 22), "#0f1412", 8);
-    }
-    segno("M454,300 l12,46 M1424,520 l8,30 M690,900 l44,-8 M1150,862 l34,12 M436,620 l20,8", "#141a17", 3, .8);
-    segno("M1446,180 l-14,34 l3,26 M470,860 l30,26", "#66756d", 2, .6);
+// "Io vedo per il Partito.", con le lettere della prima frase e la "p" in più
+function c_frase_nuova() {
+    function sposta(tratti, di) { return tratti.map(function (t) { return [t[0] + di, t[1]]; }); }
+    var p = "C5,-18 10,-30 13,-40 C11,-22 7,4 4,28 C7,4 10,-20 14,-30 C20,-43 34,-41 33,-24 C32,-7 20,2 10,-4 C20,0 30,-3 36,-10";
+    return [].concat(
+        c_FRASE.slice(0, 3), [[48, "M0,-10 " + c_LETTERE.o]],
+        [[120, "M0,-10 " + c_LETTERE.v], [166, c_LETTERE.ev], [202, c_LETTERE.d], [248, c_LETTERE.o]],
+        [[320, "M0,-10 " + p], [356, c_LETTERE.e], [392, c_LETTERE.r]],
+        [[458, "M0,-10 " + c_LETTERE.i], [484, c_FRASE[3][1].replace("M0,-10 ", "")], [458, "M16,-55 L18,-57"]],
+        sposta(c_FRASE.slice(4, 15), 432), // "Partito"
+        [[818, "M4,-3 L6,-2"]]);
 }
 
-// il ricordo vero viene riscritto riga per riga: la persona nella cella sparisce
-function c_scena_falsificare() {
+// le righe in cui ci crede: diritte, calme, tutte uguali, con l'inchiostro un po' più nero
+function c_riga_convinta(foglio, tratti, riga) {
+    var g = c_svg("g", { fill: "none", stroke: "#10161a", "stroke-width": 4.7, "stroke-linecap": "round",
+        "stroke-linejoin": "round", transform: "translate(524," + (216 + riga * 82) + ") scale(1.08,.95) skewX(-3)" }, foglio);
+    return tratti.map(function (d) { return c_svg("path", { d: d, pathLength: 1 }, g); });
+}
+
+// il floppy beve l'inchiostro della riga: la scritta scorre via verso di lui, da sinistra a destra,
+// e sulla carta ne resta solo un'ombra
+function c_assorbi(penne, inizio) {
+    var riga = $(penne[0].parentNode);
+    var ombra = riga.clone().attr("opacity", .13).insertBefore(riga);
+    ombra.children().removeAttr("style");
+    if (c_senza_movimento()) {
+        riga.remove();
+        return;
+    }
+    c_anima(ombra, [{ opacity: 0 }, { opacity: .13 }], inizio, .3);
+    // il taglio avanza fino al bordo del floppy, poi sparisce anche quel che sta sotto
+    var fuori = $(c_svg("g", {}, ombra[0].parentNode)).insertBefore(riga).append(riga);
+    c_anima(fuori, [{ clipPath: "inset(-20px -20px -20px -1%)" }, { clipPath: "inset(-20px -20px -20px 82%)" }],
+        inizio, .62, "cubic-bezier(.5,0,.75,.6)", "forwards");
+    c_anima(riga, [{ opacity: .93 }, { opacity: 0 }], inizio + .42, .2, "linear", "forwards");
+}
+
+// l'informatore comincia a copiare come gli altri, poi scrive quello che gli fa comodo credere
+function c_scena_convincersi() {
     var colore = c_s.colore;
-    return c_scena("scena-falsificare", function (scena, camera) {
+    return c_scena("scena-convincersi", function (scena, camera) {
         var ferma = c_senza_movimento();
-        var primo = $("<div class='primo-piano'>");
-        c_avvicina(scena, camera, 203, 341, primo);
-        c_disegna_unita(c_svg("svg", { viewBox: "0 0 1900 1000" }, primo[0]));
+        var q = c_apri_quaderno(scena, camera);
 
-        var schermo = $("<div class='ricordo-schermo'>").appendTo(primo);
-        var quadro = $("<div class='ricordo-quadro'>").appendTo(schermo);
-        var vero = $("<img alt='' src='img/ricordo-vero.jpg'>").appendTo(quadro);
-        var falso = $("<img class='falso' alt='' src='img/ricordo-falso.jpg'>").appendTo(quadro);
-        quadro.append("<i class='fosforo'></i><i class='righe'></i>");
-        var cursore = $("<i class='ricordo-cursore'>").appendTo(schermo);
-        var marca = $("<i class='marca piccola'>").appendTo(schermo);
-        var nota = $("<p class='ricordo-nota'>").text("> riscrittura riga 014").appendTo(schermo);
+        // le prime tre righe sono identiche a quelle del prigioniero
+        var caso = c_generatore(1984);
+        var quando = .98;
+        var tratti = c_tratti_frase(c_FRASE);
+        [.7, .3, .22].forEach(function (durata, riga) {
+            var penne = c_riga_copiata(q.foglio, tratti, caso, riga);
+            if (!ferma) quando = c_scrivi(penne, quando, durata);
+        });
 
-        var spia = $("<i class='spia-unita'>").appendTo(primo);
-        var fessura = $("<div class='fessura'>").appendTo(primo);
-        var floppy = $("<div>").append(c_floppy(colore)).appendTo(fessura);
-        function dischetto(y) { return "perspective(700px) rotateX(48deg) translateY(" + y + "px)"; }
+        // una piccola pausa, poi la frase cambia
+        quando += .12;
+        var nuova = c_tratti_frase(c_frase_nuova());
+        var bagnate = [];
+        [.7, .2, .17].forEach(function (durata, i) {
+            var penne = c_riga_convinta(q.foglio, nuova, 3 + i);
+            if (!ferma) quando = c_scrivi(penne, quando, durata);
+            if (i) bagnate.push(penne); // la prima riga nuova resta leggibile
+        });
 
-        var testo = $("<span>").append("+1 frammento contaminato ", c_pallino(colore), $("<span>").text(colore));
-        if (ferma) {
-            vero.add(cursore).add(marca).remove();
-            floppy.css("transform", dischetto(-6));
-            c_riga_scena(scena, testo, .6);
-            return;
+        // il floppy va posato sopra la fine delle ultime righe, ancora fresche
+        var floppy = c_posa_floppy(q.primo, colore, 3.28).addClass("sulle-righe");
+        bagnate.forEach(function (penne, i) { c_assorbi(penne, 3.82 + i * .06); });
+        // una macchia d'inchiostro passa sull'etichetta e sparisce dentro: alla fine è come prima
+        if (!ferma) {
+            var macchia = $("<i>").appendTo($("<div class='macchia-etichetta'>").appendTo(floppy));
+            c_anima(macchia, [{ opacity: 0, transform: "scale(.25)" }, { opacity: .92, transform: "scale(.8)", offset: .35 },
+                { opacity: .8, transform: "scale(1.15)", offset: .65 }, { opacity: 0, transform: "scale(1.2)" }],
+                3.92, .75, "ease-out");
         }
 
-        // il dischetto entra, e alla fine esce uguale a prima
-        c_anima(floppy, [{ transform: dischetto(-6), opacity: 0 }, { transform: dischetto(-6), opacity: 1 }], .72, .2);
-        c_anima(floppy, [{ transform: dischetto(-6) }, { transform: dischetto(-225) }], .98, .46,
-            "cubic-bezier(.5,0,.4,1)", "forwards");
-        c_anima(floppy, [{ transform: dischetto(-225) }, { transform: dischetto(-6) }], 3.38, .42,
-            "cubic-bezier(.3,0,.2,1)", "forwards");
-        // la spia lampeggia piano mentre legge e scrive
-        var lampi = [];
-        for (var l = 0; l <= 12; l++) lampi.push({ opacity: l % 2 ? .25 : 1, easing: "steps(1,end)" });
-        lampi[12].opacity = .25;
-        c_anima(spia, lampi, 1.42, 1.9);
-        c_anima(quadro, [{ opacity: 0 }, { opacity: 1 }], 1.2, .2, "ease-out");
-
-        // il cursore scende una riga alla volta, più lento dove c'è la persona
-        var RIGHE = 28, pesi = [], somma = 0;
-        for (var r = 0; r < RIGHE; r++) {
-            pesi.push(r >= 6 && r < 25 ? 1 : .35);
-            somma += pesi[r];
-        }
-        var taglio = [], riga = [], fatto = 0;
-        for (var n = 0; n <= RIGHE; n++) {
-            var parte = 100 * n / RIGHE;
-            taglio.push({ offset: Math.min(1, fatto / somma), clipPath: "inset(0 0 " + (100 - parte) + "% 0)",
-                easing: "steps(1,end)" });
-            riga.push({ offset: Math.min(1, fatto / somma), top: parte + "%", easing: "steps(1,end)" });
-            fatto += pesi[n] || 0;
-        }
-        c_anima(falso, taglio, 1.75, 1.5);
-        c_anima(cursore, riga, 1.75, 1.5);
-        c_anima(cursore, [{ opacity: 0 }, { opacity: 1, offset: .04 }, { opacity: 1, offset: .96 }, { opacity: 0 }], 1.68, 1.68);
-        c_anima(marca, [{ opacity: 0, transform: "scale(1.25)" }, { opacity: 1, transform: "none", offset: .14 },
-            { opacity: 1, offset: .86 }, { opacity: 0, transform: "none" }], 1.35, 1.75, "ease-out");
-        c_anima(nota, [{ opacity: 0 }, { opacity: 1 }], 1.7, .15);
-        c_riga_scena(scena, testo, 3.7);
+        c_riga_scena(scena, $("<span>").append("+1 frammento contaminato ", c_pallino(colore), $("<span>").text(colore)),
+            ferma ? .6 : 3.8);
     });
 }
 
