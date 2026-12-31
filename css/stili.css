@@ -907,6 +907,9 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 .primo-piano > svg { position: absolute; left: 0; top: 0; width: 1900px; height: 1000px; }
 .filmato.caldo .primo-piano > svg { filter: sepia(.35) saturate(1.05) brightness(1.04); }
 .floppy-posato { position: absolute; left: 1225px; top: 400px; width: 250px; opacity: 0; }
+.boccetta { position: absolute; left: 1180px; top: 220px; width: 720px; height: 570px;
+    background: url(../img/boccetta.webp?v=2) 0 0 no-repeat;
+    -webkit-mask-image: linear-gradient(#000 91%, transparent); mask-image: linear-gradient(#000 91%, transparent); }
 .floppy-posato .floppy { display: block; width: 100%; filter: brightness(.95) saturate(.9); }
 /* Ricostruire: pezzi di carta staccati dal poster */
 .filmato .camera .pezzo-volante { position: absolute; left: 0; top: 0; width: 1900px; height: 1000px; }
