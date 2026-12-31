@@ -86,7 +86,7 @@ function c_stato_iniziale() {
         // prigioniero
         inventario: [], marchi: 0, lasciapassare: false, bigliettini: [], nonLetti: 0,
         azione: null, destinatario: null, selezione: {}, esitoTesto: "", occhi: null,
-        // floppy usati in questo round, per le scene {colori, biglietto, destinatario}
+        // floppy usati in questo round, per le scene {colori, biglietto, destinatario, prima}
         usati: null,
         // pannello della cella aperto, bigliettini da evidenziare, O2 chiusa dal prigioniero
         pannelloCella: null, daLeggere: 0, o2Chiuso: false, o2Momento: null,
@@ -152,7 +152,8 @@ $("#conferma-prigioniero").on("click", function () {
     // il master dirà solo quanti frammenti: i colori li ricordiamo qui
     c_s.usati = a === "obbedire" ? null : {
         colori: c_lista_selezione(), destinatario: c_s.destinatario,
-        biglietto: a === "passare" && $("#biglietto").val().trim() !== ""
+        biglietto: a === "passare" && $("#biglietto").val().trim() !== "",
+        prima: c_s.inventario.length // quanti ne aveva: serve alla pila sulla mensola
     };
     c_invia_conferma("conferma_azione",
         a,
@@ -946,6 +947,7 @@ function c_scena(nome, monta) {
             var fine = this.durata / 1000;
             var scena = $("<div class='filmato'>").addClass(nome).toggleClass("caldo", c_s.ruolo === "informatore");
             var camera = $("<div class='camera' aria-hidden='true'>").append("<div class='stanza'>").appendTo(scena);
+            c_prepara_pila(camera, c_frammenti_prima());
             camera.append($("<div>").append(c_copia_poster()));
             scena.append("<i class='banda su' aria-hidden='true'></i><i class='banda giu' aria-hidden='true'></i>")
                 .appendTo(el);
@@ -957,6 +959,36 @@ function c_scena(nome, monta) {
             c_anima(scena.find(".banda.giu"), [{ transform: "translateY(100%)" }, { transform: "none" }], 0, .6, "ease-out");
         }
     };
+}
+
+// ---------- La pila di floppy sulla mensola ----------
+// Nello sfondo è dipinta una pila di 4: con 4 o più frammenti resta quella,
+// con meno la copre un'immagine della mensola con 3, 2, 1 o nessun floppy
+
+function c_immagine_pila(n) {
+    return $("<i class='mensola-pila'>").css("background-position", -150 * (3 - n) + "px 0");
+}
+
+// quanti frammenti c'erano prima dell'azione di questo round
+function c_frammenti_prima() {
+    var p = c_s.usati;
+    if (!p) return c_s.inventario.length;
+    return p.prima || Math.max(c_s.inventario.length, p.colori.length);
+}
+
+function c_prepara_pila(camera, n) {
+    var stanza = camera.children(".stanza").empty();
+    camera.data("pila", n);
+    if (n < 4) stanza.append(c_immagine_pila(n));
+}
+
+// un floppy in meno, al secondo "quando" (null = subito)
+function c_cala_pila(camera, quando) {
+    var n = Math.max(0, camera.data("pila") - 1);
+    camera.data("pila", n);
+    if (n > 3) return;
+    var nodo = c_immagine_pila(n).appendTo(camera.children(".stanza"));
+    if (quando !== null) c_anima(nodo, [{ opacity: 0 }, { opacity: 1 }], quando, .001);
 }
 
 // i tagli dei pezzi copiati hanno bisogno di un nome nuovo, se no valgono quelli di S2
@@ -1041,6 +1073,11 @@ function c_scena_passare(destinatario, quanti) {
         // più sono, più partono ravvicinati: l'ultimo esce entro 3,4 secondi
         var intervallo = Math.min(.35, .65 / Math.max(1, oggetti.length - 1));
         var caso = c_generatore(quanti + 7);
+        // la pila cala mentre i floppy partono
+        if (camera.data("pila") < quanti) c_prepara_pila(camera, quanti);
+        for (var q = 0; q < quanti; q++) {
+            c_cala_pila(camera, ferma ? null : 1.2 + Math.min(q, oggetti.length - 1) * intervallo);
+        }
         oggetti.forEach(function (cosa, i) {
             function crea(dove) {
                 var o = $("<div class='oggetto-volo'>");
@@ -1434,7 +1471,9 @@ function c_scena_ricostruire(finta) {
         var volo = $("<div>").appendTo(camera);
         parti = { scena: scena, camera: camera, poster: poster, volo: volo, ferma: ferma };
 
+        if (camera.data("pila") < 3) c_prepara_pila(camera, 3);
         colori.forEach(function (colore, i) {
+            c_cala_pila(camera, ferma ? null : .4 + i * .12);
             var o = $("<div class='oggetto-volo'>").append(c_floppy(colore)).appendTo(volo);
             var angolo = -Math.PI / 2 + i * 2 * Math.PI / 3;
             if (ferma) {
@@ -1619,7 +1658,7 @@ function c_scena_visto(azione) {
     // Prima l'azione finisce come se fosse riuscita, con la sua riga. Poi il taglio: l'immagine si
     // ferma, la cinepresa arretra, guarda la mensola e la pila dei floppy cala fino a sparire
     var DURATA = 9.4, TAGLIO = 4.5, INDIETRO = 4.8, FERMO = 5.9;
-    var SPOSTA = 6, SEQUESTRO = 6.95, OGNI = .32, PASSI = 4; // nella pila ci sono 4 floppy
+    var SPOSTA = 6, SEQUESTRO = 6.95, OGNI = .32;
     var PRIMO_PIANO = c_inquadra(284, 440, 3.4);
 
     // il mio monitor, nello stesso ordine della torre
@@ -1659,11 +1698,9 @@ function c_scena_visto(azione) {
         var quadro = $("<div class='quadro' aria-hidden='true'>").appendTo(schermo).append(camera);
         camera.css("top", (alto - 1000) / 2);
         var fosforo = $("<i class='fosforo'></i><i class='righe'></i><i class='vetro-torre'></i>").appendTo(quadro);
-        // la mensola con 3, 2, 1 e nessun floppy, sopra quella dello sfondo
-        var pila = $("<div>").insertAfter(camera.children().first());
-        for (var f = 0; f < PASSI; f++) {
-            $("<i class='mensola-pila'>").css("background-position", -150 * f + "px 0").appendTo(pila);
-        }
+        // i floppy rimasti sulla mensola dopo l'azione: se li ha usati tutti è già vuota
+        var rimasti = Math.min(4, camera.data("pila"));
+        camera.data("pila", rimasti);
         var nome = $("<p class='torre-nome' aria-hidden='true'>").append(c_pallino(chi.colore),
             $("<span>").text(chi.nome + " · " + c_maiuscola(chi.colore)))
             .css({ fontSize: 17 / scala, left: 9 / scala, top: 9 / scala }).appendTo(schermo);
@@ -1683,7 +1720,7 @@ function c_scena_visto(azione) {
         var oggetti = camera.find(".oggetto-volo, .pezzo-volante");
         if (ferma) {
             camera.css("transform", PRIMO_PIANO);
-            pila.children().last().css("opacity", 1);
+            for (var f = 0; f < rimasti; f++) c_cala_pila(camera, null);
             oggetti.remove();
             fosforo.css("opacity", 1);
             camera.css("filter", "contrast(1.22) brightness(1.12)");
@@ -1733,17 +1770,17 @@ function c_scena_visto(azione) {
 
             // la pila segnata cala di un floppy alla volta
             var marca = $("<i class='marca piccola'>").css({ left: 233, top: 448, width: 138, height: 70 }).appendTo(camera);
-            pila.children().each(function (i) {
+            for (var i = 0; i < rimasti; i++) {
                 var quando = SEQUESTRO + i * OGNI;
                 c_anima(marca, [{ opacity: 1 }, { opacity: 1 }], quando, .16, "linear", "none");
-                c_anima($(this), [{ opacity: 0 }, { opacity: 1 }], quando + .16, .001);
-            });
+                c_cala_pila(camera, quando + .16);
+            }
         }
 
         // l'unica scritta, in basso
         var perso = $("<span>").text("  frammenti persi: tutti // +1 Marchio");
         c_riga_scena(scena, $("<span>").append($("<b>").text("Sei stato visto."), perso), ferma ? .4 : 6.1);
-        if (!ferma) c_anima(perso, [{ opacity: 0 }, { opacity: 1 }], SEQUESTRO + PASSI * OGNI, .2);
+        if (!ferma) c_anima(perso, [{ opacity: 0 }, { opacity: 1 }], SEQUESTRO + rimasti * OGNI, .2);
     });
     // la riga resta più a lungo: la dissolvenza finale è più corta
     var disegna = evento.disegna;
@@ -2185,7 +2222,15 @@ function c_floppy(colore) {
 function c_disegna_frammenti() {
     var n = c_s.inventario.length;
     var io = c_prigioniero(c_s.numero), log = $("#log-frammenti");
-    $("#pila-frammenti").attr("aria-label", "Frammenti: " + n);
+    // la pila sulla mensola ha tanti floppy quanti sono i frammenti (da 4 in su è quella dipinta).
+    // Vuota resta l'impronta: il contorno segue sempre quello che si vede
+    var sfondo = $("#cella-sfondo").empty();
+    if (n < 4) sfondo.append(c_immagine_pila(n));
+    var giu = 4.25 * (4 - Math.min(n, 4));
+    $("#pila-frammenti").attr("aria-label", "Frammenti: " + (n || "nessuno")).toggleClass("vuota", !n)
+        .find("polygon").attr("points", [[309, 455 + giu], [360, 470.5 + giu], [362, 473 + giu],
+            [362, Math.max(489, 473 + giu)], [360, 491.5], [354.5, 494.8], [294.5, 511], [244, 495], [242.3, 493],
+            [242.3, Math.max(489, 471.5 + giu)], [243.4, 471.5 + giu], [246, 469.3 + giu]].join(" "));
     log.find(".chi").text(io.nome + " (" + c_maiuscola(io.colore) + ")");
     log.find(".quanti").text(n || "nessuno");
     log.find(".stato").text(c_si_puo_ricostruire() ? "possibile" : n < 3 ? "servono 3 frammenti" : "serve un altro colore");
