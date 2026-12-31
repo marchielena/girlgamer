@@ -2382,7 +2382,7 @@ function c_disegna_pannello() {
     }
 }
 
-function c_conta(testo) { $("#finestra-torre .crt-conta").text(testo); }
+function c_scrivi_contatore(testo) { $("#finestra-torre .crt-conta").text(testo); }
 
 function c_icona(nome) {
     return "<svg viewBox='0 0 16 16' width='24' height='24' shape-rendering='crispEdges' fill='currentColor' aria-hidden='true'><path fill-rule='evenodd' d='" + c_ICONE[nome] + "'/></svg>";
@@ -2437,7 +2437,7 @@ function c_pannello_detenuto(corpo, n) {
     var stato = c_s.stato[n] || { marchi: 0, ruolo: "leale" };
     var nota = c_s.note[n] || { testo: "", etichetta: null };
     var spia = c_s.spie.indexOf(n) !== -1;
-    c_conta((c_s.prigionieri.indexOf(p) + 1) + "/" + c_s.prigionieri.length);
+    c_scrivi_contatore((c_s.prigionieri.indexOf(p) + 1) + "/" + c_s.prigionieri.length);
     var scheda = $("<div class='scheda'>").appendTo(corpo);
 
     // foto virata al verde del fosforo
@@ -2489,7 +2489,7 @@ function c_pannello_detenuto(corpo, n) {
 
 function c_pannello_round(corpo, r) {
     var v = c_voce_round(r);
-    c_conta(r + "/" + c_s.roundTotali);
+    c_scrivi_contatore(r + "/" + c_s.roundTotali);
     if (!v.giocato && r !== c_s.round) {
         corpo.append($("<p class='stato-vuoto'>").text("Round non ancora giocato."));
         return "Round " + r;
@@ -2545,7 +2545,7 @@ function c_pannello_chat(corpo) {
         : stato === "voto" ? "Votazione in corso."
         : stato === "silenzio" ? "Il Partito non concede parola."
         : v ? "Ultima Linea aperta ascoltata (round " + v.round + "). Sola lettura." : "Linea chiusa.";
-    c_conta(messaggi.length + (messaggi.length === 1 ? " messaggio" : " messaggi"));
+    c_scrivi_contatore(messaggi.length + (messaggi.length === 1 ? " messaggio" : " messaggi"));
     corpo.append($("<p class='avviso-chat'>").toggleClass("muto", stato === "silenzio").text(avviso));
     var lista = $("<div class='chat-lista' tabindex='0' data-fuoco='chat' aria-live='polite'>").appendTo(corpo);
     messaggi.forEach(function (m) { lista.append(c_messaggio(m.autore, m.testo)); });
@@ -2569,7 +2569,7 @@ function c_pannello_log(corpo) {
         righe.append($("<tr>").append($("<th scope='row'>").text("R" + r), celle,
             $("<td class='nota-log'>").text(v.log.length ? "Uno degli allarmi può essere falso." : "—")));
     }
-    c_conta(righe.children().length + "/" + c_s.roundTotali);
+    c_scrivi_contatore(righe.children().length + "/" + c_s.roundTotali);
     if (righe.children().length) {
         var testa = $("<tr>");
         ["Round", "Allarmi", "Nota"].forEach(function (t) { testa.append($("<th scope='col'>").text(t)); });
@@ -2589,7 +2589,7 @@ function c_stato_ordine(o) {
 
 // tre schede del terminale, una per Ordine
 function c_pannello_ordini(corpo) {
-    c_conta(c_s.ordiniDisponibili.length + "/3");
+    c_scrivi_contatore(c_s.ordiniDisponibili.length + "/3");
     var schede = $("<div class='schede-ordini'>").appendTo(corpo);
     ["sorveglianza", "ispezione", "silenzio"].forEach(function (o, i) {
         var s = c_stato_ordine(o);
