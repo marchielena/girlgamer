@@ -1268,8 +1268,8 @@ function c_riga_copiata(foglio, tratti, caso, riga, stretta) {
     });
 }
 
-// la penna invisibile scrive i tratti uno dopo l'altro. Restituisce quando ha finito
-function c_scrivi(penne, quando, durata) {
+// i tratti si scrivono uno dopo l'altro. Restituisce quando ha finito e segna in "percorso" dove passa la penna
+function c_scrivi(penne, quando, durata, percorso) {
     var lunghezze = penne.map(function (p) { return p.getTotalLength() + 14; }); // 14: la penna che si alza
     var totale = lunghezze.reduce(function (a, b) { return a + b; });
     penne.forEach(function (p, i) {
@@ -1277,9 +1277,69 @@ function c_scrivi(penne, quando, durata) {
         p.style.strokeDasharray = "1 2";
         c_anima($(p), [{ strokeDashoffset: 1, opacity: 0 }, { opacity: 1, offset: .02 },
             { strokeDashoffset: 0, opacity: 1 }], quando, tempo * (1 - 10 / lunghezze[i]));
+        percorso.push({ da: quando, a: quando + tempo * (1 - 10 / lunghezze[i]), tratto: p,
+            lungo: lunghezze[i] - 14, matrice: p.getCTM() });
         quando += tempo;
     });
     return quando;
+}
+
+// scrive le ultime righe della pagina (le altre ci sono già): una durata per riga, con una pausa per andare a capo
+function c_scrivi_righe(primo, righe, durate, pausa) {
+    if (c_senza_movimento()) return;
+    var quando = .98, percorso = [];
+    righe.slice(-durate.length).forEach(function (penne, i) {
+        quando = c_scrivi(penne, quando, durate[i], percorso) + pausa;
+    });
+    c_muovi_penna(primo, percorso);
+}
+
+// la penna vera, ripresa dall'alto come la boccetta: la punta segue i tratti, si alza tra uno e l'altro,
+// entra dal basso a destra ed esce dalla stessa parte. L'ombra è a parte, così si allontana quando si alza
+["penna", "penna-ombra"].forEach(function (nome) { new Image().src = "img/" + nome + ".webp"; });
+function c_muovi_penna(primo, percorso) {
+    function punto(t, f) { // il punto della pagina a cui è arrivato un tratto (f da 0 a 1)
+        var p = t.tratto.getPointAtLength(t.lungo * f), m = t.matrice;
+        return [m.a * p.x + m.c * p.y + m.e, m.b * p.x + m.d * p.y + m.f];
+    }
+    function tra(p, q, f, alza) { return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f, alza]; }
+    var ENTRA = .3, ESCE = .42;
+    var inizio = percorso[0].da, fine = percorso[percorso.length - 1].a, i = 0;
+    var primoPunto = punto(percorso[0], 0), ultimoPunto = punto(percorso[percorso.length - 1], 1);
+    function dove(t) { // [x, y, quanto è alzata]
+        if (t <= inizio) {
+            var e = Math.min(1, (inizio - t) / ENTRA);
+            return tra(primoPunto, [primoPunto[0] + 330, primoPunto[1] + 250], e * e, e);
+        }
+        if (t >= fine) {
+            var u = Math.min(1, (t - fine) / ESCE);
+            return tra(ultimoPunto, [ultimoPunto[0] + 620, ultimoPunto[1] + 420], u * u, Math.min(1, u * 2));
+        }
+        i = percorso.findIndex(function (p) { return t < p.a; });
+        var ora = percorso[i];
+        if (t >= ora.da) return punto(ora, (t - ora.da) / (ora.a - ora.da)).concat(0);
+        var prima = percorso[i - 1], f = (t - prima.a) / (ora.da - prima.a);
+        return tra(punto(prima, 1), punto(ora, 0), f * f * (3 - 2 * f),
+            Math.sin(Math.PI * f) * Math.min(1, (ora.da - prima.a) / .1));
+    }
+    var da = inizio - ENTRA, durata = fine + ESCE - da, quanti = Math.ceil(durata * 100);
+    var penna = [], ombra = [];
+    for (var k = 0; k <= quanti; k++) {
+        // la media di pochi istanti vicini: la mano è più morbida del segno
+        var x = 0, y = 0, alza = 0;
+        for (var v = -2; v <= 2; v++) {
+            var p = dove(da + durata * k / quanti + v * .004);
+            x += p[0] / 5; y += p[1] / 5; alza += p[2] / 5;
+        }
+        penna.push({ transform: "translate(" + (x - alza * 6).toFixed(1) + "px," + (y - alza * 26).toFixed(1) + "px)" });
+        ombra.push({ transform: "translate(" + (x + alza * 14).toFixed(1) + "px," + (y + alza * 20).toFixed(1) + "px)",
+            opacity: (1 - alza * .35).toFixed(2) });
+    }
+    [["penna-ombra", ombra], ["penna", penna]].forEach(function (n) {
+        var nodo = $("<div>").addClass("penna").css("background-image", "url(img/" + n[0] + ".webp)").appendTo(primo);
+        c_anima(nodo, n[1], da, durata);
+        c_anima(nodo, [{ visibility: "visible" }, { visibility: "visible" }], da, durata, "linear", "none");
+    });
 }
 
 // il floppy del proprio colore posato sulla pagina, senza rimbalzo
@@ -1294,19 +1354,38 @@ function c_posa_floppy(primo, colore, inizio) {
     return floppy;
 }
 
-// la boccetta d'inchiostro sulla scrivania, ripresa dall'alto. L'immagine contiene 40 fotogrammi (8 per riga):
-// nel primo è in piedi, poi si inclina, cade e l'inchiostro si allarga
+// la boccetta d'inchiostro sulla scrivania, ripresa dall'alto. In piedi è un'immagine sola; la caduta sono
+// 40 fotogrammi piccoli, aperti appena si carica il gioco: farlo a scena iniziata la bloccherebbe
 var c_FOTOGRAMMI_BOCCETTA = 40;
-new Image().src = "img/boccetta.webp?v=2"; // caricata subito, così è pronta quando parte la scena
+var c_caduta = [];
+new Image().src = "img/boccetta-ferma.webp";
+Promise.all(Array.from({ length: c_FOTOGRAMMI_BOCCETTA }, function (n, i) {
+    var img = new Image();
+    img.src = "img/boccetta/" + (i < 10 ? "0" : "") + i + ".webp";
+    return img.decode().then(function () { return img; });
+})).then(function (pronti) { c_caduta = pronti; })
+    .catch(function () {}); // senza i fotogrammi la boccetta resta in piedi
+
 function c_posa_boccetta(primo, cade) { // cade: il secondo in cui comincia a cadere; senza, resta ferma
-    function posto(i) { return (-720 * (i % 8)) + "px " + (-570 * Math.floor(i / 8)) + "px"; }
-    var ultimo = c_FOTOGRAMMI_BOCCETTA - 1;
     var boccetta = $("<div class='boccetta'>").appendTo(primo);
-    if (cade === undefined) return;
-    if (c_senza_movimento()) { boccetta.css("background-position", posto(ultimo)); return; }
-    var passi = [];
-    for (var i = 0; i <= ultimo; i++) passi.push({ backgroundPosition: posto(i), easing: "steps(1, end)" });
-    c_anima(boccetta, passi, cade, ultimo / 30); // 30 fotogrammi al secondo
+    if (cade === undefined || !c_caduta.length) return;
+    var tela = $("<canvas width='720' height='570'>").appendTo(boccetta.addClass("cade"))[0];
+    var penna = tela.getContext("2d"), ultimo = c_FOTOGRAMMI_BOCCETTA - 1, mostrato = -1;
+    function mostra(i) {
+        if (i === mostrato) return;
+        mostrato = i;
+        penna.clearRect(0, 0, 720, 570);
+        penna.drawImage(c_caduta[i], 0, 0);
+    }
+    if (c_senza_movimento()) { mostra(ultimo); return; }
+    mostra(0);
+    // un'animazione vuota tiene il tempo della scena: 30 fotogrammi al secondo
+    var tempo = c_anima(boccetta, [{ opacity: 1 }, { opacity: 1 }], cade, ultimo / 30);
+    (function avanti() {
+        if (!tela.isConnected) return;
+        mostra(Math.max(0, Math.min(ultimo, Math.floor(((tempo.currentTime || 0) / 1000 - cade) * 30))));
+        requestAnimationFrame(avanti);
+    })();
 }
 
 // il prigioniero copia la frase finché la pagina è piena, poi ci posano sopra il frammento
@@ -1316,17 +1395,15 @@ function c_scena_copiare() {
         var ferma = c_senza_movimento();
         var q = c_apri_quaderno(scena, camera);
 
-        // ogni riga è più in fretta di quella prima
         var caso = c_generatore(1984);
-        var quando = .98;
         var tratti = c_tratti_frase(c_FRASE);
-        [.9, .45, .29, .21, .16, .13, .11, .1].forEach(function (durata, riga) {
-            var penne = c_riga_copiata(q.foglio, tratti, caso, riga);
-            if (!ferma) quando = c_scrivi(penne, quando, durata);
+        var righe = [0, 1, 2, 3, 4, 5, 6, 7].map(function (riga) {
+            return c_riga_copiata(q.foglio, tratti, caso, riga);
         });
 
         c_posa_floppy(q.primo, colore, 3.28);
         c_posa_boccetta(q.primo); // resta ferma
+        c_scrivi_righe(q.primo, righe, [.66, .53, .46, .44], .12); // ogni riga più in fretta di quella prima
         c_riga_scena(scena, $("<span>").append("+1 frammento ", c_pallino(colore), $("<span>").text(colore)),
             ferma ? .6 : 3.7);
     });
@@ -1355,15 +1432,14 @@ function c_scena_convincersi() {
         var q = c_apri_quaderno(scena, camera);
 
         var caso = c_generatore(1984);
-        var quando = .98;
         var tratti = c_tratti_frase(c_frase_nuova());
-        [.75, .28, .17, .11, .08, .07, .05, .05].forEach(function (durata, riga) {
-            var penne = c_riga_copiata(q.foglio, tratti, caso, riga, .68);
-            if (!ferma) quando = c_scrivi(penne, quando, durata);
+        var righe = [0, 1, 2, 3, 4, 5, 6, 7].map(function (riga) {
+            return c_riga_copiata(q.foglio, tratti, caso, riga, .68);
         });
 
         c_posa_floppy(q.primo, colore, 2.42);
         c_posa_boccetta(q.primo, 3.1);
+        c_scrivi_righe(q.primo, righe, [.48, .38, .32, .29], .1);
 
         c_riga_scena(scena, $("<span>").append("+1 frammento contaminato ", c_pallino(colore), $("<span>").text(colore)),
             ferma ? .6 : 3.9);
