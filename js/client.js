@@ -943,7 +943,7 @@ function c_scena(nome, monta) {
     return {
         durata: c_DURATA_SCENA, tipo: "azione", monta: monta,
         disegna: function (el) {
-            var fine = c_DURATA_SCENA / 1000;
+            var fine = this.durata / 1000;
             var scena = $("<div class='filmato'>").addClass(nome).toggleClass("caldo", c_s.ruolo === "informatore");
             var camera = $("<div class='camera' aria-hidden='true'>").append("<div class='stanza'>").appendTo(scena);
             camera.append($("<div>").append(c_copia_poster()));
@@ -1199,7 +1199,8 @@ var c_FUSIONE = { x: 720, y: 385 }; // il punto della stanza dove i floppy diven
 
 // Ricostruire: tre floppy girano insieme, diventano un pezzo di carta che va sul poster.
 // La Memoria si legge il più tardi possibile: quando la carta parte
-function c_scena_ricostruire() {
+// finta: chi è stato visto crede di avercela fatta. Il pezzo si incolla solo nella scena
+function c_scena_ricostruire(finta) {
     var p = c_s.usati;
     var colori = p && p.colori.length === 3 ? p.colori : [c_s.colore, c_s.colore, c_s.colore];
     var totali = c_poster.totali;
@@ -1278,7 +1279,8 @@ function c_scena_ricostruire() {
     function concludi() {
         if (!parti.scena[0].isConnected) return;
         var ferma = parti.ferma, poster = parti.poster, pezzo = parti.pezzo;
-        var ora = Math.min(c_s.memoria, totali);
+        var memoria = finta ? Math.min(prima + 1, totali) : c_s.memoria;
+        var ora = Math.min(memoria, totali);
         mostrata = c_s.memoria;
         // se era già stata costruita (Memoria arrivata in ritardo) si rifà da capo
         finale.forEach(function (a) { a.cancel(); });
@@ -1289,8 +1291,10 @@ function c_scena_ricostruire() {
         c_mostra_pezzi(poster, prima);
 
         // S2 è coperta: si porta subito allo stato nuovo, così dopo non si rivede il cambio
-        c_poster.anima = false;
-        if (c_poster.totali === totali) c_muovi_pezzi(ora, false);
+        if (!finta) {
+            c_poster.anima = false;
+            if (c_poster.totali === totali) c_muovi_pezzi(ora, false);
+        }
 
         var copie = poster.find(".pezzo");
         function nuovo(indice) {
@@ -1358,10 +1362,10 @@ function c_scena_ricostruire() {
             }
         }
 
-        c_riga_scena(parti.scena, $("<span>").text("Memoria " + c_s.memoria + " di " + c_s.tessereTotali),
+        c_riga_scena(parti.scena, $("<span>").text("Memoria " + memoria + " di " + c_s.tessereTotali),
             ferma ? 1.4 : 2.95);
         // tutte le animazioni contano il tempo dall'inizio della scena
-        var tempo = orologio.currentTime;
+        var tempo = orologio ? orologio.currentTime : 0;
         finale.concat(parti.scena.find(".riga-scena")[0].getAnimations()).forEach(function (a) { a.currentTime = tempo; });
     }
 
@@ -1376,6 +1380,7 @@ function c_scena_ricostruire() {
         if (mostrata !== null && mostrata !== c_s.memoria) concludi();
     };
     evento.chiudi = function () { clearTimeout(timer); };
+    evento.concludi = concludi;
     evento.ricostruzione = true;
     return evento;
 }
@@ -1391,8 +1396,11 @@ function c_scena_visto(azione) {
         var quanti = p && p.colori.length ? p.colori.length : Math.max(1, c_s.inventario.length);
         base = c_scena_passare(p && p.destinatario !== null ? p.destinatario : c_vicini()[0], quanti);
     }
-    else base = c_scena_ricostruire();
-    var TAGLIO = 1.7, INDIETRO = 2.2, FERMO = 3.6;
+    else base = c_scena_ricostruire(true);
+    // Prima l'azione finisce come se fosse riuscita, con la sua riga. Poi il taglio, la cinepresa
+    // arretra e il nastro si riavvolge fino al momento che ti incastra (PROVA)
+    var DURATA = 7.8, TAGLIO = 4.5, INDIETRO = 4.85, FERMO = 6.05;
+    var PROVA = 2.45, NASTRO = 5.5, SEQUESTRO = 6.25;
 
     // il mio monitor, nello stesso ordine della torre
     var io = c_s.prigionieri.findIndex(function (g) { return g.numero === c_s.numero; });
@@ -1404,9 +1412,13 @@ function c_scena_visto(azione) {
     var evento = c_scena("scena-visto", function (scena, camera) {
         var ferma = c_senza_movimento();
         base.monta(scena, camera);
-        // niente uscita dalla porta, niente riga dell'azione, niente carta
-        camera.find(".varco, .pezzo-volante").remove();
-        scena.find(".luce-lato, .riga-scena").remove();
+        if (!ferma && base.concludi) base.concludi();
+        // luce del vicino e riga dell'azione: spariscono al taglio, era tutto falso
+        var inganno = scena.find(".luce-varco, .luce-lato, .riga-scena");
+        if (ferma) inganno.remove();
+        else inganno.each(function () {
+            c_anima($(this), [{ opacity: 0 }, { opacity: 0 }], TAGLIO, .001, "linear", "forwards");
+        });
 
         var torre = $("<div class='stanza-torre' aria-hidden='true'>").prependTo(scena);
         var buio = $("<i class='torre-buio'>").appendTo(torre);
@@ -1443,7 +1455,7 @@ function c_scena_visto(azione) {
             };
         }
 
-        var oggetti = camera.find(".oggetto-volo");
+        var oggetti = camera.find(".oggetto-volo, .pezzo-volante");
         if (ferma) {
             camera.css("transform", c_inquadra(720, 420, 1.7));
             oggetti.remove();
@@ -1464,27 +1476,34 @@ function c_scena_visto(azione) {
             }
             c_anima(torre, passiStanza, INDIETRO, FERMO - INDIETRO);
             c_anima(schermo, passiSchermo, INDIETRO, FERMO - INDIETRO);
-            c_anima(nome, [{ opacity: 0 }, { opacity: 1 }], 2.8, .5);
+            c_anima(nome, [{ opacity: 0 }, { opacity: 1 }], 5.4, .5);
 
-            // dove si trova ogni cosa nell'istante del taglio
-            function fotografa(nodo) {
+            // dove si trova ogni cosa nell'istante t
+            function fotografa(nodo, t) {
                 var tutte = nodo.getAnimations();
-                tutte.forEach(function (a) { a.pause(); a.currentTime = TAGLIO * 1000; });
+                tutte.forEach(function (a) { a.pause(); a.currentTime = t * 1000; });
                 var stile = getComputedStyle(nodo);
                 var foto = { transform: stile.transform, opacity: stile.opacity };
                 tutte.forEach(function (a) { a.currentTime = 0; a.play(); });
                 return foto;
             }
-            // tutto si ferma
+            // al taglio tutto si ferma; per Passare poi il nastro torna indietro
+            var riavvolge = azione === "passare";
+            function ferma_e_riavvolgi(nodo) {
+                var pose = [];
+                for (var n = 0; n <= 16; n++) {
+                    pose.push(fotografa(nodo, riavvolge ? TAGLIO + (PROVA - TAGLIO) * n / 16 : TAGLIO));
+                }
+                c_anima($(nodo), [pose[0], pose[0]], TAGLIO, NASTRO - TAGLIO, "linear", "forwards");
+                c_anima($(nodo), pose, NASTRO, .6, "ease-in-out", "forwards");
+                return pose[16];
+            }
             var fermati = [];
             oggetti.each(function () {
-                var qui = fotografa(this);
-                c_anima($(this), [qui, qui], TAGLIO, c_DURATA_SCENA / 1000 - TAGLIO, "linear", "forwards");
+                var qui = ferma_e_riavvolgi(this);
                 if (Number(qui.opacity) > 0) fermati.push({ nodo: $(this), matrice: new DOMMatrix(qui.transform) });
             });
-            var vista = fotografa(camera[0]).transform;
-            c_anima(camera, [{ transform: vista }, { transform: vista }], TAGLIO,
-                c_DURATA_SCENA / 1000 - TAGLIO, "linear", "forwards");
+            ferma_e_riavvolgi(camera[0]);
 
             // taglio secco: ora è un'immagine di sorveglianza, e l'occhio guarda fuori
             c_anima(fosforo.eq(0), [{ opacity: 0 }, { opacity: 1 }], TAGLIO, .001);
@@ -1499,11 +1518,21 @@ function c_scena_visto(azione) {
 
             // i floppy vengono sequestrati uno alla volta: prima il riquadro, poi spariscono
             var intervallo = Math.min(.25, .62 / Math.max(1, fermati.length - 1));
+            var segni = $("<div>").appendTo(camera);
             fermati.forEach(function (f, i) {
-                var q = f.matrice, quando = 3.4 + i * intervallo;
+                var q = f.matrice, quando = SEQUESTRO + i * intervallo;
+                var x = q.e, y = q.f;
                 var larg = 90 * Math.hypot(q.a, q.b) + 26, alt = 95 * Math.hypot(q.c, q.d) + 26;
-                var marca = $("<i class='marca'>").css({ left: q.e - larg / 2, top: q.f - alt / 2,
-                    width: larg, height: alt }).appendTo(f.nodo.parent());
+                var carta = f.nodo.find(".carta")[0];
+                if (carta) { // il pezzo di carta è già al suo posto sul poster
+                    var b = carta.getBBox();
+                    x = b.x + b.width / 2;
+                    y = b.y + b.height / 2;
+                    larg = b.width + 60;
+                    alt = b.height + 40;
+                }
+                var marca = $("<i class='marca'>").css({ left: x - larg / 2, top: y - alt / 2,
+                    width: larg, height: alt }).appendTo(segni);
                 c_anima(marca, [{ opacity: 1 }, { opacity: 1 }], quando, .18, "linear", "none");
                 c_anima(f.nodo, [{ opacity: 0 }, { opacity: 0 }], quando + .18, .001, "linear", "forwards");
             });
@@ -1512,18 +1541,19 @@ function c_scena_visto(azione) {
         // l'unica scritta, in basso
         var visto = $("<b>").text("Sei stato visto.");
         var perso = $("<span>").text("  frammenti persi: tutti // +1 Marchio");
-        c_riga_scena(scena, $("<span>").append(visto, perso), ferma ? .4 : 3.3);
-        if (!ferma) c_anima(perso, [{ opacity: 0 }, { opacity: 1 }], 3.45, .2);
+        c_riga_scena(scena, $("<span>").append(visto, perso), ferma ? .4 : 6.1);
+        if (!ferma) c_anima(perso, [{ opacity: 0 }, { opacity: 1 }], 6.4, .2);
     });
     // la riga resta più a lungo: la dissolvenza finale è più corta
     var disegna = evento.disegna;
     evento.disegna = function (el) {
         disegna.call(evento, el);
-        var fine = c_DURATA_SCENA / 1000;
+        var fine = DURATA;
         c_anima(el.find(".filmato"), [{ opacity: 1 }, { opacity: 1, offset: .5 }, { opacity: 0 }],
             fine - .3, .3, "linear", "forwards");
     };
     evento.tipo = "visto";
+    evento.durata = DURATA * 1000;
     return evento;
 }
 
