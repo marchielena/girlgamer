@@ -1382,7 +1382,8 @@ function c_scena_ricostruire() {
 
 // ---------- Sei stato visto ----------
 
-// parte la scena dell'azione tentata, poi si blocca: la torre ti ha visto
+// parte la scena dell'azione tentata, poi si scopre che era un monitor del Guardiano.
+// Tutti gli altri schermi restano spenti: il prigioniero non impara niente di più
 function c_scena_visto(azione) {
     var p = c_s.usati;
     var base;
@@ -1391,7 +1392,14 @@ function c_scena_visto(azione) {
         base = c_scena_passare(p && p.destinatario !== null ? p.destinatario : c_vicini()[0], quanti);
     }
     else base = c_scena_ricostruire();
-    var BLOCCO = 1.9, CADUTA = 2.7;
+    var TAGLIO = 1.7, INDIETRO = 2.2, FERMO = 3.6;
+
+    // il mio monitor, nello stesso ordine della torre
+    var io = c_s.prigionieri.findIndex(function (g) { return g.numero === c_s.numero; });
+    var m = c_MONITOR[io] || c_MONITOR[0];
+    var scala = m[2] / 1900;       // dal fotogramma a tutto schermo al monitor
+    var alto = m[3] / scala;       // il monitor è più alto del fotogramma: si vede un po' più di cella
+    var chi = c_prigioniero(c_s.numero);
 
     var evento = c_scena("scena-visto", function (scena, camera) {
         var ferma = c_senza_movimento();
@@ -1399,69 +1407,122 @@ function c_scena_visto(azione) {
         // niente uscita dalla porta, niente riga dell'azione, niente carta
         camera.find(".varco, .pezzo-volante").remove();
         scena.find(".luce-lato, .riga-scena").remove();
-        var oggetti = camera.find(".oggetto-volo");
-        var stanza = camera.find(".stanza");
 
-        // il verde si spegne e la luce fredda della torre entra dalla porta, sotto i floppy
-        var luci = $("<i class='grigio'></i><i class='fascio'></i>")
-            .insertBefore(oggetti.first().parent());
-        var caso = c_generatore(31);
-        function aTerra(x, k) {
-            var y = 585 + caso() * 35 + (x < 420 ? 50 : 0);
-            return c_posa(x + (caso() - .5) * 70, y, (caso() - .5) * 110, .7, .38);
+        var torre = $("<div class='stanza-torre' aria-hidden='true'>").prependTo(scena);
+        var buio = $("<i class='torre-buio'>").appendTo(torre);
+        var centro = { x: m[0] + m[2] / 2, y: m[1] + m[3] / 2 };
+        buio.css("background", "radial-gradient(ellipse 620px 480px at " + centro.x + "px " + centro.y +
+            "px, rgba(0,8,4,.45), rgba(0,3,2,.9))");
+        // gli schermi degli altri e quelli ai lati sono spenti
+        c_MONITOR.concat([[110, 164, 185, 515], [1641, 90, 183, 108], [1626, 264, 207, 126], [1626, 417, 207, 126]])
+            .forEach(function (r) {
+                if (r !== m) $("<i class='torre-spento'>").css({ left: r[0], top: r[1], width: r[2], height: r[3] })
+                    .appendTo(torre);
+            });
+        $("<i class='torre-alone'>").css({ left: m[0], top: m[1], width: m[2], height: m[3] }).appendTo(torre);
+        $("<i class='torre-riflesso'>").css({ left: centro.x - 330, top: 760 }).appendTo(torre);
+
+        // il monitor: dentro c'è la stessa cella di prima, in scala e ritagliata
+        var schermo = $("<div class='schermo-torre'>").css("height", alto).insertAfter(torre);
+        var quadro = $("<div class='quadro' aria-hidden='true'>").appendTo(schermo).append(camera);
+        camera.css("top", (alto - 1000) / 2);
+        var fosforo = $("<i class='fosforo'></i><i class='righe'></i><i class='vetro-torre'></i>").appendTo(quadro);
+        var nome = $("<p class='torre-nome' aria-hidden='true'>").append(c_pallino(chi.colore),
+            $("<span>").text(chi.nome + " · " + c_maiuscola(chi.colore)))
+            .css({ fontSize: 17 / scala, left: 9 / scala, top: 9 / scala }).appendTo(schermo);
+
+        // dove stanno stanza e monitor con la cinepresa a ingrandimento z, centrata sul mio monitor.
+        // A z = 1900 / larghezza il monitor riempie lo schermo: è il fotogramma di prima
+        var zPieno = 1 / scala, zFine = 940 / m[2];
+        function inquadra(u) { // u da 0 (a tutto schermo) a 1 (nella stanza)
+            var z = zPieno * Math.pow(zFine / zPieno, u);
+            var x = 950 - centro.x * z, y = 500 - 75 * u - centro.y * z;
+            return {
+                stanza: "translate(" + x + "px," + y + "px) scale(" + z + ")",
+                schermo: "translate(" + (x + m[0] * z) + "px," + (y + m[1] * z) + "px) scale(" + z * scala + ")"
+            };
         }
 
+        var oggetti = camera.find(".oggetto-volo");
         if (ferma) {
-            camera.css("transform", c_inquadra(750, 440, 1.6));
-            luci.css("opacity", 1);
-            oggetti.each(function (i) {
-                $(this).addClass("spento").css({ opacity: 1,
-                    transform: aTerra(620 + (i % 6) * 62 - (i > 5 ? 20 : 0), i) });
-            });
+            camera.css("transform", c_inquadra(720, 420, 1.7));
+            oggetti.remove();
+            fosforo.css("opacity", 1);
+            camera.css("filter", "contrast(1.22) brightness(1.12)");
+            c_guarda(camera, null, 0, 0, 0, .001);
+            torre.css("transform", inquadra(1).stanza);
+            schermo.css("transform", inquadra(1).schermo);
+            nome.css("opacity", 1);
         }
         else {
-            // dove si trova ogni cosa nell'istante del blocco
+            // arretramento: tanti passi uguali per stanza e monitor, così restano incollati
+            var passiStanza = [], passiSchermo = [];
+            for (var k = 0; k <= 40; k++) {
+                var t = k / 40, posa = inquadra(t * t * (3 - 2 * t));
+                passiStanza.push({ transform: posa.stanza });
+                passiSchermo.push({ transform: posa.schermo });
+            }
+            c_anima(torre, passiStanza, INDIETRO, FERMO - INDIETRO);
+            c_anima(schermo, passiSchermo, INDIETRO, FERMO - INDIETRO);
+            c_anima(nome, [{ opacity: 0 }, { opacity: 1 }], 2.8, .5);
+
+            // dove si trova ogni cosa nell'istante del taglio
             function fotografa(nodo) {
                 var tutte = nodo.getAnimations();
-                tutte.forEach(function (a) { a.pause(); a.currentTime = BLOCCO * 1000; });
-                var stile = getComputedStyle(nodo).transform;
+                tutte.forEach(function (a) { a.pause(); a.currentTime = TAGLIO * 1000; });
+                var stile = getComputedStyle(nodo);
+                var foto = { transform: stile.transform, opacity: stile.opacity };
                 tutte.forEach(function (a) { a.currentTime = 0; a.play(); });
-                return stile;
+                return foto;
             }
-            var sommaX = 0;
+            // tutto si ferma
+            var fermati = [];
             oggetti.each(function () {
-                var qui = fotografa(this), m = new DOMMatrix(qui);
-                sommaX += m.e;
-                c_anima($(this), [{ opacity: 1, transform: qui }, { opacity: 1, transform: qui }],
-                    BLOCCO, CADUTA - BLOCCO, "linear", "forwards");
-                c_anima($(this), [{ opacity: 1, transform: qui }, { opacity: 1, transform: aTerra(m.e) }],
-                    CADUTA + caso() * .08, .45, "cubic-bezier(.55,0,1,.6)", "forwards");
-                c_anima($(this).children(), [{ filter: "none" }, { filter: "grayscale(.8) brightness(.7)" }],
-                    CADUTA + .45, .5, "ease-out", "forwards");
+                var qui = fotografa(this);
+                c_anima($(this), [qui, qui], TAGLIO, c_DURATA_SCENA / 1000 - TAGLIO, "linear", "forwards");
+                if (Number(qui.opacity) > 0) fermati.push({ nodo: $(this), matrice: new DOMMatrix(qui.transform) });
             });
-            var vista = fotografa(camera[0]);
-            c_anima(camera, [{ transform: vista, easing: "cubic-bezier(.1,.7,.2,1)" },
-                { transform: c_inquadra(750, 420, 1.65), offset: .14, easing: "linear" },
-                { transform: c_inquadra(750, 420, 1.66), offset: .28, easing: "cubic-bezier(.4,0,.2,1)" },
-                { transform: c_inquadra(750, 450, 1.6) }], BLOCCO, 2.2, "linear", "forwards");
+            var vista = fotografa(camera[0]).transform;
+            c_anima(camera, [{ transform: vista }, { transform: vista }], TAGLIO,
+                c_DURATA_SCENA / 1000 - TAGLIO, "linear", "forwards");
 
-            // un lampo solo, breve e non accecante
-            var lampo = $("<i class='lampo' aria-hidden='true'>").appendTo(scena);
-            c_anima(lampo, [{ opacity: 0 }, { opacity: .45, offset: .2 }, { opacity: 0 }], BLOCCO, .5, "ease-out");
-            luci.each(function () { c_anima($(this), [{ opacity: 0 }, { opacity: 1 }], BLOCCO, .15, "ease-out"); });
-            // l'iride scatta verso i floppy
-            var guardaX = sommaX / oggetti.length < c_CENTRO.x ? -32 : 32;
-            c_guarda(camera, null, guardaX, 4, BLOCCO + .05, .12);
+            // taglio secco: ora è un'immagine di sorveglianza, e l'occhio guarda fuori
+            c_anima(fosforo.eq(0), [{ opacity: 0 }, { opacity: 1 }], TAGLIO, .001);
+            c_anima(fosforo.eq(1), [{ opacity: 0 }, { opacity: 1 }], TAGLIO, .001);
+            c_anima(fosforo.eq(2), [{ opacity: 0 }, { opacity: 1 }], TAGLIO, .001);
+            c_anima(camera, [{ filter: "none" }, { filter: "contrast(1.22) brightness(1.12)" }], TAGLIO, .001);
+            c_guarda(camera, null, 0, 0, TAGLIO, .001);
+            // i floppy sono un po' più luminosi, per leggerli anche nel monitor
+            oggetti.children(".floppy").each(function () {
+                c_anima($(this), [{ filter: "none" }, { filter: "brightness(1.35) contrast(1.15) drop-shadow(0 0 7px #000)" }], TAGLIO, .001);
+            });
+
+            // i floppy vengono sequestrati uno alla volta: prima il riquadro, poi spariscono
+            var intervallo = Math.min(.25, .62 / Math.max(1, fermati.length - 1));
+            fermati.forEach(function (f, i) {
+                var q = f.matrice, quando = 3.4 + i * intervallo;
+                var larg = 90 * Math.hypot(q.a, q.b) + 26, alt = 95 * Math.hypot(q.c, q.d) + 26;
+                var marca = $("<i class='marca'>").css({ left: q.e - larg / 2, top: q.f - alt / 2,
+                    width: larg, height: alt }).appendTo(f.nodo.parent());
+                c_anima(marca, [{ opacity: 1 }, { opacity: 1 }], quando, .18, "linear", "none");
+                c_anima(f.nodo, [{ opacity: 0 }, { opacity: 0 }], quando + .18, .001, "linear", "forwards");
+            });
         }
 
-        var titolo = $("<h2 class='titolo-visto'>").text("Sei stato visto.").appendTo(scena);
-        if (ferma) c_anima(titolo, [{ opacity: 0 }, { opacity: 1 }], .4, .5);
-        else {
-            c_anima(titolo, [{ opacity: 0, transform: "scale(1.25)" }, { opacity: 1, transform: "none" }],
-                CADUTA, .22, "cubic-bezier(.2,.8,.2,1)");
-        }
-        c_riga_scena(scena, $("<span>").text("frammenti persi: tutti  //  +1 Marchio"), ferma ? .6 : 2.9);
+        // l'unica scritta, in basso
+        var visto = $("<b>").text("Sei stato visto.");
+        var perso = $("<span>").text("  frammenti persi: tutti // +1 Marchio");
+        c_riga_scena(scena, $("<span>").append(visto, perso), ferma ? .4 : 3.3);
+        if (!ferma) c_anima(perso, [{ opacity: 0 }, { opacity: 1 }], 3.45, .2);
     });
+    // la riga resta più a lungo: la dissolvenza finale è più corta
+    var disegna = evento.disegna;
+    evento.disegna = function (el) {
+        disegna.call(evento, el);
+        var fine = c_DURATA_SCENA / 1000;
+        c_anima(el.find(".filmato"), [{ opacity: 1 }, { opacity: 1, offset: .5 }, { opacity: 0 }],
+            fine - .3, .3, "linear", "forwards");
+    };
     evento.tipo = "visto";
     return evento;
 }

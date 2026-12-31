@@ -908,20 +908,30 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 .filmato .camera .pezzo-volante { position: absolute; left: 0; top: 0; width: 1900px; height: 1000px; }
 .filmato.caldo #manifesto .foglio { fill: #140e08; }
 .filmato.caldo #manifesto .pezzo image { filter: sepia(.35) saturate(.9) brightness(.9); }
-/* Sei stato visto: il verde si spegne, la luce della torre taglia la stanza */
-.filmato .camera .grigio { position: absolute; left: 0; top: 0; width: 1900px; height: 1000px; background: #808080; mix-blend-mode: saturation; opacity: 0; }
-.filmato .camera .grigio + .fascio { opacity: 0; }
-.filmato .camera .fascio {
-    position: absolute; left: 0; top: 0; width: 1900px; height: 1000px;
-    background: linear-gradient(rgba(225,238,255,.5) 188px, rgba(225,238,255,.22) 560px, rgba(225,238,255,.06) 860px);
-    clip-path: polygon(618px 188px, 823px 223px, 1040px 1000px, 250px 1000px);
+/* Sei stato visto: la cella diventa un monitor nella stanza del Guardiano */
+.stanza-torre { position: absolute; left: 0; top: 0; width: 1900px; height: 1000px; transform-origin: 0 0; background: url("../img/stanza-guardiano.jpg?v=3") 0 0 / 1900px 1000px; }
+.stanza-torre i { position: absolute; }
+.torre-buio { inset: 0; }
+.torre-spento { background: #050a08; }
+/* la luce del mio monitor, solo verso l'esterno */
+.torre-alone { box-shadow: 0 0 26px 6px rgba(100,255,165,.3), 0 0 110px 40px rgba(60,220,130,.16); }
+.torre-riflesso { width: 660px; height: 190px; background: radial-gradient(closest-side, rgba(90,240,150,.17), transparent); }
+.schermo-torre { position: absolute; left: 0; top: 0; width: 1900px; transform-origin: 0 0; }
+.schermo-torre .quadro { position: absolute; inset: 0; overflow: hidden; background: #000; isolation: isolate; }
+.schermo-torre .quadro > i { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.quadro .fosforo { background: #6fae8a; mix-blend-mode: color; }
+.quadro .righe { background: repeating-linear-gradient(rgba(0,0,0,.34) 0 2px, transparent 2px 6px); }
+.quadro .vetro-torre { border: 5px solid rgba(190,255,215,.32); }
+.torre-nome { position: absolute; display: flex; align-items: center; padding: 0 .35em; white-space: nowrap; background: rgba(4,11,8,.86); color: var(--testo); opacity: 0; }
+.torre-nome .pallino { width: .6em; height: .6em; margin-right: .4em; }
+/* gli angolini che segnano un floppy prima del sequestro */
+.marca {
+    position: absolute; opacity: 0; --a: linear-gradient(#c8ffdd, #c8ffdd);
+    background: var(--a) 0 0 / 32px 8px, var(--a) 0 0 / 8px 32px, var(--a) 100% 0 / 32px 8px, var(--a) 100% 0 / 8px 32px,
+        var(--a) 0 100% / 32px 8px, var(--a) 0 100% / 8px 32px, var(--a) 100% 100% / 32px 8px, var(--a) 100% 100% / 8px 32px;
+    background-repeat: no-repeat;
 }
-.lampo { position: absolute; inset: 0; background: #dce8ff; opacity: 0; }
-.oggetto-volo.spento .floppy { filter: grayscale(.8) brightness(.7); }
-.titolo-visto {
-    position: absolute; left: 0; right: 0; top: 96px; text-align: center; font-size: 170px; line-height: 1; color: #eef4ff;
-    text-shadow: 7px 7px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000;
-}
+.scena-visto .riga-scena b { font-weight: normal; color: #fff; }
 
 .riquadro-o1 h2 { font-size: 56px; margin-top: 40px; display: flex; align-items: center; }
 #banner-ordine { position: absolute; left: 0; top: 0; width: 1900px; height: 160px; z-index: 25; background: var(--nero); border-bottom: 4px solid var(--verde); display: flex; align-items: center; justify-content: center; font-family: var(--font-titoli); font-size: 56px; }
