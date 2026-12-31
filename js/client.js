@@ -34,6 +34,9 @@ var c_NOMI_FASI = {
 var c_COLORI = ["rosso", "blu", "arancione", "giallo", "rosa"];
 var c_NUMERO_SCHEDA = { rosso: 1, blu: 2, arancione: 3, giallo: 4, rosa: 5 };
 
+// le scene animate a fine scelta durano tutte uguali (millisecondi)
+var c_DURATA_SCENA = 5000;
+
 // pannelli mostrati dentro il monitor a tubo (classe "crt")
 var c_TIPI_CRT = ["detenuto", "round", "chat", "log", "ordini"];
 
@@ -83,6 +86,8 @@ function c_stato_iniziale() {
         // prigioniero
         inventario: [], marchi: 0, lasciapassare: false, bigliettini: [], nonLetti: 0,
         azione: null, destinatario: null, selezione: {}, esitoTesto: "", occhi: null,
+        // cosa è stato passato in questo round, per la scena {colori, biglietto}
+        passaggio: null,
         // pannello della cella aperto, bigliettini da evidenziare, O2 chiusa dal prigioniero
         pannelloCella: null, daLeggere: 0, o2Chiuso: false, o2Momento: null,
         // Guardiano
@@ -144,6 +149,9 @@ $("#biglietto").on("input", function () { c_disegna_conferma_prigioniero(); });
 $("#conferma-prigioniero").on("click", function () {
     if (!c_azione_valida()) return;
     var a = c_s.azione;
+    // il master dirà solo quanti frammenti: i colori li ricordiamo qui
+    c_s.passaggio = a !== "passare" ? null
+        : { colori: c_lista_selezione(), biglietto: $("#biglietto").val().trim() !== "" };
     c_invia_conferma("conferma_azione",
         a,
         a === "passare" ? c_s.destinatario : null,
@@ -436,6 +444,7 @@ batur.onChangeReceived("cambia_fase", function (fase, round, secondi) {
         // nuovo round
         c_s.memoriaPrima = c_s.memoria;
         c_s.esitoTesto = "";
+        c_s.passaggio = null;
         c_s.osservate = [];
         c_s.visti = [];
         c_s.rapporti = c_s.rapporti && c_s.rapporti.round === round ? c_s.rapporti : null;
@@ -599,12 +608,18 @@ batur.onChangeReceived("esito_azione", function (azione, destinatario, quanti) {
     }
     else c_s.esitoTesto = "Ricostruzione eseguita";
 
+    // Passare ha la sua scena animata; le altre azioni per ora il riquadro
+    if (azione === "passare") {
+        c_accoda_evento(c_scena_passare(destinatario, quanti));
+        c_disegna_cella();
+        return;
+    }
+
     var passi = {
         obbedire: ["La routine imposta, sotto lo sguardo del manifesto", "Il gesto si ripete, identico", "Un frammento cade nella mano"],
-        passare: ["I frammenti scelti scivolano nella fessura del muro", "Passano nella cella del vicino", "La fessura si richiude"],
         ricostruire: ["3 frammenti sul tavolo", "Si fondono in un ricordo", ""]
     }[azione];
-    var colore = azione === "passare" ? c_prigioniero(destinatario).colore : c_s.colore;
+    var colore = c_s.colore;
     var evento = { durata: 4000, tipo: "azione" };
     var riquadro = null;
     evento.disegna = function (el) {
@@ -946,6 +961,154 @@ function c_evento_successivo() {
 function c_chiudi_eventi() {
     c_coda_eventi = [];
     c_evento_successivo();
+}
+
+
+//----------------------------------------------------------------------------------
+// FUNZIONI: scene animate (dentro O1)
+// Gli elementi vivono tutti dentro #o1: quando l'evento si chiude spariscono,
+// e con loro le animazioni. Non servono altri timer. I tempi sono in secondi.
+
+function c_anima(nodo, passi, inizio, durata, curva, fill) {
+    return nodo[0].animate(passi,
+        { delay: inizio * 1000, duration: durata * 1000, easing: curva || "linear", fill: fill || "both" });
+}
+
+// base comune: la cella inquadrata da una "cinepresa", bande da film e dissolvenze.
+// monta(scena, camera) aggiunge il resto
+function c_scena(nome, monta) {
+    return {
+        durata: c_DURATA_SCENA, tipo: "azione",
+        disegna: function (el) {
+            var fine = c_DURATA_SCENA / 1000;
+            var scena = $("<div class='filmato'>").addClass(nome).toggleClass("caldo", c_s.ruolo === "informatore");
+            var camera = $("<div class='camera' aria-hidden='true'>").append("<div class='stanza'>").appendTo(scena);
+            // il poster com'è adesso, con i pezzi di Memoria. Sparisce con la scena:
+            // gli id doppi non disturbano, perché l'originale viene prima nella pagina
+            camera.append($("<div>").append($("#manifesto").clone()));
+            scena.append("<i class='banda su' aria-hidden='true'></i><i class='banda giu' aria-hidden='true'></i>")
+                .appendTo(el);
+            monta(scena, camera);
+            c_anima(scena, [{ opacity: 0 }, { opacity: 1 }], 0, .3, "ease-out");
+            c_anima(scena, [{ opacity: 1 }, { opacity: 0 }], fine - .3, .3, "ease-in", "forwards");
+            if (c_senza_movimento()) return;
+            c_anima(scena.find(".banda.su"), [{ transform: "translateY(-100%)" }, { transform: "none" }], 0, .6, "ease-out");
+            c_anima(scena.find(".banda.giu"), [{ transform: "translateY(100%)" }, { transform: "none" }], 0, .6, "ease-out");
+        }
+    };
+}
+
+// la cinepresa guarda il punto (x, y) della stanza, ingrandito z volte
+function c_inquadra(x, y, z) {
+    return "translate(" + (950 - x * z) + "px," + (500 - y * z) + "px) scale(" + z + ")";
+}
+
+// la riga dell'esito, in stile terminale
+function c_riga_scena(scena, contenuto, inizio) {
+    var riga = $("<p class='riga-scena'>").append($("<span aria-hidden='true'>").text("> "), contenuto,
+        "<i class='cursore' aria-hidden='true'></i>").appendTo(scena);
+    c_anima(riga, c_senza_movimento() ? [{ opacity: 0 }, { opacity: 1 }]
+        : [{ opacity: 0, transform: "translateY(24px)" }, { opacity: 1, transform: "none" }],
+        inizio, .5, "cubic-bezier(.2,.7,.2,1)");
+}
+
+// Passare: i floppy lasciano la mensola, escono dalla porta e girano verso il vicino
+function c_scena_passare(destinatario, quanti) {
+    var p = c_s.passaggio;
+    // senza memoria (per esempio dopo una riconnessione): floppy del proprio colore
+    if (!p || p.colori.length !== quanti) p = { colori: [], biglietto: false };
+    var oggetti = [];
+    for (var i = 0; i < Math.min(quanti, 14); i++) oggetti.push(p.colori[i] || c_s.colore);
+    if (p.biglietto) oggetti.splice(1, 0, "biglietto");
+
+    // il lato del vicino è quello che si vede sulla mappa dell'anello
+    var posto = c_posizioni_anello(c_s.anello, c_s.numero)
+        .find(function (x) { return x.numero === destinatario; });
+    var verso = posto && posto.x < -.1 ? -1 : 1; // -1 sinistra, 1 destra
+    var chi = c_prigioniero(destinatario);
+
+    return c_scena("scena-passare", function (scena, camera) {
+        var ferma = c_senza_movimento();
+        // il varco ritaglia ciò che è oltre la porta: chi gira l'angolo sparisce
+        var varco = $("<div class='varco'>").appendTo(camera);
+        var volo = $("<div>").appendTo(camera);
+        var lato = verso < 0 ? "sinistra" : "destra";
+        var luci = $("<i class='luce-varco'>").appendTo(varco)
+            .add($("<i class='luce-lato' aria-hidden='true'>").appendTo(scena))
+            .addClass(lato + " c-" + chi.colore);
+        luci.each(function () {
+            c_anima($(this), [{ opacity: 0 }, { opacity: this.className.indexOf("varco") > 0 ? .5 : .38 }],
+                ferma ? .4 : 3.2, .9, "ease-in-out");
+        });
+
+        if (ferma) camera.css("transform", c_inquadra(690, 395, 1.75));
+        else {
+            c_anima(camera, [{ transform: c_inquadra(655, 500, 1.45), easing: "cubic-bezier(.45,0,.2,1)" },
+                { transform: c_inquadra(690, 395, 1.75), offset: .3, easing: "ease-out" },
+                { transform: c_inquadra(700, 390, 1.82) }], 0, c_DURATA_SCENA / 1000);
+        }
+
+        // più sono, più partono ravvicinati: l'ultimo esce entro 3,4 secondi
+        var intervallo = Math.min(.35, .65 / Math.max(1, oggetti.length - 1));
+        var caso = c_generatore(quanti + 7);
+        oggetti.forEach(function (cosa, i) {
+            function crea(dove) {
+                var o = $("<div class='oggetto-volo'>");
+                if (cosa === "biglietto") {
+                    var foglio = $("#bigliettini .disegno").clone();
+                    foglio.find(".ombra").remove();
+                    o.addClass("foglietto").append(foglio);
+                }
+                else o.append(c_floppy(cosa));
+                return o.appendTo(dove);
+            }
+            if (ferma) { // in fila davanti alla porta, al massimo 5 per riga
+                var riga = Math.floor(i / 5), inRiga = Math.min(5, oggetti.length - riga * 5);
+                crea(volo).css({ opacity: 1, transform: c_posa(722 + (i % 5 - (inRiga - 1) / 2) * 50,
+                    360 + riga * 52, (i % 2 ? 6 : -6), .5, .5) });
+                return;
+            }
+            var parte = 1.2 + i * intervallo;
+            var da = { x: 298 + (caso() - .5) * 40, y: 474 - caso() * 8 };
+            var su = { x: 450 + (caso() - .5) * 90, y: 190 + (caso() - .5) * 110 };
+            var porta = { x: 722 + (caso() - .5) * 36, y: 355 + (caso() - .5) * 70 };
+            var giro = (caso() - .5) * 50;
+
+            // primo tratto: arco nella stanza, dalla mensola al centro della porta
+            var arco = [];
+            for (var k = 0; k <= 16; k++) {
+                var t = k / 16, u = t * t * (3 - 2 * t), v = 1 - u;
+                var scala = 1 - .42 * u;
+                arco.push({
+                    offset: t, opacity: k ? 1 : 0,
+                    transform: c_posa(v * v * da.x + 2 * u * v * su.x + u * u * porta.x,
+                        v * v * da.y + 2 * u * v * su.y + u * u * porta.y,
+                        -10 * v + giro * Math.sin(Math.PI * u) + verso * 8 * u,
+                        scala, scala * Math.min(1, .4 + u * 3)) // all'inizio è disteso
+                });
+            }
+            var a = crea(volo);
+            c_anima(a, arco, parte, 1.05);
+            c_anima(a, [{ opacity: 0 }, { opacity: 0 }], parte + 1.05, .01, "linear", "forwards");
+
+            // secondo tratto: oltre la soglia, gira verso il lato del vicino
+            var fuori = verso < 0 ? 585 : 865;
+            c_anima(crea(varco), [
+                { opacity: 1, transform: arco[16].transform },
+                { opacity: 1, transform: c_posa(porta.x + (fuori - porta.x) * .3, porta.y + 4, verso * 12, .46, .52) },
+                { opacity: 1, transform: c_posa(fuori, porta.y + 22, verso * 18, .2, .4) }
+            ], parte + 1.05, .5, "cubic-bezier(.4,.1,.8,.7)", "forwards");
+        });
+
+        var testo = $("<span>").append(quanti + (quanti === 1 ? " frammento a " : " frammenti a "),
+            c_nome_completo(destinatario));
+        c_riga_scena(scena, testo, ferma ? .6 : 3.4);
+    });
+}
+
+// posizione di un oggetto in volo: centro, rotazione, scala orizzontale e verticale
+function c_posa(x, y, gradi, sx, sy) {
+    return "translate(" + x + "px," + y + "px) rotate(" + gradi + "deg) scale(" + sx + "," + sy + ")";
 }
 
 

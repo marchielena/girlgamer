@@ -270,7 +270,11 @@
         },
         "Eventi O1": {
             "Obbedire": function () { evento(); t("esito_azione", "obbedire", null, 0); },
-            "Passare": function () { evento(); t("esito_azione", "passare", 1, 2); },
+            "Passare": function () { passare(1, ["rosso", "blu"]); },
+            "Passare con biglietto": function () { passare(4, ["rosso", "rosso", "arancione"], true); },
+            "Passare (tanti)": function () {
+                passare(1, ["rosso", "rosso", "rosso", "blu", "blu", "arancione", "arancione", "giallo", "giallo", "rosa"]);
+            },
             "Ricostruire": function () { evento(); t("esito_azione", "ricostruire", null, 3); t("aggiorna_memoria", 3, 6); },
             "Ricostr. contaminata": function () { evento(); t("esito_azione", "ricostruire", null, 3); t("aggiorna_memoria", 1, 6); },
             "Sei stato visto": function () { evento(); t("sei_stato_visto", "passare"); },
@@ -301,6 +305,13 @@
     function evento() {
         prigioniero();
         t("cambia_fase", "risoluzione", 4, null);
+    }
+
+    // il client ricorda cosa ha passato quando conferma: qui lo si finge
+    function passare(a, colori, biglietto) {
+        evento();
+        c_s.passaggio = { colori: colori, biglietto: !!biglietto };
+        t("esito_azione", "passare", a, colori.length);
     }
 
     // --- il pannello, fuori da #gioco, spostabile e richiudibile ---

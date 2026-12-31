@@ -863,6 +863,43 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 #o1.intero { background: rgba(3,6,5,.98); flex-direction: column; gap: 24px; text-align: center; font-size: 34px; }
 #o1.intero h2 { font-size: 100px; }
 #o1.intero .pallino { width: 40px; height: 40px; }
+/* scene animate a tutto schermo (i movimenti sono in client.js) */
+#o1:has(.filmato) { background: transparent; }
+.filmato { position: absolute; inset: 0; overflow: hidden; background: var(--nero); }
+.filmato .camera, .filmato .camera > div { position: absolute; left: 0; top: 0; width: 1900px; height: 1000px; }
+.filmato .camera { transform-origin: 0 0; }
+.filmato .camera .stanza { background: url("../img/stanza-prigioniero.jpg?v=2") 0 0 / 1900px 1000px; }
+.filmato.caldo .stanza { filter: sepia(.55) saturate(1.15) brightness(1.08); }
+.banda { position: absolute; left: 0; width: 1900px; height: 70px; background: #000; }
+.banda.su { top: 0; }
+.banda.giu { bottom: 0; }
+/* il vano della porta, nelle coordinate della stanza */
+.filmato .camera .varco { clip-path: polygon(618px 188px, 823px 223px, 827px 561px, 647px 583px); }
+.oggetto-volo { position: absolute; left: -45px; top: -48px; width: 90px; height: 95px; opacity: 0; }
+.oggetto-volo .floppy { display: block; width: 100%; filter: drop-shadow(0 -2px 0 rgba(169,255,202,.6)) drop-shadow(7px 10px 0 rgba(0,0,0,.6)); }
+.oggetto-volo.foglietto .disegno { left: -25px; width: 140px; filter: drop-shadow(5px 8px 0 rgba(0,0,0,.6)); }
+/* la luce del colore del vicino, dal lato da cui sono usciti */
+.luce-lato, .luce-varco { position: absolute; opacity: 0; }
+.luce-lato { top: 70px; bottom: 70px; width: 620px; }
+.luce-varco { left: 618px; top: 188px; width: 209px; height: 395px; }
+.luce-lato.sinistra { left: 0; }
+.luce-lato.destra { right: 0; }
+.luce-lato.destra, .luce-varco.destra { --verso: 270deg; }
+.luce-lato.c-rosso, .luce-varco.c-rosso { background: linear-gradient(var(--verso, 90deg), var(--rosso), transparent); }
+.luce-lato.c-blu, .luce-varco.c-blu { background: linear-gradient(var(--verso, 90deg), var(--blu), transparent); }
+.luce-lato.c-arancione, .luce-varco.c-arancione { background: linear-gradient(var(--verso, 90deg), var(--arancione), transparent); }
+.luce-lato.c-giallo, .luce-varco.c-giallo { background: linear-gradient(var(--verso, 90deg), var(--giallo), transparent); }
+.luce-lato.c-rosa, .luce-varco.c-rosa { background: linear-gradient(var(--verso, 90deg), var(--rosa), transparent); }
+.riga-scena {
+    position: absolute; left: 0; right: 0; bottom: 100px; width: max-content; margin: 0 auto; padding: 12px 26px;
+    display: flex; align-items: center; white-space: pre; font-size: 34px; color: var(--verde);
+    background: repeating-linear-gradient(rgba(0,0,0,.28) 0 1px, transparent 1px 4px), #04100a;
+    border: 2px solid var(--verde);
+}
+.riga-scena .nome { display: inline-flex; align-items: center; color: var(--testo); }
+.riga-scena .nome .pallino { width: 18px; height: 18px; }
+.riga-scena .cursore { width: 16px; height: 30px; margin-left: 10px; }
+
 .passi { display: flex; gap: 14px; }
 .passi div { flex: 1; height: 200px; border: 2px solid var(--linea); padding: 14px; display: flex; flex-direction: column; justify-content: space-between; animation: appari .5s both; }
 .passi div:nth-child(2) { animation-delay: .9s; }
