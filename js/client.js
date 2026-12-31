@@ -86,8 +86,8 @@ function c_stato_iniziale() {
         // prigioniero
         inventario: [], marchi: 0, lasciapassare: false, bigliettini: [], nonLetti: 0,
         azione: null, destinatario: null, selezione: {}, esitoTesto: "", occhi: null,
-        // cosa è stato passato in questo round, per la scena {colori, biglietto}
-        passaggio: null,
+        // floppy usati in questo round, per le scene {colori, biglietto, destinatario}
+        usati: null,
         // pannello della cella aperto, bigliettini da evidenziare, O2 chiusa dal prigioniero
         pannelloCella: null, daLeggere: 0, o2Chiuso: false, o2Momento: null,
         // Guardiano
@@ -150,8 +150,10 @@ $("#conferma-prigioniero").on("click", function () {
     if (!c_azione_valida()) return;
     var a = c_s.azione;
     // il master dirà solo quanti frammenti: i colori li ricordiamo qui
-    c_s.passaggio = a !== "passare" ? null
-        : { colori: c_lista_selezione(), biglietto: $("#biglietto").val().trim() !== "" };
+    c_s.usati = a === "obbedire" ? null : {
+        colori: c_lista_selezione(), destinatario: c_s.destinatario,
+        biglietto: a === "passare" && $("#biglietto").val().trim() !== ""
+    };
     c_invia_conferma("conferma_azione",
         a,
         a === "passare" ? c_s.destinatario : null,
@@ -444,7 +446,7 @@ batur.onChangeReceived("cambia_fase", function (fase, round, secondi) {
         // nuovo round
         c_s.memoriaPrima = c_s.memoria;
         c_s.esitoTesto = "";
-        c_s.passaggio = null;
+        c_s.usati = null;
         c_s.osservate = [];
         c_s.visti = [];
         c_s.rapporti = c_s.rapporti && c_s.rapporti.round === round ? c_s.rapporti : null;
@@ -608,57 +610,17 @@ batur.onChangeReceived("esito_azione", function (azione, destinatario, quanti) {
     }
     else c_s.esitoTesto = "Ricostruzione eseguita";
 
-    // Passare ha la sua scena animata; le altre azioni per ora il riquadro
-    if (azione === "passare") {
-        c_accoda_evento(c_scena_passare(destinatario, quanti));
-        c_disegna_cella();
-        return;
-    }
-
-    var passi = {
-        obbedire: ["La routine imposta, sotto lo sguardo del manifesto", "Il gesto si ripete, identico", "Un frammento cade nella mano"],
-        ricostruire: ["3 frammenti sul tavolo", "Si fondono in un ricordo", ""]
-    }[azione];
-    var colore = c_s.colore;
-    var evento = { durata: 4000, tipo: "azione" };
-    var riquadro = null;
-    evento.disegna = function (el) {
-        riquadro = $("<div class='riquadro-o1'>").appendTo(el);
-        evento.ridisegna();
-    };
-    evento.ridisegna = function () {
-        if (!riquadro) return;
-        var testo = c_s.esitoTesto;
-        var terzo = passi[2];
-        if (azione === "ricostruire") {
-            testo = "Memoria " + c_s.memoria + " di " + c_s.tessereTotali;
-            terzo = c_s.memoria < c_s.memoriaPrima ? "Un pezzo della Memoria si stacca"
-                : c_s.memoria > c_s.memoriaPrima ? "Un pezzo della Memoria copre il poster" : "La Memoria non cambia";
-        }
-        var lista = $("<div class='passi'>");
-        [passi[0], passi[1], terzo].forEach(function (t, i) {
-            lista.append($("<div>").append($("<b>").text(i + 1), $("<span>").text(t)));
-        });
-        riquadro.empty().append($("<p class='etichetta'>").text("Animazione di " + c_NOMI_AZIONI[azione]),
-            lista, $("<h2>").append(c_pallino(colore), $("<span>").text(testo)));
-    };
-    c_accoda_evento(evento);
+    c_accoda_evento(azione === "passare" ? c_scena_passare(destinatario, quanti)
+        : azione === "obbedire" ? c_scena_obbedire() : c_scena_ricostruire());
     c_disegna_cella();
 });
 
 batur.onChangeReceived("sei_stato_visto", function (azione) {
     c_s.esitoTesto = "Sei stato visto.";
-    // l'animazione dell'azione si interrompe
+    // la scena dell'azione, se è già partita, viene sostituita
     c_coda_eventi = c_coda_eventi.filter(function (e) { return e.tipo !== "azione"; });
     if (c_evento && c_evento.tipo === "azione") c_evento_successivo();
-    c_accoda_evento({
-        durata: 3000, intero: true,
-        disegna: function (el) {
-            el.append($("<h2>").text("Sei stato visto."),
-                $("<p>").text("Hai perso tutti i frammenti. +1 Marchio"),
-                $("<p>").text("Azione interrotta: " + c_NOMI_AZIONI[azione]));
-        }
-    });
+    c_accoda_evento(c_scena_visto(azione));
     c_disegna_cella();
 });
 
@@ -946,6 +908,7 @@ function c_accoda_evento(evento) {
 
 function c_evento_successivo() {
     clearTimeout(c_timeout_evento);
+    if (c_evento && c_evento.chiudi) c_evento.chiudi(); // ferma i suoi timer
     c_evento = c_coda_eventi.shift() || null;
     var el = $("#o1").empty();
     el.prop("hidden", !c_evento);
@@ -978,17 +941,15 @@ function c_anima(nodo, passi, inizio, durata, curva, fill) {
 // monta(scena, camera) aggiunge il resto
 function c_scena(nome, monta) {
     return {
-        durata: c_DURATA_SCENA, tipo: "azione",
+        durata: c_DURATA_SCENA, tipo: "azione", monta: monta,
         disegna: function (el) {
             var fine = c_DURATA_SCENA / 1000;
             var scena = $("<div class='filmato'>").addClass(nome).toggleClass("caldo", c_s.ruolo === "informatore");
             var camera = $("<div class='camera' aria-hidden='true'>").append("<div class='stanza'>").appendTo(scena);
-            // il poster com'è adesso, con i pezzi di Memoria. Sparisce con la scena:
-            // gli id doppi non disturbano, perché l'originale viene prima nella pagina
-            camera.append($("<div>").append($("#manifesto").clone()));
+            camera.append($("<div>").append(c_copia_poster()));
             scena.append("<i class='banda su' aria-hidden='true'></i><i class='banda giu' aria-hidden='true'></i>")
                 .appendTo(el);
-            monta(scena, camera);
+            this.monta(scena, camera);
             c_anima(scena, [{ opacity: 0 }, { opacity: 1 }], 0, .3, "ease-out");
             c_anima(scena, [{ opacity: 1 }, { opacity: 0 }], fine - .3, .3, "ease-in", "forwards");
             if (c_senza_movimento()) return;
@@ -996,6 +957,35 @@ function c_scena(nome, monta) {
             c_anima(scena.find(".banda.giu"), [{ transform: "translateY(100%)" }, { transform: "none" }], 0, .6, "ease-out");
         }
     };
+}
+
+// i tagli dei pezzi copiati hanno bisogno di un nome nuovo, se no valgono quelli di S2
+var c_copie_taglio = 0;
+function c_rinomina_tagli(nodo) {
+    nodo.find("clipPath").each(function () {
+        var vecchio = this.id, nuovo = "taglio-copia-" + (++c_copie_taglio);
+        this.id = nuovo;
+        nodo.find('[clip-path="url(#' + vecchio + ')"]').attr("clip-path", "url(#" + nuovo + ")");
+    });
+    return nodo;
+}
+
+// il poster com'è adesso, con i pezzi di Memoria. Sparisce con la scena.
+// Il nome "manifesto" resta doppio per avere lo stesso stile: vale sempre il primo, quello di S2
+function c_copia_poster() {
+    var copia = c_rinomina_tagli($("#manifesto").clone());
+    copia.find("#iride").removeAttr("id").addClass("iride-scena");
+    copia.find("#mandorla").attr("id", "mandorla-scena");
+    copia.find('[clip-path="url(#mandorla)"]').attr("clip-path", "url(#mandorla-scena)");
+    c_mostra_pezzi(copia, c_poster.mostrati);
+    return copia;
+}
+
+function c_mostra_pezzi(poster, quanti) {
+    poster.find(".pezzo").removeClass("incolla cade").each(function (i) {
+        this.style.animationDelay = "";
+        this.style.display = i < quanti ? "" : "none";
+    });
 }
 
 // la cinepresa guarda il punto (x, y) della stanza, ingrandito z volte
@@ -1014,7 +1004,7 @@ function c_riga_scena(scena, contenuto, inizio) {
 
 // Passare: i floppy lasciano la mensola, escono dalla porta e girano verso il vicino
 function c_scena_passare(destinatario, quanti) {
-    var p = c_s.passaggio;
+    var p = c_s.usati;
     // senza memoria (per esempio dopo una riconnessione): floppy del proprio colore
     if (!p || p.colori.length !== quanti) p = { colori: [], biglietto: false };
     var oggetti = [];
@@ -1104,6 +1094,376 @@ function c_scena_passare(destinatario, quanti) {
             c_nome_completo(destinatario));
         c_riga_scena(scena, testo, ferma ? .6 : 3.4);
     });
+}
+
+// sguardo dell'iride nella copia del poster: da dove era a (x, y), in "durata" secondi
+function c_guarda(camera, da, x, y, inizio, durata) {
+    var iride = camera.find(".iride-scena");
+    c_anima(iride, [{ transform: da || getComputedStyle(iride[0]).transform },
+        { transform: "translate(" + x + "px," + y + "px)" }], inizio, durata, "cubic-bezier(.3,0,.2,1)", "forwards");
+}
+
+// il floppy appoggiato sulla pila, di piatto, in prospettiva come quelli dipinti
+var c_FLOPPY_DISTESO = "translate(302px,461px) matrix(.7,-.16,.52,.19,0,0)";
+
+// Obbedire: l'occhio si chiude, ti fissa, e un floppy del tuo colore cade sulla pila
+function c_scena_obbedire() {
+    var colore = c_s.colore;
+    return c_scena("scena-obbedire", function (scena, camera) {
+        var ferma = c_senza_movimento();
+        var informatore = c_s.ruolo === "informatore"; // per lui l'occhio guarda altrove
+        var x = informatore ? -30 : 0, y = informatore ? -3 : 0;
+        camera.find(".iride-scena").attr("transform", "translate(" + x + "," + y + ")");
+
+        var ombra = $("<i class='ombra-caduta'>").appendTo($("<div>").appendTo(camera));
+        var floppy = $("<div class='oggetto-volo'>").append(c_floppy(colore))
+            .appendTo($("<div>").appendTo(camera));
+        var testo = $("<span>").append("+1 frammento ", c_pallino(colore), $("<span>").text(colore));
+
+        if (ferma) {
+            camera.css("transform", c_inquadra(700, 430, 1.45));
+            floppy.css({ opacity: 1, transform: c_posa(300, 420, -8, .9, .9) });
+            ombra.css({ opacity: .55, transform: "translate(302px,466px)" });
+            c_riga_scena(scena, testo, .6);
+            return;
+        }
+
+        c_anima(camera, [
+            { transform: c_inquadra(800, 430, 1.35), easing: "cubic-bezier(.5,0,.2,1)" },
+            { transform: c_inquadra(1124, 400, 2.9), offset: .2, easing: "ease-in-out" },
+            { transform: c_inquadra(1124, 400, 3.2), offset: .43, easing: "cubic-bezier(.6,0,.25,1)" },
+            { transform: c_inquadra(455, 440, 2.1), offset: .56, easing: "ease-out" },
+            { transform: c_inquadra(455, 445, 2.18) }], 0, c_DURATA_SCENA / 1000);
+
+        // le palpebre: due forme dentro l'occhio che scendono e salgono una volta
+        var occhio = camera.find(".iride-scena").parent()[0];
+        [-1, 1].forEach(function (lato) {
+            var palpebra = $(c_svg("path", { "class": "palpebra-scena",
+                d: "M-80," + lato * 110 + "H80V0Q0," + lato * -14 + " -80,0Z" }, occhio));
+            var aperta = { transform: "translateY(" + lato * 58 + "px)" };
+            var chiusa = { transform: "translateY(0px)" };
+            c_anima(palpebra, [
+                { transform: aperta.transform, easing: "cubic-bezier(.5,0,.3,1)" },
+                { transform: chiusa.transform, offset: .38 },
+                { transform: chiusa.transform, offset: .55, easing: "cubic-bezier(.6,0,.3,1)" },
+                { transform: aperta.transform }], .95, 1.05);
+        });
+        // mentre è chiuso l'iride si sposta al centro: riaprendosi ti fissa
+        if (!informatore) c_guarda(camera, "translate(0px,0px)", 0, 0, 1.3, .05);
+
+        var caduta = "cubic-bezier(.55,0,1,.55)";
+        c_anima(floppy, [
+            { opacity: 1, transform: c_posa(320, 190, -28, 1.25, 1.25), easing: caduta },
+            { opacity: 1, transform: c_FLOPPY_DISTESO, offset: .62, easing: "cubic-bezier(.2,.7,.5,1)" },
+            { opacity: 1, transform: "translate(304px,438px) matrix(.73,-.24,.45,.3,0,0)", offset: .8, easing: caduta },
+            { opacity: 1, transform: c_FLOPPY_DISTESO }], 2.55, .85, "linear", "forwards");
+        // l'ombra si stringe man mano che il floppy si avvicina
+        c_anima(ombra, [
+            { opacity: 0, transform: "translate(302px,468px) scale(2)", easing: caduta },
+            { opacity: .6, transform: "translate(302px,466px) scale(1)", offset: .62 },
+            { opacity: .4, transform: "translate(302px,466px) scale(1.2)", offset: .8 },
+            { opacity: .6, transform: "translate(302px,466px) scale(1)" }], 2.55, .85);
+        c_riga_scena(scena, testo, 2.95);
+    });
+}
+
+// ---------- Ricostruire ----------
+
+// un pezzo di Memoria staccato dal poster: stessa sagoma e stessa immagine.
+// Con transform "none" sta esattamente al suo posto
+function c_pezzo_volante(indice, dove) {
+    var originale = c_poster.pezzi[indice];
+    var nodo = $("<div class='pezzo-volante'><svg id='manifesto' viewBox='0 0 1900 1000'></svg></div>");
+    var g = $(originale).clone();
+    nodo.find("svg").append(g);
+    c_rinomina_tagli(nodo);
+    g.removeClass("incolla cade").css({ display: "", animationDelay: "" });
+    var punti = $(originale).find(".carta").attr("points").trim().split(" ").map(function (p) {
+        return p.split(",").map(Number);
+    });
+    // il centro della carta: ci si ruota e si rimpicciolisce intorno
+    var centro = [0, 1].map(function (k) {
+        var v = punti.map(function (p) { return p[k]; });
+        return (Math.min.apply(null, v) + Math.max.apply(null, v)) / 2;
+    });
+    nodo.css("transform-origin", centro[0] + "px " + centro[1] + "px").appendTo(dove);
+    return { nodo: nodo, x: centro[0], y: centro[1] };
+}
+
+// il centro porta il pezzo in (x, y)
+function c_posa_pezzo(pezzo, x, y, gradi, scala) {
+    return "translate(" + (x - pezzo.x) + "px," + (y - pezzo.y) + "px) rotate(" + gradi + "deg) scale(" + scala + ")";
+}
+
+var c_FUSIONE = { x: 720, y: 385 }; // il punto della stanza dove i floppy diventano carta
+
+// Ricostruire: tre floppy girano insieme, diventano un pezzo di carta che va sul poster.
+// La Memoria si legge il più tardi possibile: quando la carta parte
+function c_scena_ricostruire() {
+    var p = c_s.usati;
+    var colori = p && p.colori.length === 3 ? p.colori : [c_s.colore, c_s.colore, c_s.colore];
+    var totali = c_poster.totali;
+    var prima = Math.min(c_s.memoriaPrima, totali);
+    var posto = Math.min(prima, totali - 1); // dove andrebbe il pezzo nuovo
+    var parti = {}, orologio = null, timer = null, mostrata = null, finale = [], aggiunti = [];
+
+    var evento = c_scena("scena-ricostruire", function (scena, camera) {
+        var ferma = c_senza_movimento();
+        var poster = camera.find("#manifesto");
+        c_mostra_pezzi(poster, prima);
+        var volo = $("<div>").appendTo(camera);
+        parti = { scena: scena, camera: camera, poster: poster, volo: volo, ferma: ferma };
+
+        colori.forEach(function (colore, i) {
+            var o = $("<div class='oggetto-volo'>").append(c_floppy(colore)).appendTo(volo);
+            var angolo = -Math.PI / 2 + i * 2 * Math.PI / 3;
+            if (ferma) {
+                o.css({ opacity: 1, transform: c_posa(c_FUSIONE.x + (i - 1) * 62, c_FUSIONE.y, (i - 1) * 9, .65, .65) });
+                return;
+            }
+            var parte = .4 + i * .12, giro = 1.15, unione = 2.25, passi = [];
+            for (var k = 0; k <= 36; k++) {
+                var t = parte + (unione - parte) * k / 36, x, y, a, scala;
+                if (t < giro) { // si alza dalla mensola
+                    var u = (t - parte) / (giro - parte), v = u * u * (3 - 2 * u), w = 1 - v;
+                    x = w * w * 300 + 2 * v * w * 430 + v * v * (c_FUSIONE.x + 115 * Math.cos(angolo));
+                    y = w * w * 470 + 2 * v * w * 200 + v * v * (c_FUSIONE.y + 115 * Math.sin(angolo));
+                    a = -12 * w;
+                    scala = 1 - .2 * v;
+                }
+                else { // gira e si stringe, sempre più veloce
+                    var g = (t - giro) / (unione - giro), r = 115 * (1 - g * g * g);
+                    x = c_FUSIONE.x + r * Math.cos(angolo + 7 * g * g);
+                    y = c_FUSIONE.y + r * Math.sin(angolo + 7 * g * g);
+                    a = 40 * g * g;
+                    scala = .8 - .45 * g * g;
+                }
+                passi.push({ offset: k / 36, opacity: k ? 1 : 0, transform: c_posa(x, y, a, scala, scala) });
+            }
+            c_anima(o, passi, parte, unione - parte);
+            c_anima(o, [{ opacity: 1 }, { opacity: 0 }], 2.15, .15, "linear", "forwards");
+        });
+
+        if (totali > 1) {
+            var pezzo = c_pezzo_volante(posto, volo);
+            parti.pezzo = pezzo;
+            if (ferma) pezzo.nodo.css({ opacity: 0 });
+            else {
+                c_anima(pezzo.nodo, [
+                    { opacity: 0, transform: c_posa_pezzo(pezzo, c_FUSIONE.x, c_FUSIONE.y, -40, .2) },
+                    { opacity: 1, transform: c_posa_pezzo(pezzo, c_FUSIONE.x, c_FUSIONE.y, -10, 1.15), offset: .7 },
+                    { opacity: 1, transform: c_posa_pezzo(pezzo, c_FUSIONE.x, c_FUSIONE.y, -14, 1.05) }],
+                    2.1, .35, "ease-out");
+            }
+        }
+
+        if (ferma) camera.css("transform", c_inquadra(940, 410, 1.5));
+        else {
+            c_anima(camera, [
+                { transform: c_inquadra(655, 480, 1.45), easing: "cubic-bezier(.45,0,.2,1)" },
+                { transform: c_inquadra(700, 415, 1.6), offset: .25, easing: "ease-in-out" },
+                { transform: c_inquadra(730, 400, 1.75), offset: .48, easing: "cubic-bezier(.45,0,.2,1)" },
+                { transform: c_inquadra(1100, 410, 1.7), offset: .66, easing: "ease-out" },
+                { transform: c_inquadra(1115, 408, 1.76) }], 0, c_DURATA_SCENA / 1000);
+        }
+    });
+
+    function anima(nodo, passi, inizio, durata, curva, fill) {
+        var a = c_anima(nodo, passi, inizio, durata, curva, fill || "forwards");
+        finale.push(a);
+        return a;
+    }
+
+    // la seconda parte, secondo la Memoria di adesso
+    function concludi() {
+        if (!parti.scena[0].isConnected) return;
+        var ferma = parti.ferma, poster = parti.poster, pezzo = parti.pezzo;
+        var ora = Math.min(c_s.memoria, totali);
+        mostrata = c_s.memoria;
+        // se era già stata costruita (Memoria arrivata in ritardo) si rifà da capo
+        finale.forEach(function (a) { a.cancel(); });
+        aggiunti.forEach(function (n) { n.remove(); });
+        finale = [];
+        aggiunti = [];
+        parti.scena.find(".riga-scena").remove();
+        c_mostra_pezzi(poster, prima);
+
+        // S2 è coperta: si porta subito allo stato nuovo, così dopo non si rivede il cambio
+        c_poster.anima = false;
+        if (c_poster.totali === totali) c_muovi_pezzi(ora, false);
+
+        var copie = poster.find(".pezzo");
+        function nuovo(indice) {
+            var copia = c_pezzo_volante(indice, parti.volo);
+            aggiunti.push(copia.nodo);
+            return copia;
+        }
+        function accendi(da, a, inizio) { // pezzi in più: compaiono al loro posto
+            for (var i = da; i < a; i++) {
+                copie[i].style.display = "";
+                anima($(copie[i]), [{ opacity: 0 }, { opacity: 1 }], inizio, .3, "ease-out", "both");
+            }
+        }
+
+        if (ferma) {
+            for (var i = ora; i < prima; i++) {
+                anima($(copie[i]).css("display", ""), [{ opacity: 1 }, { opacity: 0 }], 1.4, .6, "linear", "both");
+            }
+            accendi(prima, ora, 1.4);
+        }
+        else if (pezzo) {
+            var c = c_FUSIONE, partenza = c_posa_pezzo(pezzo, c.x, c.y, -14, 1.05);
+            var mezzo = c_posa_pezzo(pezzo, (c.x + pezzo.x) / 2, Math.min(c.y, pezzo.y) - 90, 12, 1.2);
+            var sale = ora > prima;
+            var arrivo = sale ? "none" : c_posa_pezzo(pezzo, pezzo.x - 7, pezzo.y - 5, -6, 1.08);
+            anima(pezzo.nodo, [{ opacity: 1, transform: partenza, easing: "ease-in" },
+                { opacity: 1, transform: mezzo, offset: .5, easing: "ease-out" },
+                { opacity: 1, transform: arrivo }], 2.45, .75);
+            if (sale) { // si incolla, con un piccolo colpo
+                anima(pezzo.nodo, [{ transform: "scale(1.09)" }, { transform: "scale(.97)" }, { transform: "none" }],
+                    3.2, .28, "ease-out");
+                accendi(prima + 1, ora, 3.25);
+            }
+            else if (ora === prima) { // non si attacca: si dissolve sulla superficie
+                anima(pezzo.nodo, [{ opacity: 1, transform: arrivo },
+                    { opacity: 0, transform: c_posa_pezzo(pezzo, pezzo.x, pezzo.y, 0, 1.02) }], 3.25, .7, "ease-in-out");
+            }
+            else { // si sbriciola e cade, e con lei i pezzi che si staccano
+                anima(pezzo.nodo, [{ opacity: 0 }, { opacity: 0 }], 3.35, .01);
+                [[-1, -55, 250], [0, 8, 320], [1, 60, 270]].forEach(function (s, k) {
+                    var scheggia = nuovo(posto);
+                    var angolo = k * 2 * Math.PI / 3, a = angolo + 2 * Math.PI / 3;
+                    function punto(t) {
+                        return (scheggia.x + 160 * Math.cos(t)) + "px " + (scheggia.y + 160 * Math.sin(t)) + "px";
+                    }
+                    // ogni scheggia è uno spicchio della stessa carta
+                    scheggia.nodo.children().css("clip-path", "polygon(" + scheggia.x + "px " + scheggia.y + "px," +
+                        punto(angolo) + "," + punto((angolo + a) / 2) + "," + punto(a) + ")");
+                    scheggia.nodo.css("opacity", 0);
+                    anima(scheggia.nodo, [{ opacity: 1, transform: arrivo },
+                        { opacity: 1, transform: c_posa_pezzo(scheggia, scheggia.x + s[1] * .4, scheggia.y + 30, s[0] * 20, 1.05),
+                            offset: .3 },
+                        { opacity: 0, transform: c_posa_pezzo(scheggia, scheggia.x + s[1], scheggia.y + s[2], s[1], .7) }],
+                        3.35, .85, "ease-in");
+                });
+                for (var j = ora; j < prima; j++) {
+                    var staccato = nuovo(j);
+                    copie[j].style.display = "";
+                    anima($(copie[j]), [{ opacity: 0 }, { opacity: 0 }], 3.35, .01, "linear", "forwards");
+                    staccato.nodo.css("opacity", 0);
+                    anima(staccato.nodo, [{ opacity: 1, transform: "none" },
+                        { opacity: 1, transform: "translateY(-6px) rotate(6deg)", offset: .2 },
+                        { opacity: 0, transform: "translateY(300px) rotate(38deg)" }], 3.35, .95, "ease-in");
+                }
+            }
+        }
+
+        c_riga_scena(parti.scena, $("<span>").text("Memoria " + c_s.memoria + " di " + c_s.tessereTotali),
+            ferma ? 1.4 : 2.95);
+        // tutte le animazioni contano il tempo dall'inizio della scena
+        var tempo = orologio.currentTime;
+        finale.concat(parti.scena.find(".riga-scena")[0].getAnimations()).forEach(function (a) { a.currentTime = tempo; });
+    }
+
+    var disegna = evento.disegna;
+    evento.disegna = function (el) {
+        disegna.call(evento, el);
+        evento.inizio = Date.now();
+        orologio = c_anima(parti.scena, [{}, {}], 0, c_DURATA_SCENA / 1000);
+        timer = setTimeout(concludi, parti.ferma ? 1400 : 2450);
+    };
+    evento.ridisegna = function () {
+        if (mostrata !== null && mostrata !== c_s.memoria) concludi();
+    };
+    evento.chiudi = function () { clearTimeout(timer); };
+    evento.ricostruzione = true;
+    return evento;
+}
+
+// ---------- Sei stato visto ----------
+
+// parte la scena dell'azione tentata, poi si blocca: la torre ti ha visto
+function c_scena_visto(azione) {
+    var p = c_s.usati;
+    var base;
+    if (azione === "passare") {
+        var quanti = p && p.colori.length ? p.colori.length : Math.max(1, c_s.inventario.length);
+        base = c_scena_passare(p && p.destinatario !== null ? p.destinatario : c_vicini()[0], quanti);
+    }
+    else base = c_scena_ricostruire();
+    var BLOCCO = 1.9, CADUTA = 2.7;
+
+    var evento = c_scena("scena-visto", function (scena, camera) {
+        var ferma = c_senza_movimento();
+        base.monta(scena, camera);
+        // niente uscita dalla porta, niente riga dell'azione, niente carta
+        camera.find(".varco, .pezzo-volante").remove();
+        scena.find(".luce-lato, .riga-scena").remove();
+        var oggetti = camera.find(".oggetto-volo");
+        var stanza = camera.find(".stanza");
+
+        // il verde si spegne e la luce fredda della torre entra dalla porta, sotto i floppy
+        var luci = $("<i class='grigio'></i><i class='fascio'></i>")
+            .insertBefore(oggetti.first().parent());
+        var caso = c_generatore(31);
+        function aTerra(x, k) {
+            var y = 585 + caso() * 35 + (x < 420 ? 50 : 0);
+            return c_posa(x + (caso() - .5) * 70, y, (caso() - .5) * 110, .7, .38);
+        }
+
+        if (ferma) {
+            camera.css("transform", c_inquadra(750, 440, 1.6));
+            luci.css("opacity", 1);
+            oggetti.each(function (i) {
+                $(this).addClass("spento").css({ opacity: 1,
+                    transform: aTerra(620 + (i % 6) * 62 - (i > 5 ? 20 : 0), i) });
+            });
+        }
+        else {
+            // dove si trova ogni cosa nell'istante del blocco
+            function fotografa(nodo) {
+                var tutte = nodo.getAnimations();
+                tutte.forEach(function (a) { a.pause(); a.currentTime = BLOCCO * 1000; });
+                var stile = getComputedStyle(nodo).transform;
+                tutte.forEach(function (a) { a.currentTime = 0; a.play(); });
+                return stile;
+            }
+            var sommaX = 0;
+            oggetti.each(function () {
+                var qui = fotografa(this), m = new DOMMatrix(qui);
+                sommaX += m.e;
+                c_anima($(this), [{ opacity: 1, transform: qui }, { opacity: 1, transform: qui }],
+                    BLOCCO, CADUTA - BLOCCO, "linear", "forwards");
+                c_anima($(this), [{ opacity: 1, transform: qui }, { opacity: 1, transform: aTerra(m.e) }],
+                    CADUTA + caso() * .08, .45, "cubic-bezier(.55,0,1,.6)", "forwards");
+                c_anima($(this).children(), [{ filter: "none" }, { filter: "grayscale(.8) brightness(.7)" }],
+                    CADUTA + .45, .5, "ease-out", "forwards");
+            });
+            var vista = fotografa(camera[0]);
+            c_anima(camera, [{ transform: vista, easing: "cubic-bezier(.1,.7,.2,1)" },
+                { transform: c_inquadra(750, 420, 1.65), offset: .14, easing: "linear" },
+                { transform: c_inquadra(750, 420, 1.66), offset: .28, easing: "cubic-bezier(.4,0,.2,1)" },
+                { transform: c_inquadra(750, 450, 1.6) }], BLOCCO, 2.2, "linear", "forwards");
+
+            // un lampo solo, breve e non accecante
+            var lampo = $("<i class='lampo' aria-hidden='true'>").appendTo(scena);
+            c_anima(lampo, [{ opacity: 0 }, { opacity: .45, offset: .2 }, { opacity: 0 }], BLOCCO, .5, "ease-out");
+            luci.each(function () { c_anima($(this), [{ opacity: 0 }, { opacity: 1 }], BLOCCO, .15, "ease-out"); });
+            // l'iride scatta verso i floppy
+            var guardaX = sommaX / oggetti.length < c_CENTRO.x ? -32 : 32;
+            c_guarda(camera, null, guardaX, 4, BLOCCO + .05, .12);
+        }
+
+        var titolo = $("<h2 class='titolo-visto'>").text("Sei stato visto.").appendTo(scena);
+        if (ferma) c_anima(titolo, [{ opacity: 0 }, { opacity: 1 }], .4, .5);
+        else {
+            c_anima(titolo, [{ opacity: 0, transform: "scale(1.25)" }, { opacity: 1, transform: "none" }],
+                CADUTA, .22, "cubic-bezier(.2,.8,.2,1)");
+        }
+        c_riga_scena(scena, $("<span>").text("frammenti persi: tutti  //  +1 Marchio"), ferma ? .6 : 2.9);
+    });
+    evento.tipo = "visto";
+    return evento;
 }
 
 // posizione di un oggetto in volo: centro, rotazione, scala orizzontale e verticale
@@ -1461,14 +1821,18 @@ function c_disegna_memoria() {
         c_muovi_pezzi(quanti, false);
     }
     // un attimo dopo: se nello stesso momento arriva un evento O1, si aspetta
-    else if (!c_poster.avvio) c_poster.avvio = setTimeout(c_anima_memoria, 0);
+    // chi ha ricostruito aspetta di più: la scena può arrivare un attimo dopo
+    else if (!c_poster.avvio) {
+        c_poster.avvio = setTimeout(c_anima_memoria,
+            c_s.fase === "risoluzione" && c_s.usati && c_s.usati.destinatario === null ? 400 : 0);
+    }
 }
 
 // ---------- S5 dopo l'ultimo pezzo ----------
 
 function c_memoria_appena_completata() {
     return $("#s2").hasClass("attiva") && c_s.tessereTotali > 0 && c_s.memoria >= c_s.tessereTotali &&
-        (c_poster.anima || Date.now() < c_poster.finoA);
+        (c_poster.anima || Date.now() < c_poster.finoA || !!(c_evento && c_evento.ricostruzione));
 }
 
 function c_annulla_attesa_fine() {
@@ -1490,6 +1854,11 @@ function c_mostra_fine() {
 function c_attendi_fine() {
     if (c_timeout_fine) return;
     c_imposta_timer(null);
+    // chi sta guardando la propria ricostruzione la vede fino in fondo
+    if (c_evento && c_evento.ricostruzione) {
+        c_timeout_fine = setTimeout(c_mostra_fine, c_DURATA_SCENA - (Date.now() - c_evento.inizio));
+        return;
+    }
     c_timeout_scopri = setTimeout(c_chiudi_eventi, 700);
     c_timeout_fine = setTimeout(c_mostra_fine, 2000);
 }

@@ -900,12 +900,29 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 .riga-scena .nome .pallino { width: 18px; height: 18px; }
 .riga-scena .cursore { width: 16px; height: 30px; margin-left: 10px; }
 
-.passi { display: flex; gap: 14px; }
-.passi div { flex: 1; height: 200px; border: 2px solid var(--linea); padding: 14px; display: flex; flex-direction: column; justify-content: space-between; animation: appari .5s both; }
-.passi div:nth-child(2) { animation-delay: .9s; }
-.passi div:nth-child(3) { animation-delay: 1.8s; }
-.passi b { font-family: var(--font-titoli); font-size: 46px; color: var(--verde); font-weight: normal; }
-@keyframes appari { from { opacity: 0; transform: translateY(20px); } }
+/* Obbedire: le palpebre e l'ombra del floppy che cade */
+.palpebra-scena { fill: #2f5241; stroke: #07110c; stroke-width: 4; }
+.ombra-caduta { position: absolute; left: -48px; top: -14px; width: 96px; height: 28px; border-radius: 50%; background: #000; opacity: 0; }
+.scena-obbedire .oggetto-volo .floppy { filter: drop-shadow(0 -2px 0 rgba(169,255,202,.6)) drop-shadow(1px 7px 0 #0b120f); }
+/* Ricostruire: pezzi di carta staccati dal poster */
+.filmato .camera .pezzo-volante { position: absolute; left: 0; top: 0; width: 1900px; height: 1000px; }
+.filmato.caldo #manifesto .foglio { fill: #140e08; }
+.filmato.caldo #manifesto .pezzo image { filter: sepia(.35) saturate(.9) brightness(.9); }
+/* Sei stato visto: il verde si spegne, la luce della torre taglia la stanza */
+.filmato .camera .grigio { position: absolute; left: 0; top: 0; width: 1900px; height: 1000px; background: #808080; mix-blend-mode: saturation; opacity: 0; }
+.filmato .camera .grigio + .fascio { opacity: 0; }
+.filmato .camera .fascio {
+    position: absolute; left: 0; top: 0; width: 1900px; height: 1000px;
+    background: linear-gradient(rgba(225,238,255,.5) 188px, rgba(225,238,255,.22) 560px, rgba(225,238,255,.06) 860px);
+    clip-path: polygon(618px 188px, 823px 223px, 1040px 1000px, 250px 1000px);
+}
+.lampo { position: absolute; inset: 0; background: #dce8ff; opacity: 0; }
+.oggetto-volo.spento .floppy { filter: grayscale(.8) brightness(.7); }
+.titolo-visto {
+    position: absolute; left: 0; right: 0; top: 96px; text-align: center; font-size: 170px; line-height: 1; color: #eef4ff;
+    text-shadow: 7px 7px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000;
+}
+
 .riquadro-o1 h2 { font-size: 56px; margin-top: 40px; display: flex; align-items: center; }
 #banner-ordine { position: absolute; left: 0; top: 0; width: 1900px; height: 160px; z-index: 25; background: var(--nero); border-bottom: 4px solid var(--verde); display: flex; align-items: center; justify-content: center; font-family: var(--font-titoli); font-size: 56px; }
 

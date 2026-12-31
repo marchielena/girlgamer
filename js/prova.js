@@ -270,14 +270,28 @@
         },
         "Eventi O1": {
             "Obbedire": function () { evento(); t("esito_azione", "obbedire", null, 0); },
+            "Obbedire (informatore)": function () {
+                prigioniero("informatore"); t("cambia_fase", "risoluzione", 4, null);
+                t("esito_azione", "obbedire", null, 0);
+            },
             "Passare": function () { passare(1, ["rosso", "blu"]); },
             "Passare con biglietto": function () { passare(4, ["rosso", "rosso", "arancione"], true); },
             "Passare (tanti)": function () {
                 passare(1, ["rosso", "rosso", "rosso", "blu", "blu", "arancione", "arancione", "giallo", "giallo", "rosa"]);
             },
-            "Ricostruire": function () { evento(); t("esito_azione", "ricostruire", null, 3); t("aggiorna_memoria", 3, 6); },
-            "Ricostr. contaminata": function () { evento(); t("esito_azione", "ricostruire", null, 3); t("aggiorna_memoria", 1, 6); },
-            "Sei stato visto": function () { evento(); t("sei_stato_visto", "passare"); },
+            "Ricostruire": function () { ricostruire(3); },
+            "Ricostr. contaminata": function () { ricostruire(1); },
+            "Ricostruire (invariata)": function () { ricostruire(2); },
+            "Sei stato visto": function () {
+                evento();
+                c_s.usati = { colori: ["rosso", "rosso", "blu"], destinatario: 1, biglietto: false };
+                t("sei_stato_visto", "passare");
+            },
+            "Visto mentre ricostruisce": function () {
+                evento();
+                c_s.usati = { colori: ["rosso", "blu", "arancione"], destinatario: null, biglietto: false };
+                t("sei_stato_visto", "ricostruire");
+            },
             "Stanza 101": function () { evento(); t("diventa_informatore"); },
             "Ordine (prigioniero)": function () { evento(); t("annuncia_ordine", "sorveglianza", 1); },
             "Ordine (guardiano)": function () { guardiano(); t("cambia_fase", "aggiornamento", 4, null); t("annuncia_ordine", "sorveglianza", 1); },
@@ -310,8 +324,16 @@
     // il client ricorda cosa ha passato quando conferma: qui lo si finge
     function passare(a, colori, biglietto) {
         evento();
-        c_s.passaggio = { colori: colori, biglietto: !!biglietto };
+        c_s.usati = { colori: colori, destinatario: a, biglietto: !!biglietto };
         t("esito_azione", "passare", a, colori.length);
+    }
+
+    // la Memoria parte da 2 pezzi su 6 e diventa "memoria"
+    function ricostruire(memoria) {
+        evento();
+        c_s.usati = { colori: ["rosso", "blu", "arancione"], destinatario: null, biglietto: false };
+        t("esito_azione", "ricostruire", null, 3);
+        t("aggiorna_memoria", memoria, 6);
     }
 
     // --- il pannello, fuori da #gioco, spostabile e richiudibile ---
