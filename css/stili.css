@@ -908,14 +908,6 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 .filmato.caldo .primo-piano > svg { filter: sepia(.35) saturate(1.05) brightness(1.04); }
 .floppy-posato { position: absolute; left: 1225px; top: 400px; width: 250px; opacity: 0; }
 .floppy-posato .floppy { display: block; width: 100%; filter: brightness(.95) saturate(.9); }
-.floppy-posato.sulle-righe { left: 1190px; top: 486px; }
-.macchia-etichetta { position: absolute; left: 11%; top: 40%; width: 81%; height: 55%; overflow: hidden; mix-blend-mode: multiply; }
-.macchia-etichetta i { position: absolute; left: -20%; top: 0; width: 90%; height: 100%; transform-origin: 20% 50%; opacity: 0; background:
-    radial-gradient(ellipse 34% 38% at 34% 48%, #10171d 62%, rgba(16,23,29,.55) 80%, transparent),
-    radial-gradient(ellipse 17% 20% at 60% 36%, #10171d 55%, transparent),
-    radial-gradient(ellipse 22% 14% at 58% 66%, rgba(16,23,29,.9) 50%, transparent),
-    radial-gradient(ellipse 7% 8% at 76% 55%, #10171d 55%, transparent),
-    radial-gradient(ellipse 44% 46% at 30% 52%, rgba(16,23,29,.45) 60%, transparent); }
 /* Ricostruire: pezzi di carta staccati dal poster */
 .filmato .camera .pezzo-volante { position: absolute; left: 0; top: 0; width: 1900px; height: 1000px; }
 .filmato.caldo #manifesto .foglio { fill: #140e08; }
