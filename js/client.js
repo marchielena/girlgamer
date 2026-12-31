@@ -1103,67 +1103,286 @@ function c_guarda(camera, da, x, y, inizio, durata) {
         { transform: "translate(" + x + "px," + y + "px)" }], inizio, durata, "cubic-bezier(.3,0,.2,1)", "forwards");
 }
 
-// il floppy appoggiato sulla pila, di piatto, in prospettiva come quelli dipinti
-var c_FLOPPY_DISTESO = "translate(302px,461px) matrix(.7,-.16,.52,.19,0,0)";
-
-// Obbedire: l'occhio si chiude, ti fissa, e un floppy del tuo colore cade sulla pila
+// Obbedire: due scene diverse. La cinepresa va su un oggetto della cella, poi un primo piano disegnato
 function c_scena_obbedire() {
+    return c_s.ruolo === "informatore" ? c_scena_falsificare() : c_scena_copiare();
+}
+
+// la cinepresa scende sul punto (x, y) della cella e il primo piano appare in dissolvenza.
+// Gli ingrandimenti crescono in proporzione, così il movimento è regolare
+function c_avvicina(scena, camera, x, y, primo) {
+    primo.attr("aria-hidden", "true").insertBefore(scena.find(".banda").first());
+    if (c_senza_movimento()) return;
+    var z0 = 1.15, z1 = 4, passi = [];
+    var sx = 950 + (x - 950) * z0, sy = 500 + (y - 500) * z0; // dove si vede il punto all'inizio
+    for (var k = 0; k <= 30; k++) {
+        var t = k / 30, u = t * t * (3 - 2 * t), z = z0 * Math.pow(z1 / z0, u);
+        // lo sfondo non deve mai lasciare bordi vuoti
+        var tx = Math.min(0, Math.max(1900 * (1 - z), sx + (950 - sx) * u - x * z));
+        var ty = Math.min(0, Math.max(1000 * (1 - z), sy + (500 - sy) * u - y * z));
+        passi.push({ transform: "translate(" + tx + "px," + ty + "px) scale(" + z + ")" });
+    }
+    c_anima(camera, passi, 0, .92);
+    c_anima(primo, [{ opacity: 0 }, { opacity: 1 }], .68, .26, "ease-in-out");
+    c_anima(primo, [{ transform: "scale(1.07)", easing: "cubic-bezier(.2,.6,.3,1)" },
+        { transform: "scale(1)", offset: .15 }, { transform: "scale(1.022)" }], .68, c_DURATA_SCENA / 1000 - .68);
+}
+
+// ---------- Obbedire: il prigioniero copia la frase ----------
+
+// corsivo a un solo tratto, per la frase "Il Partito vede.". La riga di base è y = 0, le minuscole sono alte 40.
+// Le lettere legate partono in (0,-10) e finiscono in (larghezza,-10)
+var c_LETTERE = {
+    a: "C8,-28 20,-41 31,-36 C22,-43 6,-34 5,-17 C4,-2 14,2 21,-5 C27,-12 29,-28 32,-39 C29,-22 26,-4 32,-1 C36,1 41,-5 45,-10",
+    r: "C5,-18 9,-29 11,-41 C14,-35 19,-36 27,-39 C25,-28 21,-13 23,-5 C25,2 32,-1 36,-10",
+    t: "C9,-24 18,-46 22,-66 C19,-46 13,-20 15,-8 C17,3 27,1 34,-10",
+    i: "C5,-18 10,-29 13,-40 C11,-28 7,-13 9,-5 C11,3 20,-1 26,-10",
+    o: "C4,-28 12,-40 23,-39 C9,-40 4,-25 5,-14 C6,3 25,3 28,-14 C31,-29 27,-39 22,-39 C19,-32 28,-27 42,-30",
+    v: "C4,-23 8,-40 13,-39 C19,-37 13,-18 15,-8 C18,4 29,-1 33,-15 C37,-25 35,-35 33,-39 C33,-30 38,-28 46,-30",
+    e: "C10,-13 26,-21 27,-32 C28,-42 14,-43 9,-28 C4,-14 7,-1 18,-1 C26,-1 32,-6 36,-10",
+    ev: "C10,-30 22,-28 26,-35 C24,-43 14,-41 9,-28 C4,-14 7,-1 18,-1 C26,-1 32,-6 36,-10", // la "e" dopo la "v"
+    d: "C8,-28 20,-41 31,-36 C22,-43 6,-34 5,-17 C4,-2 14,2 21,-5 C30,-17 36,-54 40,-76 C37,-50 27,-10 32,-3 C36,2 42,-4 46,-10"
+};
+// i tratti nell'ordine in cui li fa la penna: [dove inizia, disegno]
+var c_FRASE = [
+    [0, "M6,-72 C15,-77 29,-75 40,-78"], [0, "M25,-74 C22,-52 18,-25 15,-3"], [0, "M2,-2 C12,-4 21,0 31,-3"],
+    [48, "M0,-10 C14,-24 29,-58 25,-72 C21,-86 11,-70 10,-42 C9,-14 11,0 20,-1 C26,-2 30,-6 34,-10"],
+    [116, "M19,-74 C17,-52 13,-23 10,0"], [116, "M3,-62 C13,-81 47,-83 46,-63 C45,-46 29,-39 14,-41"],
+    [164, "M0,-10 " + c_LETTERE.a], [209, c_LETTERE.r], [245, c_LETTERE.t], [279, c_LETTERE.i], [305, c_LETTERE.t],
+    [339, c_LETTERE.o], [245, "M7,-45 C16,-46 25,-47 34,-49"], [305, "M7,-45 C16,-46 25,-47 34,-49"], [279, "M16,-55 L18,-57"],
+    [415, "M0,-10 " + c_LETTERE.v], [461, c_LETTERE.ev], [497, c_LETTERE.d], [543, c_LETTERE.e], [586, "M4,-3 L6,-2"]
+];
+
+// i tratti di una parola legata diventano un disegno solo
+function c_tratti_frase() {
+    var tratti = [], legata = null;
+    c_FRASE.forEach(function (t) {
+        var x = t[0], d = t[1].replace(/(-?\d+),(-?\d+)/g, function (tutto, a, b) { return (+a + x) + "," + b; });
+        if (d.charAt(0) === "C" && legata !== null) tratti[legata] += " " + d;
+        else {
+            tratti.push(d);
+            if (d.charAt(0) === "M" && t[1].indexOf("M0,-10") === 0) legata = tratti.length - 1;
+        }
+    });
+    return tratti;
+}
+
+// il quaderno visto da vicino: scrivania, lampada in alto a sinistra, foglio a righe con la spirale
+function c_disegna_quaderno(svg) {
+    var luce = c_svg("defs", {}, svg);
+    [["quaderno-carta", "32%", "22%", "85%", [[0, "#d9d1ae"], [.55, "#c6bd9a"], [1, "#8f876b"]]],
+        ["quaderno-lampada", "20%", "8%", "90%", [[0, "rgba(255,236,180,.13)"], [.5, "rgba(255,236,180,0)"], [1, "rgba(0,0,0,.55)"]]]
+    ].forEach(function (g) {
+        var sfuma = c_svg("radialGradient", { id: g[0], cx: g[1], cy: g[2], r: g[3] }, luce);
+        g[4].forEach(function (s) { c_svg("stop", { offset: s[0], "stop-color": s[1] }, sfuma); });
+    });
+    c_svg("rect", { width: 1900, height: 1000, fill: "#2c241a" }, svg);
+    // venature del legno
+    [96, 268, 455, 702, 868].forEach(function (y, i) {
+        c_svg("path", { d: "M0," + y + " C420," + (y - 22 + i * 7) + " 1100," + (y + 26 - i * 5) + " 1900," + (y - 8),
+            fill: "none", stroke: "#150f09", "stroke-width": 3, opacity: .7 }, svg);
+    });
+    var foglio = c_svg("g", { transform: "rotate(-1.5 950 540)" }, svg);
+    var bordo = "M372,108 C760,100 1180,112 1526,104 C1532,420 1520,700 1530,972 C1150,980 760,968 378,976 C370,690 382,400 372,108Z";
+    c_svg("path", { d: bordo, transform: "translate(22,26)", fill: "#000", opacity: .45 }, foglio);
+    c_svg("path", { d: bordo, transform: "translate(9,10)", fill: "#8a8267", stroke: "#10130f", "stroke-width": 5 }, foglio);
+    c_svg("path", { d: bordo, fill: "url(#quaderno-carta)", stroke: "#10130f", "stroke-width": 6 }, foglio);
+    for (var r = 0; r < 10; r++) {
+        c_svg("path", { d: "M386," + (220 + r * 82) + " C800," + (217 + r * 82) + " 1150," + (222 + r * 82) + " 1512," + (219 + r * 82),
+            fill: "none", stroke: "#4f6470", "stroke-width": 2, opacity: .34 }, foglio);
+    }
+    c_svg("path", { d: "M490,112 C486,420 493,700 489,968", fill: "none", stroke: "#8a4a38", "stroke-width": 2.5, opacity: .5 }, foglio);
+    // pieghe e macchie
+    c_svg("path", { d: "M1442,108 l26,58 l-12,40 M1530,872 l-74,42 l-40,60 M640,972 l30,-36", fill: "none", stroke: "#4a4534",
+        "stroke-width": 2, opacity: .5 }, foglio);
+    // la spirale: un foro e un anello per volta
+    for (var y = 150; y < 960; y += 62) {
+        c_svg("ellipse", { cx: 414, cy: y, rx: 11, ry: 13, fill: "#1b1710" }, foglio);
+        var anello = "M414," + y + " C392," + (y - 6) + " 350," + (y - 22) + " 345," + (y - 4) + " C342," + (y + 9) +
+            " 356," + (y + 14) + " 372," + (y + 11);
+        c_svg("path", { d: anello, fill: "none", stroke: "#0c0f0d", "stroke-width": 13, "stroke-linecap": "round" }, foglio);
+        c_svg("path", { d: anello, fill: "none", stroke: "#8d948c", "stroke-width": 5, "stroke-linecap": "round" }, foglio);
+    }
+    c_svg("rect", { width: 1900, height: 1000, fill: "url(#quaderno-lampada)", style: "pointer-events:none" }, svg);
+    return foglio;
+}
+
+// il prigioniero copia la frase finché la pagina è piena, poi ci posano sopra il frammento
+function c_scena_copiare() {
     var colore = c_s.colore;
-    return c_scena("scena-obbedire", function (scena, camera) {
+    return c_scena("scena-copiare", function (scena, camera) {
         var ferma = c_senza_movimento();
-        var informatore = c_s.ruolo === "informatore"; // per lui l'occhio guarda altrove
-        var x = informatore ? -30 : 0, y = informatore ? -3 : 0;
-        camera.find(".iride-scena").attr("transform", "translate(" + x + "," + y + ")");
+        var primo = $("<div class='primo-piano'>");
+        c_avvicina(scena, camera, 1541, 571, primo);
+        var svg = c_svg("svg", { viewBox: "0 0 1900 1000" }, primo[0]);
+        var foglio = c_disegna_quaderno(svg);
 
-        var ombra = $("<i class='ombra-caduta'>").appendTo($("<div>").appendTo(camera));
-        var floppy = $("<div class='oggetto-volo'>").append(c_floppy(colore))
-            .appendTo($("<div>").appendTo(camera));
-        var testo = $("<span>").append("+1 frammento ", c_pallino(colore), $("<span>").text(colore));
+        // ogni riga è più in fretta, più storta, stretta e calcata di quella prima
+        var caso = c_generatore(1984);
+        var durate = [.9, .45, .29, .21, .16, .13, .11, .1];
+        var quando = .98;
+        var tratti = c_tratti_frase();
+        durate.forEach(function (durata, riga) {
+            var k = riga / (durate.length - 1);
+            var g = c_svg("g", { fill: "none", stroke: "#1c2420", "stroke-width": 3.9 + 1.1 * k + caso() * .5,
+                "stroke-linecap": "round", "stroke-linejoin": "round", opacity: .93,
+                transform: "translate(" + (522 + (caso() - .5) * 26 + k * 8) + "," + (216 + riga * 82 + (caso() - .5) * 5) +
+                    ") rotate(" + ((caso() - .5) * .8 + k * .25) + ") scale(" + 1.16 * (1 - .09 * k) + "," + (.95 - .04 * k) + ") skewX(" +
+                    (-9 - 7 * k + (caso() - .5) * 3) + ")" }, foglio);
+            var penne = tratti.map(function (d) {
+                var mosso = d.replace(/(-?\d+),(-?\d+)/g, function (tutto, a, b) {
+                    var quanto = .5 + 3.6 * k;
+                    return (+a + (caso() - .5) * quanto).toFixed(1) + "," + (+b + (caso() - .5) * quanto).toFixed(1);
+                });
+                return c_svg("path", { d: mosso, pathLength: 1 }, g);
+            });
+            if (ferma) return;
+            var lunghezze = penne.map(function (p) { return p.getTotalLength() + 14; }); // 14: la penna che si alza
+            var totale = lunghezze.reduce(function (a, b) { return a + b; });
+            penne.forEach(function (p, i) {
+                var tempo = durata * lunghezze[i] / totale;
+                p.style.strokeDasharray = "1 2";
+                c_anima($(p), [{ strokeDashoffset: 1, opacity: 0 }, { opacity: 1, offset: .02 },
+                    { strokeDashoffset: 0, opacity: 1 }], quando, tempo * (1 - 10 / lunghezze[i]));
+                quando += tempo;
+            });
+        });
 
+        var floppy = $("<div class='floppy-posato'>").append(c_floppy(colore)).appendTo(primo);
+        var posato = { opacity: 1, transform: "rotate(8deg) scale(1)", filter: "drop-shadow(8px 10px 5px rgba(0,0,0,.5))" };
+        if (ferma) floppy.css(posato);
+        else c_anima(floppy, [
+            { opacity: 0, transform: "translate(50px,-56px) rotate(15deg) scale(1.14)",
+                filter: "drop-shadow(48px 64px 20px rgba(0,0,0,.18))" },
+            { opacity: 1, offset: .3 }, posato], 3.28, .65, "cubic-bezier(.25,.6,.3,1)");
+
+        c_riga_scena(scena, $("<span>").append("+1 frammento ", c_pallino(colore), $("<span>").text(colore)),
+            ferma ? .6 : 3.7);
+    });
+}
+
+// ---------- Obbedire: l'informatore falsifica il ricordo ----------
+
+// il terminale visto da vicino: cassa di metallo, cornice dello schermo, fessura del dischetto
+function c_disegna_unita(svg) {
+    function forma(tipo, attributi) {
+        return c_svg(tipo, $.extend({ stroke: "#080c0a", "stroke-width": 6, "stroke-linejoin": "round" }, attributi), svg);
+    }
+    function segno(d, colore, spessore, opacita) {
+        forma("path", { d: d, fill: "none", stroke: colore, "stroke-width": spessore, opacity: opacita || 1,
+            "stroke-linecap": "round" });
+    }
+    // luce dello schermo sul muro e sul metallo, da in alto
+    var luci = c_svg("defs", {}, svg);
+    [["unita-muro", [[0, "#26322c"], [1, "#0a0f0d"]]], ["unita-cassa", [[0, "#4a574f"], [.6, "#333e39"], [1, "#1b221f"]]]]
+        .forEach(function (g) {
+            var sfuma = c_svg("radialGradient", { id: g[0], cx: "45%", cy: "28%", r: "78%" }, luci);
+            g[1].forEach(function (s) { c_svg("stop", { offset: s[0], "stop-color": s[1] }, sfuma); });
+        });
+    forma("rect", { width: 1900, height: 1000, fill: "url(#unita-muro)", stroke: "none" });
+    segno("M0,300 L420,304 M1480,296 L1900,300 M0,660 L420,656 M1480,664 L1900,660 M180,304 L176,656 M1720,300 L1724,660",
+        "#090d0b", 4);
+    forma("path", { d: "M442,88 L1480,84 L1506,112 L1512,1010 L436,1010 L440,112Z", fill: "#000", opacity: .45,
+        transform: "translate(26,20)", stroke: "none" });
+    forma("path", { d: "M448,64 L1452,60 Q1478,62 1480,90 L1486,1010 L414,1010 L420,92 Q422,66 448,64Z", fill: "url(#unita-cassa)" });
+    segno("M442,82 L1458,79", "#66756d", 4, .8);
+    segno("M1462,100 L1466,990", "#1d2522", 16);
+    forma("path", { d: "M566,92 L1334,90 Q1352,92 1352,110 L1354,602 Q1352,620 1334,620 L568,622 Q550,620 550,602 L548,112 Q550,94 566,92Z",
+        fill: "#1b221f" });
+    segno("M566,612 L1338,610", "#55635b", 3, .7);
+    // il pannello del dischetto
+    forma("rect", { x: 752, y: 628, width: 396, height: 40, rx: 8, fill: "#242c29" });
+    forma("rect", { x: 826, y: 638, width: 248, height: 16, rx: 6, fill: "#010201", "stroke-width": 4 });
+    // viti, prese d'aria e graffi
+    [[446, 90], [1452, 88], [446, 940], [1456, 940]].forEach(function (v) {
+        forma("circle", { cx: v[0], cy: v[1], r: 10, fill: "#525e57", "stroke-width": 4 });
+        segno("M" + (v[0] - 5) + "," + (v[1] + 4) + " L" + (v[0] + 5) + "," + (v[1] - 4), "#0c100e", 3);
+    });
+    // la tastiera, come quella del terminale sul muro
+    forma("rect", { x: 488, y: 660, width: 206, height: 190, rx: 10, fill: "#252d29", "stroke-width": 5 });
+    for (var t = 0; t < 9; t++) {
+        var tx = 508 + (t % 3) * 60, ty = 678 + Math.floor(t / 3) * 55;
+        forma("rect", { x: tx + 4, y: ty + 6, width: 46, height: 40, rx: 8, fill: "#080c0a", stroke: "none" });
+        forma("rect", { x: tx, y: ty, width: 46, height: 40, rx: 8, fill: "#4b5750", "stroke-width": 4 });
+        forma("circle", { cx: tx + 23, cy: ty + 20, r: 6, fill: t % 4 === 1 ? "#8a5a32" : "#1c2320", stroke: "none" });
+    }
+    // tratteggio a china sui lati in ombra
+    for (var h = 0; h < 34; h++) {
+        segno("M1424," + (130 + h * 25) + " l34,-22", "#0d1210", 3, .7);
+        if (h > 22) segno("M424," + (130 + h * 25) + " l28,-18", "#0d1210", 3, .5);
+    }
+    for (var i = 0; i < 6; i++) {
+        segno("M1240," + (675 + i * 22) + " L1414," + (676 + i * 22), "#0f1412", 8);
+    }
+    segno("M454,300 l12,46 M1424,520 l8,30 M690,900 l44,-8 M1150,862 l34,12 M436,620 l20,8", "#141a17", 3, .8);
+    segno("M1446,180 l-14,34 l3,26 M470,860 l30,26", "#66756d", 2, .6);
+}
+
+// il ricordo vero viene riscritto riga per riga: la persona nella cella sparisce
+function c_scena_falsificare() {
+    var colore = c_s.colore;
+    return c_scena("scena-falsificare", function (scena, camera) {
+        var ferma = c_senza_movimento();
+        var primo = $("<div class='primo-piano'>");
+        c_avvicina(scena, camera, 203, 341, primo);
+        c_disegna_unita(c_svg("svg", { viewBox: "0 0 1900 1000" }, primo[0]));
+
+        var schermo = $("<div class='ricordo-schermo'>").appendTo(primo);
+        var quadro = $("<div class='ricordo-quadro'>").appendTo(schermo);
+        var vero = $("<img alt='' src='img/ricordo-vero.jpg'>").appendTo(quadro);
+        var falso = $("<img class='falso' alt='' src='img/ricordo-falso.jpg'>").appendTo(quadro);
+        quadro.append("<i class='fosforo'></i><i class='righe'></i>");
+        var cursore = $("<i class='ricordo-cursore'>").appendTo(schermo);
+        var marca = $("<i class='marca piccola'>").appendTo(schermo);
+        var nota = $("<p class='ricordo-nota'>").text("> riscrittura riga 014").appendTo(schermo);
+
+        var spia = $("<i class='spia-unita'>").appendTo(primo);
+        var fessura = $("<div class='fessura'>").appendTo(primo);
+        var floppy = $("<div>").append(c_floppy(colore)).appendTo(fessura);
+        function dischetto(y) { return "perspective(700px) rotateX(48deg) translateY(" + y + "px)"; }
+
+        var testo = $("<span>").append("+1 frammento contaminato ", c_pallino(colore), $("<span>").text(colore));
         if (ferma) {
-            camera.css("transform", c_inquadra(700, 430, 1.45));
-            floppy.css({ opacity: 1, transform: c_posa(300, 420, -8, .9, .9) });
-            ombra.css({ opacity: .55, transform: "translate(302px,466px)" });
+            vero.add(cursore).add(marca).remove();
+            floppy.css("transform", dischetto(-6));
             c_riga_scena(scena, testo, .6);
             return;
         }
 
-        c_anima(camera, [
-            { transform: c_inquadra(800, 430, 1.35), easing: "cubic-bezier(.5,0,.2,1)" },
-            { transform: c_inquadra(1124, 400, 2.9), offset: .2, easing: "ease-in-out" },
-            { transform: c_inquadra(1124, 400, 3.2), offset: .43, easing: "cubic-bezier(.6,0,.25,1)" },
-            { transform: c_inquadra(455, 440, 2.1), offset: .56, easing: "ease-out" },
-            { transform: c_inquadra(455, 445, 2.18) }], 0, c_DURATA_SCENA / 1000);
+        // il dischetto entra, e alla fine esce uguale a prima
+        c_anima(floppy, [{ transform: dischetto(-6), opacity: 0 }, { transform: dischetto(-6), opacity: 1 }], .72, .2);
+        c_anima(floppy, [{ transform: dischetto(-6) }, { transform: dischetto(-225) }], .98, .46,
+            "cubic-bezier(.5,0,.4,1)", "forwards");
+        c_anima(floppy, [{ transform: dischetto(-225) }, { transform: dischetto(-6) }], 3.38, .42,
+            "cubic-bezier(.3,0,.2,1)", "forwards");
+        // la spia lampeggia piano mentre legge e scrive
+        var lampi = [];
+        for (var l = 0; l <= 12; l++) lampi.push({ opacity: l % 2 ? .25 : 1, easing: "steps(1,end)" });
+        lampi[12].opacity = .25;
+        c_anima(spia, lampi, 1.42, 1.9);
+        c_anima(quadro, [{ opacity: 0 }, { opacity: 1 }], 1.2, .2, "ease-out");
 
-        // le palpebre: due forme dentro l'occhio che scendono e salgono una volta
-        var occhio = camera.find(".iride-scena").parent()[0];
-        [-1, 1].forEach(function (lato) {
-            var palpebra = $(c_svg("path", { "class": "palpebra-scena",
-                d: "M-80," + lato * 110 + "H80V0Q0," + lato * -14 + " -80,0Z" }, occhio));
-            var aperta = { transform: "translateY(" + lato * 58 + "px)" };
-            var chiusa = { transform: "translateY(0px)" };
-            c_anima(palpebra, [
-                { transform: aperta.transform, easing: "cubic-bezier(.5,0,.3,1)" },
-                { transform: chiusa.transform, offset: .38 },
-                { transform: chiusa.transform, offset: .55, easing: "cubic-bezier(.6,0,.3,1)" },
-                { transform: aperta.transform }], .95, 1.05);
-        });
-        // mentre è chiuso l'iride si sposta al centro: riaprendosi ti fissa
-        if (!informatore) c_guarda(camera, "translate(0px,0px)", 0, 0, 1.3, .05);
-
-        var caduta = "cubic-bezier(.55,0,1,.55)";
-        c_anima(floppy, [
-            { opacity: 1, transform: c_posa(320, 190, -28, 1.25, 1.25), easing: caduta },
-            { opacity: 1, transform: c_FLOPPY_DISTESO, offset: .62, easing: "cubic-bezier(.2,.7,.5,1)" },
-            { opacity: 1, transform: "translate(304px,438px) matrix(.73,-.24,.45,.3,0,0)", offset: .8, easing: caduta },
-            { opacity: 1, transform: c_FLOPPY_DISTESO }], 2.55, .85, "linear", "forwards");
-        // l'ombra si stringe man mano che il floppy si avvicina
-        c_anima(ombra, [
-            { opacity: 0, transform: "translate(302px,468px) scale(2)", easing: caduta },
-            { opacity: .6, transform: "translate(302px,466px) scale(1)", offset: .62 },
-            { opacity: .4, transform: "translate(302px,466px) scale(1.2)", offset: .8 },
-            { opacity: .6, transform: "translate(302px,466px) scale(1)" }], 2.55, .85);
-        c_riga_scena(scena, testo, 2.95);
+        // il cursore scende una riga alla volta, più lento dove c'è la persona
+        var RIGHE = 28, pesi = [], somma = 0;
+        for (var r = 0; r < RIGHE; r++) {
+            pesi.push(r >= 6 && r < 25 ? 1 : .35);
+            somma += pesi[r];
+        }
+        var taglio = [], riga = [], fatto = 0;
+        for (var n = 0; n <= RIGHE; n++) {
+            var parte = 100 * n / RIGHE;
+            taglio.push({ offset: Math.min(1, fatto / somma), clipPath: "inset(0 0 " + (100 - parte) + "% 0)",
+                easing: "steps(1,end)" });
+            riga.push({ offset: Math.min(1, fatto / somma), top: parte + "%", easing: "steps(1,end)" });
+            fatto += pesi[n] || 0;
+        }
+        c_anima(falso, taglio, 1.75, 1.5);
+        c_anima(cursore, riga, 1.75, 1.5);
+        c_anima(cursore, [{ opacity: 0 }, { opacity: 1, offset: .04 }, { opacity: 1, offset: .96 }, { opacity: 0 }], 1.68, 1.68);
+        c_anima(marca, [{ opacity: 0, transform: "scale(1.25)" }, { opacity: 1, transform: "none", offset: .14 },
+            { opacity: 1, offset: .86 }, { opacity: 0, transform: "none" }], 1.35, 1.75, "ease-out");
+        c_anima(nota, [{ opacity: 0 }, { opacity: 1 }], 1.7, .15);
+        c_riga_scena(scena, testo, 3.7);
     });
 }
 

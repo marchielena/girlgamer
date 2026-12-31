@@ -900,10 +900,23 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 .riga-scena .nome .pallino { width: 18px; height: 18px; }
 .riga-scena .cursore { width: 16px; height: 30px; margin-left: 10px; }
 
-/* Obbedire: le palpebre e l'ombra del floppy che cade */
-.palpebra-scena { fill: #2f5241; stroke: #07110c; stroke-width: 4; }
-.ombra-caduta { position: absolute; left: -48px; top: -14px; width: 96px; height: 28px; border-radius: 50%; background: #000; opacity: 0; }
-.scena-obbedire .oggetto-volo .floppy { filter: drop-shadow(0 -2px 0 rgba(169,255,202,.6)) drop-shadow(1px 7px 0 #0b120f); }
+/* Obbedire: i primi piani disegnati (quaderno del prigioniero, terminale dell'informatore) */
+.primo-piano { position: absolute; left: 0; top: 0; width: 1900px; height: 1000px; }
+.primo-piano > svg { position: absolute; left: 0; top: 0; width: 1900px; height: 1000px; }
+.filmato.caldo .primo-piano > svg { filter: sepia(.35) saturate(1.05) brightness(1.04); }
+.floppy-posato { position: absolute; left: 1225px; top: 400px; width: 250px; opacity: 0; }
+.floppy-posato .floppy { display: block; width: 100%; filter: brightness(.95) saturate(.9); }
+.ricordo-schermo { position: absolute; left: 590px; top: 125px; width: 720px; height: 458px; overflow: hidden; border-radius: 20px; background: #06170e; }
+.ricordo-quadro { position: absolute; inset: 0; isolation: isolate; background: #000; }
+.ricordo-quadro img, .ricordo-quadro i { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.ricordo-quadro img { filter: contrast(1.3) brightness(1.04); }
+.ricordo-cursore { position: absolute; left: 0; top: 0; width: 100%; height: 3px; background: #c8ffdd; opacity: 0; }
+.ricordo-schermo .marca { left: 268px; top: 112px; width: 126px; height: 302px; }
+.ricordo-nota { position: absolute; left: 18px; bottom: 16px; margin: 0; padding: 2px 10px; font-size: 24px; color: var(--verde); background: rgba(4,11,8,.9); }
+.spia-unita { position: absolute; left: 1108px; top: 640px; width: 14px; height: 14px; border-radius: 50%; background: #7fd6a0; border: 2px solid #080c0a; opacity: .25; }
+.fessura { position: absolute; left: 780px; top: 646px; width: 340px; height: 180px; overflow: hidden; }
+.fessura > div { position: absolute; left: 75px; top: 0; width: 190px; transform-origin: 50% 0; }
+.fessura .floppy { display: block; width: 100%; filter: brightness(.85) drop-shadow(0 6px 4px rgba(0,0,0,.6)); }
 /* Ricostruire: pezzi di carta staccati dal poster */
 .filmato .camera .pezzo-volante { position: absolute; left: 0; top: 0; width: 1900px; height: 1000px; }
 .filmato.caldo #manifesto .foglio { fill: #140e08; }
@@ -919,9 +932,9 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 .schermo-torre { position: absolute; left: 0; top: 0; width: 1900px; transform-origin: 0 0; }
 .schermo-torre .quadro { position: absolute; inset: 0; overflow: hidden; background: #000; isolation: isolate; }
 .schermo-torre .quadro > i { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
-.quadro .fosforo { background: #6fae8a; mix-blend-mode: color; }
+.quadro .fosforo, .ricordo-quadro .fosforo { background: #6fae8a; mix-blend-mode: color; }
 .filmato .camera .mensola-pila { position: absolute; left: 230px; top: 440px; width: 150px; height: 84px; opacity: 0; background: url("../img/mensola-pila.jpg") 0 0 / 600px 84px; }
-.quadro .righe { background: repeating-linear-gradient(rgba(0,0,0,.34) 0 2px, transparent 2px 6px); }
+.quadro .righe, .ricordo-quadro .righe { background: repeating-linear-gradient(rgba(0,0,0,.34) 0 2px, transparent 2px 6px); }
 .quadro .vetro-torre { border: 5px solid rgba(190,255,215,.32); }
 .torre-nome { position: absolute; display: flex; align-items: center; padding: 0 .35em; white-space: nowrap; background: rgba(4,11,8,.86); color: var(--testo); opacity: 0; }
 .torre-nome .pallino { width: .6em; height: .6em; margin-right: .4em; }
