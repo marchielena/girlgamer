@@ -919,8 +919,8 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 .schermo-torre { position: absolute; left: 0; top: 0; width: 1900px; transform-origin: 0 0; }
 .schermo-torre .quadro { position: absolute; inset: 0; overflow: hidden; background: #000; isolation: isolate; }
 .schermo-torre .quadro > i { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
-.filmato .camera .fosforo { position: absolute; left: 0; top: 0; width: 1900px; height: 1000px; opacity: 0; background: #6fae8a; mix-blend-mode: color; }
-.filmato .camera .mensola-vuota { position: absolute; left: 230px; top: 440px; width: 150px; height: 84px; opacity: 0; background: url("../img/mensola-vuota.jpg") 0 0 / 100% 100%; }
+.quadro .fosforo { background: #6fae8a; mix-blend-mode: color; }
+.filmato .camera .mensola-pila { position: absolute; left: 230px; top: 440px; width: 150px; height: 84px; opacity: 0; background: url("../img/mensola-pila.jpg") 0 0 / 600px 84px; }
 .quadro .righe { background: repeating-linear-gradient(rgba(0,0,0,.34) 0 2px, transparent 2px 6px); }
 .quadro .vetro-torre { border: 5px solid rgba(190,255,215,.32); }
 .torre-nome { position: absolute; display: flex; align-items: center; padding: 0 .35em; white-space: nowrap; background: rgba(4,11,8,.86); color: var(--testo); opacity: 0; }
@@ -933,10 +933,6 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
     background-repeat: no-repeat;
 }
 .scena-visto .riga-scena b { font-weight: normal; color: #fff; }
-/* le cifre del conto stanno una sull'altra: se ne vede una sola */
-.solo-voce { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.conto { display: inline-grid; justify-items: end; }
-.conto b { grid-area: 1 / 1; }
 .marca.piccola { background-size: 18px 4px, 4px 18px, 18px 4px, 4px 18px, 18px 4px, 4px 18px, 18px 4px, 4px 18px; }
 
 .riquadro-o1 h2 { font-size: 56px; margin-top: 40px; display: flex; align-items: center; }

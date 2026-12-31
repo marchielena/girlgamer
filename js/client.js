@@ -86,7 +86,7 @@ function c_stato_iniziale() {
         // prigioniero
         inventario: [], marchi: 0, lasciapassare: false, bigliettini: [], nonLetti: 0,
         azione: null, destinatario: null, selezione: {}, esitoTesto: "", occhi: null,
-        // floppy usati in questo round, per le scene {colori, tutti, biglietto, destinatario}
+        // floppy usati in questo round, per le scene {colori, biglietto, destinatario}
         usati: null,
         // pannello della cella aperto, bigliettini da evidenziare, O2 chiusa dal prigioniero
         pannelloCella: null, daLeggere: 0, o2Chiuso: false, o2Momento: null,
@@ -151,7 +151,7 @@ $("#conferma-prigioniero").on("click", function () {
     var a = c_s.azione;
     // il master dirà solo quanti frammenti: i colori li ricordiamo qui
     c_s.usati = a === "obbedire" ? null : {
-        colori: c_lista_selezione(), tutti: c_s.inventario.slice(), destinatario: c_s.destinatario,
+        colori: c_lista_selezione(), destinatario: c_s.destinatario,
         biglietto: a === "passare" && $("#biglietto").val().trim() !== ""
     };
     c_invia_conferma("conferma_azione",
@@ -1397,20 +1397,11 @@ function c_scena_visto(azione) {
         base = c_scena_passare(p && p.destinatario !== null ? p.destinatario : c_vicini()[0], quanti);
     }
     else base = c_scena_ricostruire(true);
-    // chi è scoperto perde tutto, non solo i floppy usati
-    var usati = p ? p.colori : [];
-    var tutti = p && p.tutti && p.tutti.length ? p.tutti
-        : c_s.inventario.length >= usati.length ? c_s.inventario : usati;
-    if (!tutti.length) tutti = [c_s.colore];
-    var persi = tutti.length;
-    var mostrati = tutti.slice().sort(function (a, b) { return c_COLORI.indexOf(a) - c_COLORI.indexOf(b); }).slice(0, 14);
-
-    // Prima l'azione finisce come se fosse riuscita, con la sua riga. Poi il taglio, la cinepresa
-    // arretra, il nastro si riavvolge e sulla mensola spariscono tutti i floppy, uno a uno
+    // Prima l'azione finisce come se fosse riuscita, con la sua riga. Poi il taglio: l'immagine si
+    // ferma, la cinepresa arretra, guarda la mensola e la pila dei floppy cala fino a sparire
     var DURATA = 9.4, TAGLIO = 4.5, INDIETRO = 4.8, FERMO = 5.9;
-    var NASTRO = 5.3, INIZIO = azione === "passare" ? 1.2 : .4, SEQUESTRO = 6.9;
-    var PRIMO_PIANO = c_inquadra(284, 435, 3.4);
-    var intervallo = Math.min(.28, 1.2 / Math.max(1, mostrati.length - 1));
+    var SPOSTA = 6, SEQUESTRO = 6.95, OGNI = .32, PASSI = 4; // nella pila ci sono 4 floppy
+    var PRIMO_PIANO = c_inquadra(284, 440, 3.4);
 
     // il mio monitor, nello stesso ordine della torre
     var io = c_s.prigionieri.findIndex(function (g) { return g.numero === c_s.numero; });
@@ -1448,10 +1439,12 @@ function c_scena_visto(azione) {
         var schermo = $("<div class='schermo-torre'>").css("height", alto).insertAfter(torre);
         var quadro = $("<div class='quadro' aria-hidden='true'>").appendTo(schermo).append(camera);
         camera.css("top", (alto - 1000) / 2);
-        // il fosforo sta sotto i floppy: nell'immagine verde restano a colori, e si contano
-        var fosforo = $("<i class='fosforo'>").insertAfter(camera.children().eq(1))
-            .add($("<i class='righe'></i><i class='vetro-torre'></i>").appendTo(quadro));
-        var vuota = $("<i class='mensola-vuota'>").insertAfter(camera.children().first());
+        var fosforo = $("<i class='fosforo'></i><i class='righe'></i><i class='vetro-torre'></i>").appendTo(quadro);
+        // la mensola con 3, 2, 1 e nessun floppy, sopra quella dello sfondo
+        var pila = $("<div>").insertAfter(camera.children().first());
+        for (var f = 0; f < PASSI; f++) {
+            $("<i class='mensola-pila'>").css("background-position", -150 * f + "px 0").appendTo(pila);
+        }
         var nome = $("<p class='torre-nome' aria-hidden='true'>").append(c_pallino(chi.colore),
             $("<span>").text(chi.nome + " · " + c_maiuscola(chi.colore)))
             .css({ fontSize: 17 / scala, left: 9 / scala, top: 9 / scala }).appendTo(schermo);
@@ -1471,7 +1464,7 @@ function c_scena_visto(azione) {
         var oggetti = camera.find(".oggetto-volo, .pezzo-volante");
         if (ferma) {
             camera.css("transform", PRIMO_PIANO);
-            vuota.css("opacity", 1);
+            pila.children().last().css("opacity", 1);
             oggetti.remove();
             fosforo.css("opacity", 1);
             camera.css("filter", "contrast(1.22) brightness(1.12)");
@@ -1501,18 +1494,16 @@ function c_scena_visto(azione) {
                 tutte.forEach(function (a) { a.currentTime = 0; a.play(); });
                 return foto;
             }
-            // al taglio tutto si ferma, poi il nastro torna all'inizio: i floppy rientrano sulla mensola
-            function ferma_e_riavvolgi(nodo, durata) {
-                var pose = [];
-                for (var n = 0; n <= 30; n++) pose.push(fotografa(nodo, TAGLIO + (INIZIO - TAGLIO) * n / 30));
-                c_anima($(nodo), [pose[0], pose[0]], TAGLIO, NASTRO - TAGLIO, "linear", "forwards");
-                c_anima($(nodo), pose, NASTRO, durata, "ease-in-out", "forwards");
-                return pose[30];
+            // al taglio tutto si ferma dov'è. Il pezzo di carta è già sul poster, i floppy sono già usciti
+            function ferma_qui(nodo) {
+                var qui = fotografa(nodo, TAGLIO);
+                c_anima($(nodo), [qui, qui], TAGLIO, .001, "linear", "forwards");
+                return qui.transform;
             }
-            oggetti.each(function () { ferma_e_riavvolgi(this, .9); });
-            var ultima = ferma_e_riavvolgi(camera[0], .7);
-            c_anima(camera, [{ transform: ultima.transform }, { transform: PRIMO_PIANO }],
-                NASTRO + .7, .6, "cubic-bezier(.5,0,.2,1)", "forwards");
+            oggetti.each(function () { ferma_qui(this); });
+            var ultima = ferma_qui(camera[0]);
+            c_anima(camera, [{ transform: ultima }, { transform: PRIMO_PIANO }],
+                SPOSTA, .8, "cubic-bezier(.5,0,.2,1)", "forwards");
 
             // taglio secco: ora è un'immagine di sorveglianza, e l'occhio guarda fuori
             c_anima(fosforo.eq(0), [{ opacity: 0 }, { opacity: 1 }], TAGLIO, .001);
@@ -1520,43 +1511,20 @@ function c_scena_visto(azione) {
             c_anima(fosforo.eq(2), [{ opacity: 0 }, { opacity: 1 }], TAGLIO, .001);
             c_anima(camera, [{ filter: "none" }, { filter: "contrast(1.22) brightness(1.12)" }], TAGLIO, .001);
             c_guarda(camera, null, 0, 0, TAGLIO, .001);
-            // i floppy sono un po' più luminosi, per leggerli anche nel monitor
-            oggetti.children(".floppy").each(function () {
-                c_anima($(this), [{ filter: "none" }, { filter: "brightness(1.35) contrast(1.15) drop-shadow(0 0 7px #000)" }], TAGLIO, .001);
-            });
 
-            // la pila si apre in fila: sono tutti i frammenti del prigioniero, contati uno a uno
-            var apre = NASTRO + .9;
-            c_anima(vuota, [{ opacity: 0 }, { opacity: 1 }], apre, .001);
-            var fila = $("<div>").appendTo(camera), segni = $("<div>").appendTo(camera);
-            var passo = Math.min(56, 210 / Math.max(1, mostrati.length - 1));
-            mostrati.forEach(function (colore, i) {
-                var x = 250 + (i - (mostrati.length - 1) / 2) * passo, y = 446 + (i % 2) * 5;
-                var gradi = i % 2 ? 3 : -4, quando = SEQUESTRO + i * intervallo;
-                var o = $("<div class='oggetto-volo'>").append(c_floppy(colore)).appendTo(fila);
-                c_anima(o, [{ opacity: 1, transform: c_posa(300, 466 - i * 2, 0, .8, .25) },
-                    { opacity: 1, transform: c_posa(x, y, gradi, .62, .62) }], apre, .4, "cubic-bezier(.2,.7,.2,1)", "forwards");
-                // segnato, poi via
-                var marca = $("<i class='marca piccola'>").css({ left: x - 36, top: y - 38, width: 72, height: 76 }).appendTo(segni);
-                c_anima(marca, [{ opacity: 1 }, { opacity: 1 }], quando, .2, "linear", "none");
-                c_anima(o, [{ opacity: 0 }, { opacity: 0 }], quando + .2, .001, "linear", "forwards");
+            // la pila segnata cala di un floppy alla volta
+            var marca = $("<i class='marca piccola'>").css({ left: 233, top: 448, width: 138, height: 70 }).appendTo(camera);
+            pila.children().each(function (i) {
+                var quando = SEQUESTRO + i * OGNI;
+                c_anima(marca, [{ opacity: 1 }, { opacity: 1 }], quando, .16, "linear", "none");
+                c_anima($(this), [{ opacity: 0 }, { opacity: 1 }], quando + .16, .001);
             });
         }
 
-        // l'unica scritta, in basso, con il conto dei frammenti che scende a zero
-        var conto = $("<span class='conto' aria-hidden='true'>");
-        var marchio = $("<span aria-hidden='true'>").text("  //  +1 Marchio");
-        c_riga_scena(scena, $("<span>").append($("<b>").text("Sei stato visto."),
-            $("<span class='solo-voce'>").text(" Hai perso tutti i frammenti. Più 1 Marchio."),
-            $("<span aria-hidden='true'>").text("  i tuoi frammenti: "), conto, marchio), ferma ? .4 : 6.3);
-        var fine = SEQUESTRO + (mostrati.length - 1) * intervallo + .2;
-        for (var c = ferma ? mostrati.length : 0; c <= mostrati.length; c++) {
-            var cifra = $("<b>").text(Math.round(persi * (1 - c / mostrati.length))).appendTo(conto);
-            if (ferma) break;
-            if (c) c_anima(cifra, [{ opacity: 0 }, { opacity: 1 }], SEQUESTRO + (c - 1) * intervallo + .2, .001);
-            if (c < mostrati.length) c_anima(cifra, [{ opacity: 1 }, { opacity: 0 }], SEQUESTRO + c * intervallo + .2, .001, "linear", "forwards");
-        }
-        if (!ferma) c_anima(marchio, [{ opacity: 0 }, { opacity: 1 }], fine + .15, .2);
+        // l'unica scritta, in basso
+        var perso = $("<span>").text("  frammenti persi: tutti // +1 Marchio");
+        c_riga_scena(scena, $("<span>").append($("<b>").text("Sei stato visto."), perso), ferma ? .4 : 6.1);
+        if (!ferma) c_anima(perso, [{ opacity: 0 }, { opacity: 1 }], SEQUESTRO + PASSI * OGNI, .2);
     });
     // la riga resta più a lungo: la dissolvenza finale è più corta
     var disegna = evento.disegna;
