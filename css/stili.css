@@ -875,23 +875,8 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 .banda { position: absolute; left: 0; width: 1900px; height: 70px; background: #000; }
 .banda.su { top: 0; }
 .banda.giu { bottom: 0; }
-/* il vano della porta, nelle coordinate della stanza */
-.filmato .camera .varco { clip-path: polygon(618px 188px, 823px 223px, 827px 561px, 647px 583px); }
 .oggetto-volo { position: absolute; left: -45px; top: -48px; width: 90px; height: 95px; opacity: 0; }
 .oggetto-volo .floppy { display: block; width: 100%; filter: drop-shadow(0 -2px 0 rgba(169,255,202,.6)) drop-shadow(7px 10px 0 rgba(0,0,0,.6)); }
-.oggetto-volo.foglietto .disegno { left: -25px; width: 140px; filter: drop-shadow(5px 8px 0 rgba(0,0,0,.6)); }
-/* la luce del colore del vicino, dal lato da cui sono usciti */
-.luce-lato, .luce-varco { position: absolute; opacity: 0; }
-.luce-lato { top: 70px; bottom: 70px; width: 620px; }
-.luce-varco { left: 618px; top: 188px; width: 209px; height: 395px; }
-.luce-lato.sinistra { left: 0; }
-.luce-lato.destra { right: 0; }
-.luce-lato.destra, .luce-varco.destra { --verso: 270deg; }
-.luce-lato.c-rosso, .luce-varco.c-rosso { background: linear-gradient(var(--verso, 90deg), var(--rosso), transparent); }
-.luce-lato.c-blu, .luce-varco.c-blu { background: linear-gradient(var(--verso, 90deg), var(--blu), transparent); }
-.luce-lato.c-arancione, .luce-varco.c-arancione { background: linear-gradient(var(--verso, 90deg), var(--arancione), transparent); }
-.luce-lato.c-giallo, .luce-varco.c-giallo { background: linear-gradient(var(--verso, 90deg), var(--giallo), transparent); }
-.luce-lato.c-rosa, .luce-varco.c-rosa { background: linear-gradient(var(--verso, 90deg), var(--rosa), transparent); }
 .riga-scena {
     position: absolute; left: 0; right: 0; bottom: 100px; width: max-content; margin: 0 auto; padding: 12px 26px;
     display: flex; align-items: center; white-space: pre; font-size: 34px; color: var(--verde);
@@ -901,6 +886,36 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 .riga-scena .nome { display: inline-flex; align-items: center; color: var(--testo); }
 .riga-scena .nome .pallino { width: 18px; height: 18px; }
 .riga-scena .cursore { width: 16px; height: 30px; margin-left: 10px; }
+
+/* Passare: il mattone che si sfila. Muro, luce e mattone sono resi in 3D (Blender) */
+.muro { overflow: hidden; isolation: isolate; transform-origin: 950px 600px; background: var(--nero); }
+.muro-velo { position: absolute; inset: 0; background: var(--nero); opacity: 0; }
+.filmato.caldo .muro { filter: sepia(.35) saturate(1.1) brightness(1.06); }
+.muro-fondo, .muro-luce { position: absolute; inset: 0; }
+.muro-fondo { background: url("../img/muro.webp") 0 0 / 100% 100%; }
+/* la luce della cella del vicino: l'immagine fa da maschera, il colore è quello del vicino */
+.muro-luce {
+    -webkit-mask: url("../img/muro-luce.webp") 0 0 / 100% 100% no-repeat; mask: url("../img/muro-luce.webp") 0 0 / 100% 100% no-repeat;
+    mix-blend-mode: screen; opacity: 0;
+}
+.muro .mattone { position: absolute; left: 150px; top: 360px; }
+.muro.specchiato .muro-fondo, .muro.specchiato .muro-luce, .muro.specchiato .mattone { transform: scaleX(-1); }
+.muro.specchiato .mattone { left: 630px; }
+/* stessa prospettiva della cinepresa 3D. Il ritaglio è il bordo del foro: gli stipiti restano davanti */
+.ripiano {
+    position: absolute; inset: 0; perspective: 1400px; perspective-origin: 950px -60px;
+    clip-path: polygon(764px 462px, 1136px 462px, 1139px 638px, 1900px 638px, 1900px 1000px, 0 1000px, 0 638px, 761px 638px);
+}
+.sul-ripiano { position: absolute; left: -78px; top: -82px; width: 156px; height: 165px; opacity: 0; }
+.sul-ripiano .floppy {
+    display: block; width: 100%;
+    filter: brightness(1.12) drop-shadow(0 7px 0 #101b16) drop-shadow(0 16px 7px rgba(0,0,0,.6));
+}
+.sul-ripiano.foglietto .disegno { top: 20px; height: 119px; filter: brightness(.85) drop-shadow(0 12px 6px rgba(0,0,0,.6)); }
+.polvere {
+    position: absolute; width: 32px; height: 32px; opacity: 0;
+    background: radial-gradient(rgba(190,182,156,.85), rgba(190,182,156,0) 68%);
+}
 
 /* Obbedire: i primi piani disegnati (il quaderno) */
 .primo-piano { position: absolute; left: 0; top: 0; width: 1900px; height: 1000px; }

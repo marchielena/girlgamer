@@ -939,8 +939,8 @@ function c_anima(nodo, passi, inizio, durata, curva, fill) {
 }
 
 // base comune: la cella inquadrata da una "cinepresa", bande da film e dissolvenze.
-// monta(scena, camera) aggiunge il resto
-function c_scena(nome, monta) {
+// monta(scena, camera) aggiunge il resto. "netta": si apre senza dissolvenza, e la cella sotto non si vede mai
+function c_scena(nome, monta, netta) {
     return {
         durata: c_DURATA_SCENA, tipo: "azione", monta: monta,
         disegna: function (el) {
@@ -952,7 +952,7 @@ function c_scena(nome, monta) {
             scena.append("<i class='banda su' aria-hidden='true'></i><i class='banda giu' aria-hidden='true'></i>")
                 .appendTo(el);
             this.monta(scena, camera);
-            c_anima(scena, [{ opacity: 0 }, { opacity: 1 }], 0, .3, "ease-out");
+            if (!netta) c_anima(scena, [{ opacity: 0 }, { opacity: 1 }], 0, .3, "ease-out");
             c_anima(scena, [{ opacity: 1 }, { opacity: 0 }], fine - .3, .3, "ease-in", "forwards");
             if (c_senza_movimento()) return;
             c_anima(scena.find(".banda.su"), [{ transform: "translateY(-100%)" }, { transform: "none" }], 0, .6, "ease-out");
@@ -1034,14 +1034,82 @@ function c_riga_scena(scena, contenuto, inizio) {
         inizio, .5, "cubic-bezier(.2,.7,.2,1)");
 }
 
-// Passare: i floppy lasciano la mensola, escono dalla porta e girano verso il vicino
+// Passare: il mattone che si sfila. Il muro tra le due celle è ripreso in primo piano (reso in 3D):
+// un mattone esce e si appoggia sulla mensola, dal buco arriva la luce del colore del vicino,
+// i floppy entrano uno dopo l'altro e il mattone torna al suo posto.
+// Il mattone è fatto di 20 fotogrammi piccoli, aperti appena si carica il gioco
+var c_FOTOGRAMMI_MATTONE = 20;
+var c_mattone = [];
+new Image().src = "img/muro.webp";
+new Image().src = "img/muro-luce.webp";
+Promise.all(Array.from({ length: c_FOTOGRAMMI_MATTONE }, function (n, i) {
+    var img = new Image();
+    img.src = "img/mattone/" + (i < 10 ? "0" : "") + i + ".webp";
+    return img.decode().then(function () { return img; });
+})).then(function (pronti) { c_mattone = pronti; })
+    .catch(function () {}); // senza i fotogrammi si vede il buco già aperto
+
+// il mattone: fermo, esce tra 0,3 e 1 secondi, rientra tra 3,5 e 4,2 (gli stessi fotogrammi al contrario)
+function c_posa_mattone(muro) {
+    var tela = $("<canvas class='mattone' width='1120' height='540'>").appendTo(muro)[0];
+    if (!c_mattone.length) return;
+    var penna = tela.getContext("2d"), ultimo = c_FOTOGRAMMI_MATTONE - 1, mostrato = -1;
+    function mostra(i) {
+        if (i === mostrato) return;
+        mostrato = i;
+        penna.clearRect(0, 0, 1120, 540);
+        penna.drawImage(c_mattone[i], 0, 0);
+    }
+    if (c_senza_movimento()) { mostra(ultimo); return; }
+    mostra(0);
+    // un'animazione vuota tiene il tempo della scena
+    var tempo = c_anima($(tela), [{ opacity: 1 }, { opacity: 1 }], 0, c_DURATA_SCENA / 1000);
+    (function avanti() {
+        if (!tela.isConnected) return;
+        var t = (tempo.currentTime || 0) / 1000;
+        var fuori = Math.max(0, Math.min(1, (t - .3) / .7, (4.2 - t) / .7));
+        mostra(Math.round(fuori * ultimo));
+        requestAnimationFrame(avanti);
+    })();
+}
+
+// un po' di polvere dalle fughe, quando il mattone si muove
+function c_polvere(muro, quando) {
+    var caso = c_generatore(31);
+    for (var i = 0; i < 14; i++) {
+        var lato = i % 3; // dal bordo di sopra, di sinistra o di destra del foro
+        var x = lato === 0 ? 780 + caso() * 340 : lato === 1 ? 758 : 1142;
+        var y = lato === 0 ? 462 : 480 + caso() * 140;
+        var granello = $("<i class='polvere'>").css({ left: x - 16, top: y - 16 }).appendTo(muro);
+        c_anima(granello, [
+            { opacity: 0, transform: "translate(0,0) scale(.4)" },
+            { opacity: .55, transform: "translate(" + (caso() - .5) * 30 + "px,26px) scale(1)", offset: .25 },
+            { opacity: 0, transform: "translate(" + (caso() - .5) * 70 + "px," + (70 + caso() * 90) + "px) scale(1.7)" }
+        ], quando + caso() * .25, .6 + caso() * .3, "ease-in");
+    }
+}
+
+// un floppy o il bigliettino, da mettere disteso sulla mensola
+function c_oggetto_ripiano(cosa) {
+    var o = $("<div class='sul-ripiano'>");
+    if (cosa !== "biglietto") return o.append(c_floppy(cosa));
+    return o.addClass("foglietto").append("<svg class='disegno' viewBox='0 0 100 76'><rect class='carta' width='100' height='76'/>" +
+        "<rect class='piega' y='38' width='100' height='38'/><path class='scritta' d='M12 14H80M12 26H88M12 52H84M12 64H52'/></svg>");
+}
+
+// dove sta un oggetto sulla mensola: x e y sul piano del muro, z verso chi guarda,
+// piega 90 = disteso (la prospettiva è la stessa del render, vedi .ripiano nel CSS)
+function c_nello_spazio(x, y, z, piega, giro) {
+    return "translate3d(" + x + "px," + y + "px," + z + "px) rotateX(" + piega + "deg) rotate(" + giro + "deg)";
+}
+
 function c_scena_passare(destinatario, quanti) {
     var p = c_s.usati;
     // senza memoria (per esempio dopo una riconnessione): floppy del proprio colore
     if (!p || p.colori.length !== quanti) p = { colori: [], biglietto: false };
     var oggetti = [];
     for (var i = 0; i < Math.min(quanti, 14); i++) oggetti.push(p.colori[i] || c_s.colore);
-    if (p.biglietto) oggetti.splice(1, 0, "biglietto");
+    if (p.biglietto) oggetti.push("biglietto");
 
     // il lato del vicino è quello che si vede sulla mappa dell'anello
     var posto = c_posizioni_anello(c_s.anello, c_s.numero)
@@ -1051,86 +1119,68 @@ function c_scena_passare(destinatario, quanti) {
 
     return c_scena("scena-passare", function (scena, camera) {
         var ferma = c_senza_movimento();
-        // il varco ritaglia ciò che è oltre la porta: chi gira l'angolo sparisce
-        var varco = $("<div class='varco'>").appendTo(camera);
-        var volo = $("<div>").appendTo(camera);
-        var lato = verso < 0 ? "sinistra" : "destra";
-        var luci = $("<i class='luce-varco'>").appendTo(varco)
-            .add($("<i class='luce-lato' aria-hidden='true'>").appendTo(scena))
-            .addClass(lato + " c-" + chi.colore);
-        luci.each(function () {
-            c_anima($(this), [{ opacity: 0 }, { opacity: this.className.indexOf("varco") > 0 ? .5 : .38 }],
-                ferma ? .4 : 3.2, .9, "ease-in-out");
-        });
+        var DURATA = c_DURATA_SCENA / 1000;
+        var PAVIMENTO = 634; // il piano della mensola e del foro
 
-        if (ferma) camera.css("transform", c_inquadra(690, 395, 1.75));
-        else {
-            c_anima(camera, [{ transform: c_inquadra(655, 500, 1.45), easing: "cubic-bezier(.45,0,.2,1)" },
-                { transform: c_inquadra(690, 395, 1.75), offset: .3, easing: "ease-out" },
-                { transform: c_inquadra(700, 390, 1.82) }], 0, c_DURATA_SCENA / 1000);
-        }
-
-        // più sono, più partono ravvicinati: l'ultimo esce entro 3,4 secondi
-        var intervallo = Math.min(.35, .65 / Math.max(1, oggetti.length - 1));
-        var caso = c_generatore(quanti + 7);
-        // la pila cala mentre i floppy partono
+        // la cella resta coperta dal muro: si vede solo in "Sei stato visto", dopo il taglio,
+        // con sulla mensola già i soli floppy rimasti
         if (camera.data("pila") < quanti) c_prepara_pila(camera, quanti);
-        for (var q = 0; q < quanti; q++) {
-            c_cala_pila(camera, ferma ? null : 1.2 + Math.min(q, oggetti.length - 1) * intervallo);
+        for (var q = 0; q < quanti; q++) c_cala_pila(camera, null);
+        camera.css("transform", c_inquadra(700, 390, 1.82));
+
+        // il primo piano del muro. Per il vicino di sinistra si specchiano muro, luce e mattone
+        var muro = $("<div class='primo-piano muro' aria-hidden='true'>").toggleClass("specchiato", verso < 0)
+            .insertBefore(scena.find(".banda").first());
+        $("<i class='muro-fondo'>").appendTo(muro);
+        var luce = $("<i class='muro-luce'>").addClass("c-" + chi.colore).appendTo(muro);
+        var ripiano = $("<div class='ripiano'>").appendTo(muro);
+        c_posa_mattone(muro);
+
+        if (ferma) luce.css("opacity", 1);
+        else {
+            // si apre dal nero, già sul muro
+            c_anima($("<i class='muro-velo'>").appendTo(muro), [{ opacity: 1 }, { opacity: 0 }], 0, .3, "ease-out");
+            c_anima(muro, [{ transform: "scale(1.07)", easing: "cubic-bezier(.2,.6,.3,1)" },
+                { transform: "scale(1)", offset: .2 }, { transform: "scale(1.03)" }], 0, DURATA);
+            c_anima(luce, [{ opacity: 0 }, { opacity: 0, offset: .07 }, { opacity: .45, offset: .11 },
+                { opacity: 1, offset: .21 }, { opacity: 1, offset: .7 }, { opacity: 0, offset: .84 },
+                { opacity: 0 }], 0, DURATA);
+            c_polvere(muro, .32);
+            c_polvere(muro, 4);
         }
+
+        // passano tra 1,1 e 3,5 secondi: più sono, più sono ravvicinati
+        var intervallo = oggetti.length > 1 ? Math.min(.45, 1.1 / (oggetti.length - 1)) : 0;
+        var durata = Math.min(2.2, 2.4 - intervallo * (oggetti.length - 1));
+        var caso = c_generatore(quanti + 7);
         oggetti.forEach(function (cosa, i) {
-            function crea(dove) {
-                var o = $("<div class='oggetto-volo'>");
-                if (cosa === "biglietto") {
-                    var foglio = $("#bigliettini .disegno").clone();
-                    foglio.find(".ombra").remove();
-                    o.addClass("foglietto").append(foglio);
-                }
-                else o.append(c_floppy(cosa));
-                return o.appendTo(dove);
-            }
-            if (ferma) { // in fila davanti alla porta, al massimo 5 per riga
-                var riga = Math.floor(i / 5), inRiga = Math.min(5, oggetti.length - riga * 5);
-                crea(volo).css({ opacity: 1, transform: c_posa(722 + (i % 5 - (inRiga - 1) / 2) * 50,
-                    360 + riga * 52, (i % 2 ? 6 : -6), .5, .5) });
+            var o = c_oggetto_ripiano(cosa).appendTo(ripiano);
+            if (ferma) { // in fila davanti al buco, dalla parte libera dal mattone, al massimo 7 per riga
+                var riga = Math.floor(i / 7), inRiga = Math.min(7, oggetti.length - riga * 7);
+                var x = 950 + Math.min(200, Math.max(0, inRiga - 2) * 70) + (i % 7 - (inRiga - 1) / 2) * Math.min(185, 660 / inRiga);
+                o.css({ opacity: 1, transform: c_nello_spazio(verso < 0 ? 1900 - x : x, PAVIMENTO,
+                    (oggetti.length > 7 ? 30 : 110) + riga * 115, 90, i % 2 ? 6 : -6) });
                 return;
             }
-            var parte = 1.2 + i * intervallo;
-            var da = { x: 298 + (caso() - .5) * 40, y: 474 - caso() * 8 };
-            var su = { x: 450 + (caso() - .5) * 90, y: 190 + (caso() - .5) * 110 };
-            var porta = { x: 722 + (caso() - .5) * 36, y: 355 + (caso() - .5) * 70 };
-            var giro = (caso() - .5) * 50;
-
-            // primo tratto: arco nella stanza, dalla mensola al centro della porta
-            var arco = [];
-            for (var k = 0; k <= 16; k++) {
-                var t = k / 16, u = t * t * (3 - 2 * t), v = 1 - u;
-                var scala = 1 - .42 * u;
-                arco.push({
-                    offset: t, opacity: k ? 1 : 0,
-                    transform: c_posa(v * v * da.x + 2 * u * v * su.x + u * u * porta.x,
-                        v * v * da.y + 2 * u * v * su.y + u * u * porta.y,
-                        -10 * v + giro * Math.sin(Math.PI * u) + verso * 8 * u,
-                        scala, scala * Math.min(1, .4 + u * 3)) // all'inizio è disteso
-                });
-            }
-            var a = crea(volo);
-            c_anima(a, arco, parte, 1.05);
-            c_anima(a, [{ opacity: 0 }, { opacity: 0 }], parte + 1.05, .01, "linear", "forwards");
-
-            // secondo tratto: oltre la soglia, gira verso il lato del vicino
-            var fuori = verso < 0 ? 585 : 865;
-            c_anima(crea(varco), [
-                { opacity: 1, transform: arco[16].transform },
-                { opacity: 1, transform: c_posa(porta.x + (fuori - porta.x) * .3, porta.y + 4, verso * 12, .46, .52) },
-                { opacity: 1, transform: c_posa(fuori, porta.y + 22, verso * 18, .2, .4) }
-            ], parte + 1.05, .5, "cubic-bezier(.4,.1,.8,.7)", "forwards");
+            // uno a sinistra, uno a destra, uno al centro: così non si coprono
+            var lato = (oggetti.length > 1 ? [-78, 78, 0][i % 3] : 0) + (caso() - .5) * 24, storto = (caso() - .5) * 20;
+            var buio = "brightness(1)";
+            c_anima(o, [
+                // sale dal basso, mostra l'etichetta, si posa e scivola nel buco
+                { offset: 0, opacity: 0, filter: buio, transform: c_nello_spazio(950 + lato * 1.7, 770, 330, 10, storto * 2) },
+                { offset: .03, opacity: 1 },
+                { offset: .27, filter: buio, transform: c_nello_spazio(950 + lato * 1.2, 545, 220, 28, storto) },
+                { offset: .48, opacity: 1, filter: buio, transform: c_nello_spazio(950 + lato, PAVIMENTO, 140, 90, storto * .6) },
+                { offset: .72, filter: buio, transform: c_nello_spazio(950 + lato * .7, PAVIMENTO, 10, 90, storto * .3) },
+                { offset: .88, opacity: 1 },
+                { offset: 1, opacity: 0, filter: "brightness(.2)", transform: c_nello_spazio(950 + lato * .6, PAVIMENTO, -215, 90, 0) }
+            ], 1.1 + i * intervallo, durata);
         });
 
         var testo = $("<span>").append(quanti + (quanti === 1 ? " frammento a " : " frammenti a "),
             c_nome_completo(destinatario));
         c_riga_scena(scena, testo, ferma ? .6 : 3.4);
-    });
+    }, true);
 }
 
 // sguardo dell'iride nella copia del poster: da dove era a (x, y), in "durata" secondi
@@ -1695,8 +1745,8 @@ function c_scena_visto(azione) {
         var ferma = c_senza_movimento();
         base.monta(scena, camera);
         if (!ferma && base.concludi) base.concludi();
-        // luce del vicino e riga dell'azione: spariscono al taglio, era tutto falso
-        var inganno = scena.find(".luce-varco, .luce-lato, .riga-scena");
+        // primo piano del muro e riga dell'azione: spariscono al taglio, era tutto falso
+        var inganno = scena.find(".muro, .riga-scena");
         if (ferma) inganno.remove();
         else inganno.each(function () {
             c_anima($(this), [{ opacity: 0 }, { opacity: 0 }], TAGLIO, .001, "linear", "forwards");
@@ -1804,7 +1854,7 @@ function c_scena_visto(azione) {
         var perso = $("<span>").text("  frammenti persi: tutti // +1 Marchio");
         c_riga_scena(scena, $("<span>").append($("<b>").text("Sei stato visto."), perso), ferma ? .4 : 6.1);
         if (!ferma) c_anima(perso, [{ opacity: 0 }, { opacity: 1 }], SEQUESTRO + rimasti * OGNI, .2);
-    });
+    }, azione === "passare"); // si apre come l'azione tentata
     // la riga resta più a lungo: la dissolvenza finale è più corta
     var disegna = evento.disegna;
     evento.disegna = function (el) {
