@@ -993,97 +993,42 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 
 /* la trasmissione del Partito: a tutto palco, sopra la cella che si vede mentre il segnale si aggancia */
 .com-cella { position: absolute; inset: 0; background: url("../img/stanza-prigioniero.jpg") 0 0 / 100% 100%; }
-.com-partito { --allerta: #e2402f; position: absolute; inset: 0; background: #040b08; color: var(--testo); }
+.com-partito { position: absolute; inset: 0; background: #050d09; color: var(--testo); }
 .com-partito::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(rgba(0,0,0,.3) 0 2px, transparent 2px 5px); }
-.com-strisce { height: 26px; background: repeating-linear-gradient(-45deg, var(--allerta) 0 26px, #040b08 26px 52px); }
-.com-testa { position: absolute; left: 40px; right: 40px; top: 26px; height: 124px; display: flex; align-items: center; justify-content: space-between; }
-.com-testa .com-titolo { font-size: 112px; line-height: 1; letter-spacing: 4px; color: var(--verde); }
-.com-onda { font-size: 26px; letter-spacing: 2px; text-align: right; color: var(--testo-tenue); }
-.com-onda span { display: flex; align-items: center; justify-content: flex-end; gap: 14px; font-size: 34px; color: var(--testo); }
-.com-onda i { width: 20px; height: 20px; background: var(--allerta); animation: com-onda 1.6s steps(1) infinite; }
+.com-onda { position: absolute; left: 0; top: 0; width: 100%; height: 64px; padding: 0 40px; display: flex; align-items: center; justify-content: space-between; background: var(--verde); color: var(--nero); font-size: 30px; letter-spacing: 3px; }
+.com-onda b { font-weight: normal; }
+.com-onda span { display: flex; align-items: center; gap: 14px; }
+.com-onda i { width: 18px; height: 18px; border-radius: 50%; background: #b3160f; animation: com-onda 1.6s steps(1) infinite; }
 @keyframes com-onda { 60% { opacity: .15; } }
-
-/* le finestre: barra piena col titolo, bordo netto */
-.finestra-com { min-width: 0; min-height: 0; display: flex; flex-direction: column; border: 3px solid var(--linea); background: #07140e; }
-.finestra-com h2 { flex: none; height: 40px; padding: 0 16px; line-height: 38px; font-size: 32px; letter-spacing: 2px; text-transform: uppercase; background: var(--linea); color: #fff; }
-.finestra-com.attesa { visibility: hidden; }
-.com-righe { position: absolute; left: 560px; right: 40px; top: 160px; height: 750px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 16px; }
-.com-righe .finestra-com { grid-column: span 4; }
-.com-righe .com-azione, .com-righe .com-condotta { grid-column: span 6; }
-.com-righe .com-linea { grid-column: span 7; }
-.com-righe .com-ordine, .com-righe .com-linea:last-child { grid-column: span 12; }
-.com-righe .com-linea + .com-ordine { grid-column: span 5; }
-.com-testo { margin: auto 0; padding: 10px 20px; font-size: 32px; line-height: 1.2; overflow-wrap: anywhere; }
-.com-azione .com-testo { font-size: 42px; line-height: 1.1; }
-.com-disegno + .com-testo { margin-top: 0; font-size: 28px; }
-/* l'ordine è l'unica finestra che dà l'allarme */
-.com-ordine { border-color: var(--allerta); }
-.com-ordine h2 { background: var(--allerta); color: #040b08; }
-/* i disegni */
-.com-disegno { flex: 1; min-height: 0; display: flex; align-items: center; gap: 14px; padding: 12px 20px; }
-.casella { position: relative; width: 76px; height: 76px; border: 3px solid var(--linea); }
-.casella.piena { border-color: var(--allerta); background: linear-gradient(45deg, transparent 44%, var(--allerta) 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, var(--allerta) 44% 56%, transparent 56%); }
-.com-memoria .com-disegno { gap: 8px; }
-.parte { flex: 1; max-width: 60px; height: 76px; border: 3px solid var(--linea); }
-.parte.piena { background: var(--linea); }
-.parte.nuova { border-color: var(--verde); background: var(--verde); animation: com-parte .9s steps(1) 4; }
-.parte.persa { border: 3px dashed var(--allerta); }
-@keyframes com-parte { 50% { background: transparent; } }
-.com-arrivi .com-disegno { gap: 36px; }
-.quanti { display: flex; flex-direction: column; font-size: 26px; line-height: 1.1; }
-.quanti b { font-family: var(--font-titoli); font-weight: normal; font-size: 120px; line-height: .8; color: var(--verde); }
-
-/* round tranquillo: due file di finestre, più alte, quindi tutto più grande */
-.poche .com-testo { font-size: 44px; }
-.poche .com-azione .com-testo { font-size: 64px; }
-.poche .com-disegno + .com-testo { font-size: 32px; }
-.poche .casella { width: 120px; height: 120px; }
-.poche .parte { height: 120px; }
-.poche .quanti b { font-size: 170px; }
-.poche .quanti { font-size: 30px; }
-
-/* il soggetto: l'occhio nel mirino e l'esito in due parole */
-.com-soggetto { position: absolute; left: 40px; top: 160px; width: 500px; height: 750px; }
-.com-mirino { position: relative; flex: 1; min-height: 0; margin: 20px; background:
-    linear-gradient(var(--verde) 0 0) 0 0 / 50px 4px, linear-gradient(var(--verde) 0 0) 0 0 / 4px 50px, linear-gradient(var(--verde) 0 0) 100% 0 / 50px 4px, linear-gradient(var(--verde) 0 0) 100% 0 / 4px 50px,
-    linear-gradient(var(--verde) 0 0) 0 100% / 50px 4px, linear-gradient(var(--verde) 0 0) 0 100% / 4px 50px, linear-gradient(var(--verde) 0 0) 100% 100% / 50px 4px, linear-gradient(var(--verde) 0 0) 100% 100% / 4px 50px; background-repeat: no-repeat; }
-.com-mirino .com-occhio { position: absolute; inset: 14px; width: calc(100% - 28px); height: calc(100% - 28px); }
-.com-occhio .alone { fill: #3f6b53; }
-.com-occhio .bianco { fill: #eef8f1; }
-.com-occhio .palpebra { fill: none; stroke: #07110c; stroke-width: 4; }
-/* l'occhio guarda chi legge, poi segue le finestre */
-.com-occhio .iride { animation: com-iride 9s ease-in-out infinite; }
-@keyframes com-iride { 0%, 22% { transform: none; } 28%, 50% { transform: translate(15px, -5px); } 56%, 74% { transform: translate(15px, 7px); } 82%, 100% { transform: none; } }
-.com-nome-soggetto { padding: 0 20px; font-family: var(--font-titoli); font-size: 50px; line-height: .9; overflow-wrap: anywhere; }
-.com-destinatario { padding: 8px 20px 18px; font-size: 26px; color: var(--testo-tenue); }
-.com-stato { flex: none; height: 84px; display: flex; align-items: center; justify-content: center; font-family: var(--font-titoli); font-size: 48px; letter-spacing: 1px; text-transform: uppercase; white-space: nowrap; background: var(--verde); color: #040b08; }
-.com-stato.infrazione { background: var(--allerta); }
-/* la riga che scorre in fondo */
-.com-scorre { position: absolute; left: 0; bottom: 0; width: 100%; height: 66px; display: flex; overflow: hidden; line-height: 64px; font-size: 32px; letter-spacing: 3px; white-space: pre; border-top: 3px solid var(--linea); color: var(--verde); }
-.com-scorre span { flex: none; animation: com-scorre 26s linear infinite; }
-@keyframes com-scorre { to { transform: translateX(-100%); } }
-
-/* il cartello d'emergenza */
-.com-allerta { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; background: #040b08; }
-.com-allerta .com-strisce { flex: none; width: 100%; height: 50px; }
-.com-allerta .com-occhio { flex: none; width: 330px; height: 330px; margin-top: 40px; }
-.com-attenzione { margin-top: 10px; font-family: var(--font-titoli); font-size: 250px; line-height: .9; letter-spacing: 12px; color: var(--allerta); }
-.com-chiamata { flex: 1; font-size: 50px; text-align: center; }
-/* le barre di prova del segnale, nei verdi del gioco */
-.com-barre { flex: none; width: 100%; height: 110px; display: flex; }
-.com-barre i { flex: 1; background: #e2f4e8; }
-.com-barre i:nth-child(2) { background: #a9cbb8; } .com-barre i:nth-child(3) { background: #7df0a8; } .com-barre i:nth-child(4) { background: #3d7a5c; }
-.com-barre i:nth-child(5) { background: #e2402f; } .com-barre i:nth-child(6) { background: #1a3a2c; } .com-barre i:nth-child(7) { background: #0d1f17; }
+/* il manifesto */
+.com-manifesto { position: absolute; left: 0; top: 64px; width: 620px; height: 936px; background: #000; border-right: 2px solid var(--linea); }
+.com-manifesto svg { position: absolute; left: 30px; top: 120px; width: 560px; height: 560px; }
+.com-manifesto .alone { fill: #3f6b53; }
+.com-manifesto .bianco { fill: #eef8f1; }
+.com-manifesto .palpebra { fill: none; stroke: #07110c; stroke-width: 4; }
+/* l'occhio guarda chi legge, poi segue le righe */
+.com-manifesto .iride { animation: com-iride 9s ease-in-out infinite; }
+@keyframes com-iride { 0%, 12% { transform: none; } 18%, 46% { transform: translate(15px, -3px); } 52%, 72% { transform: translate(15px, 7px); } 80%, 100% { transform: none; } }
+.com-manifesto p { position: absolute; left: 0; bottom: 110px; width: 100%; text-align: center; font-family: var(--font-testo); font-size: 52px; letter-spacing: 3px; line-height: 1; }
+/* l'atto */
+.com-atto { position: absolute; left: 690px; top: 64px; width: 1140px; height: 936px; padding: 42px 0 40px; display: flex; flex-direction: column; }
+.com-atto .com-titolo { font-size: 92px; line-height: .9; letter-spacing: 2px; color: var(--verde); }
+.com-destinatario { margin-top: 12px; padding-bottom: 20px; border-bottom: 2px solid var(--linea); font-size: 26px; color: var(--testo-tenue); }
+.com-righe { flex: 1; min-height: 0; margin-top: 24px; display: flex; flex-direction: column; gap: 16px; font-size: 32px; line-height: 1.25; }
+.com-righe p { display: flex; gap: 24px; }
+.com-righe p.attesa { visibility: hidden; }
+.com-righe b { flex: none; width: 250px; padding-top: 7px; font-weight: normal; font-size: 24px; letter-spacing: 1px; text-transform: uppercase; color: var(--verde); }
+.com-testo { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.com-righe .apertura { font-size: 40px; }
 .com-resto { visibility: hidden; }
 /* il cursore non occupa posto: le righe non vanno a capo diversamente mentre si scrive */
-.com-testo .cursore { width: 16px; height: 30px; margin: 0 -18px 0 2px; vertical-align: -4px; }
+.com-righe .cursore { width: 16px; height: 30px; margin: 0 -18px 0 2px; vertical-align: -4px; }
 /* l'interferenza */
 #com-uscita { position: absolute; inset: 0; z-index: 30; overflow: hidden; pointer-events: none; }
 .com-disturbo { position: absolute; inset: 0; pointer-events: none; }
 .com-copia { mix-blend-mode: screen; opacity: .3; background: none; }
-/* le zone piene restano fuori: sdoppiate diventerebbero un lampo colorato */
-.com-copia :is(.com-strisce, .com-barre, .com-stato, .alone) { visibility: hidden; }
-.com-copia :is(.com-allerta, .finestra-com) { background: none; }
+/* la fascia chiara resta fuori: sdoppiata diventerebbe un lampo rosso */
+.com-copia .com-onda { visibility: hidden; }
 .com-copia.rossa { filter: url(#com-solo-rosso); }
 .com-copia.azzurra { filter: url(#com-solo-azzurro); }
 .com-neve { position: absolute; inset: 0; background-size: 960px 520px; image-rendering: pixelated; mix-blend-mode: screen; }

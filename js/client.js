@@ -74,7 +74,6 @@ var c_timeout_replay = null;
 var c_timeout_titolo = null;
 var c_timeout_quaderno = null;
 var c_intervallo_comunicato = null; // il comunicato che si scrive da solo
-var c_timeout_allerta = null;       // il cartello "ATTENZIONE" che lo precede
 var c_ritorno_cella = null;   // oggetto della cella che ha aperto il pannello
 var c_puntatore = null;       // ultima posizione del mouse o del tocco
 var c_occhio = { x: 0, y: 0, tx: 0, ty: 0, raf: 0, prima: 0 };
@@ -995,7 +994,6 @@ function c_copia_monitor(parte) {
 function c_ferma_comunicato() {
     clearInterval(c_intervallo_comunicato);
     c_intervallo_comunicato = null;
-    clearTimeout(c_timeout_allerta);
     $("#com-uscita, #comunicato .com-disturbo").remove();
     $("#comunicato .com-partito")[0].getAnimations().forEach(function (a) { a.cancel(); });
     $("#comunicato").removeData("chiave");
@@ -1101,18 +1099,11 @@ function c_disegna_comunicato() {
     $("#comunicato .com-titolo").text(titolo);
     $("#comunicato .com-postazione").text(c_s.ruolo === "spia" ? "- postazione della Spia -" : "- terminale del Guardiano -");
     if (partito) {
-        var io = c_prigioniero(c_s.numero), stato = c_stato_soggetto(d);
-        var destinatario = "Cella " + c_nome_colore(c_s.numero) + " // Round " + (c_s.round - 1);
-        var chiamata = io.nome + ", il Partito ti parla.";
-        $("#comunicato .com-nome-soggetto").text(io.nome);
+        var destinatario = "Round " + (c_s.round - 1) + " // Destinatario: " + c_prigioniero(c_s.numero).nome + ", cella " + c_nome_colore(c_s.numero);
         $("#comunicato .com-destinatario").text(destinatario);
-        $("#comunicato .com-stato").text(stato.testo).toggleClass("infrazione", stato.infrazione);
-        $("#comunicato .com-chiamata").text(chiamata);
-        $("#comunicato .com-allerta").prop("hidden", c_senza_movimento());
-        c_timeout_allerta = setTimeout(function () { $("#comunicato .com-allerta").prop("hidden", true); }, c_DURATA_ALLERTA);
         c_scrivi_partito(righe);
-        $("#com-voce").text(titolo + ". " + destinatario + ". " + chiamata + " " + righe.map(function (x) {
-            return x.voce + ": " + x.testo;
+        $("#com-voce").text(titolo + ". " + destinatario + ". " + righe.map(function (x) {
+            return (x.voce ? x.voce + ": " : "") + x.testo;
         }).join(" ") + " Il Partito vede.");
         if (c_senza_movimento()) return;
         c_interferenza($("#comunicato"), "entra", .6);
@@ -1136,61 +1127,27 @@ function c_disegna_comunicato() {
     }).join(". ") + ".");
 }
 
-var c_DURATA_ALLERTA = 1700; // millisecondi del cartello "ATTENZIONE"
-
-// la scritta grossa sotto l'occhio: l'esito del round in due parole
-function c_stato_soggetto(d) {
-    var vietata = d.azione === "passare" || d.azione === "ricostruire";
-    if (c_s.ruolo === "informatore") return { testo: "Lealtà confermata", infrazione: false };
-    if (d.visto === true) return { testo: vietata ? "Infrazione rilevata" : "Obbedienza rilevata", infrazione: vietata };
-    return { testo: d.visto === false ? "Nessun rilievo" : "In ascolto", infrazione: false };
-}
-
-// il disegno dentro alcune finestre: caselle dei Marchi, parti della Memoria, quantità arrivate
-function c_disegno_comunicato(x) {
-    var box = $("<div class='com-disegno'>");
-    if (x.id === "marchi") {
-        for (var i = 0; i < Math.max(2, x.dati); i++) $("<i class='casella'>").toggleClass("piena", i < x.dati).appendTo(box);
-    }
-    else if (x.id === "memoria") {
-        var m = x.dati, prima = typeof m.prima === "number" ? m.prima : m.dopo;
-        for (var k = 0; k < m.totale; k++) {
-            $("<i class='parte'>").toggleClass("piena", k < m.dopo).toggleClass("nuova", k >= prima && k < m.dopo)
-                .toggleClass("persa", k >= m.dopo && k < prima).appendTo(box);
-        }
-    }
-    else if (x.id === "arrivi") {
-        x.dati.forEach(function (a) {
-            $("<span class='quanti'>").append($("<b>").text(a[0]), $("<span>").text(a[1])).appendTo(box);
-        });
-    }
-    return box;
-}
-
-// le finestre si aprono una dopo l'altra e si scrivono da sole, appena il cartello sparisce; in 4 secondi è tutto scritto.
-// La parte ancora da scrivere c'è già, invisibile: così niente si sposta. "muta": il disegno basta, il testo va solo alla voce
+// le righe compaiono lettera dopo lettera, appena il segnale si è agganciato; in 4,5 secondi è tutto scritto.
+// La parte ancora da scrivere c'è già, invisibile: così le righe non si spostano
 function c_scrivi_partito(righe) {
     var pezzi = righe.map(function (x) {
-        var testo = x.muta ? "" : x.testo;
-        var p = $("<div class='finestra-com attesa'>").addClass("com-" + x.id).append($("<h2>").text(x.voce),
-            x.dati !== undefined ? c_disegno_comunicato(x) : null,
-            x.muta ? null : $("<p class='com-testo'>").append("<span></span>", $("<span class='com-resto'>").text(testo)))
+        var p = $("<p class='attesa'>").toggleClass("apertura", !x.voce)
+            .append(x.voce ? $("<b>").text(x.voce) : null, $("<span class='com-testo'>")
+                .append("<span></span>", $("<span class='com-resto'>").text(x.testo)))
             .appendTo("#comunicato .com-righe");
-        return { p: p, scritto: p.find(".com-testo > span").first(), resto: p.find(".com-resto"), testo: testo };
+        return { p: p, scritto: p.find(".com-testo > span").first(), resto: p.find(".com-resto"), testo: x.testo };
     });
-    // senza Linea aperta e senza Ordine le finestre stanno su due file
-    $("#comunicato .com-righe").toggleClass("poche", !righe.some(function (x) { return x.id === "linea" || x.id === "ordine"; }));
     var cursore = $("<i class='cursore' aria-hidden='true'>");
-    var totale = righe.reduce(function (n, x) { return n + (x.muta ? 0 : x.testo.length); }, 0);
-    var passo = Math.min(30, 4000 / Math.max(1, totale)); // millisecondi per lettera
-    var inizio = Date.now() + c_DURATA_ALLERTA + 50;
+    var totale = righe.reduce(function (n, x) { return n + x.testo.length; }, 0);
+    var passo = Math.min(30, 4500 / totale); // millisecondi per lettera
+    var inizio = Date.now() + 650;
     function scrivi(lettere) {
         var restano = lettere;
         pezzi.forEach(function (x) {
             var n = Math.max(0, Math.min(x.testo.length, restano));
             var qui = restano >= 0 && (restano < x.testo.length || x === pezzi[pezzi.length - 1]);
-            x.p.toggleClass("attesa", restano < 0 || (restano === 0 && lettere < totale));
             restano -= x.testo.length;
+            x.p.toggleClass("attesa", n === 0);
             x.scritto.text(x.testo.slice(0, n));
             x.resto.text(x.testo.slice(n));
             if (qui) x.scritto.after(cursore);
@@ -1208,38 +1165,36 @@ function c_scrivi_partito(righe) {
 // L'atto letto dal Partito: prima l'azione scelta, poi che cosa ne è seguito
 function c_righe_partito(d) {
     var righe = [];
-    function riga(id, voce, testo, dati, muta) { righe.push({ id: id, voce: voce, testo: testo, dati: dati, muta: muta }); }
+    function riga(voce, testo) { righe.push({ voce: voce, testo: testo }); }
     var passati = d.frammenti > 0 ? c_testo_frammenti(d.frammenti) : "frammenti";
     if (typeof d.destinatario === "number") passati += " a " + c_prigioniero(d.destinatario).nome;
 
+    riga("", c_prigioniero(c_s.numero).nome + ", il Partito ti parla.");
     if (d.azione !== undefined) {
-        riga("azione", "Azione scelta", d.azione === "obbedire" ? "Obbedire."
+        riga("Azione scelta", d.azione === "obbedire" ? "Obbedire."
             : d.azione === "passare" ? "Passare " + passati + "."
             : d.azione === "ricostruire" ? "Ricostruire un ricordo proibito." : "Nessuna.");
     }
-    if (c_s.ruolo === "informatore") riga("condotta", "Condotta", c_testo_grazie(d));
+    if (c_s.ruolo === "informatore") riga("Condotta", c_testo_grazie(d));
     else if (d.visto === true) {
-        riga("condotta", "Condotta", d.azione === "obbedire" ? "Il Partito ti ha visto obbedire. È ciò che si aspetta da te."
+        riga("Condotta", d.azione === "obbedire" ? "Il Partito ti ha visto obbedire. È ciò che si aspetta da te."
             : d.azione === "passare" || d.azione === "ricostruire" ? "Il Partito ti ha visto. Il gesto è stato interrotto."
             : "Il Partito ti ha visto.");
     }
-    else if (d.visto === false) riga("condotta", "Condotta", "Nessuno ti ha visto, questa volta.");
-    if (typeof d.bigliettini === "number" || typeof d.ricevuti === "number") {
-        var arrivi = [];
-        if (d.bigliettini > 0) arrivi.push([d.bigliettini, d.bigliettini === 1 ? "bigliettino" : "bigliettini"]);
-        if (d.ricevuti > 0) arrivi.push([d.ricevuti, d.ricevuti === 1 ? "frammento" : "frammenti"]);
-        riga("arrivi", "Arrivi in cella", arrivi.length ? arrivi.map(function (a) { return a.join(" "); }).join(" e ") + "." : "Niente.",
-            arrivi.length ? arrivi : undefined, arrivi.length > 0);
-    }
-    if (typeof d.marchi === "number") riga("marchi", "Marchi", d.marchi > 0 ? d.marchi + " a tuo carico." : "Nessuno a tuo carico.", d.marchi);
-    if (d.memoria) riga("memoria", "Memoria proibita", c_testo_parti(d.memoria), d.memoria);
+    else if (d.visto === false) riga("Condotta", "Nessuno ti ha visto, questa volta.");
+    var arrivi = [];
+    if (d.bigliettini > 0) arrivi.push(d.bigliettini + (d.bigliettini === 1 ? " bigliettino" : " bigliettini"));
+    if (d.ricevuti > 0) arrivi.push(c_testo_frammenti(d.ricevuti));
+    if (arrivi.length) riga("Arrivi in cella", arrivi.join(" e ") + ".");
+    if (typeof d.marchi === "number") riga("Marchi", d.marchi > 0 ? d.marchi + " a tuo carico." : "Nessuno a tuo carico.");
+    if (d.memoria) riga("Memoria proibita", c_testo_parti(d.memoria));
     if (d.linea) {
         var chi = typeof d.linea.accusato === "number" ? c_prigioniero(d.linea.accusato).nome : null;
-        riga("linea", "Linea aperta", chi === null || d.linea.esito === "nessuno" ? "Nessuna accusa. Il Partito ha ascoltato."
+        riga("Linea aperta", chi === null || d.linea.esito === "nessuno" ? "Nessuna accusa. Il Partito ha ascoltato."
             : "Avete accusato " + chi + ". " + (d.linea.esito === "informatore"
                 ? "Era dalla parte del Partito, e ora lo serve alla luce del sole." : "Nessun legame col Partito è emerso."));
     }
-    if (d.ordine) riga("ordine", "Ordine", c_testo_ordine(d.ordine) + ". In vigore da questo momento.");
+    if (d.ordine) riga("Ordine", c_testo_ordine(d.ordine) + ". In vigore da questo momento.");
     return righe;
 }
 
