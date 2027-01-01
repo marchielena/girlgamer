@@ -82,7 +82,7 @@ function c_stato_iniziale() {
     return {
         numero: null, ruolo: null, colore: null, prigionieri: [], tessereTotali: 0,
         roundTotali: 8, vigilanzaIniziale: 0, fase: null, round: 1,
-        anello: [], spie: [], memoria: 0, memoriaPrima: 0, ordine: null,
+        anello: [], ordineCelle: [], spie: [], memoria: 0, memoriaPrima: 0, ordine: null,
         // prigioniero
         inventario: [], marchi: 0, lasciapassare: false, bigliettini: [], nonLetti: 0,
         azione: null, destinatario: null, selezione: {}, esitoTesto: "", occhi: null,
@@ -414,6 +414,7 @@ batur.onChangeReceived("inizia_vista", function (dati) {
     c_s.roundTotali = dati.roundTotali;
     c_s.vigilanzaIniziale = dati.vigilanzaIniziale;
     c_s.anello = dati.prigionieri.map(function (p) { return p.numero; });
+    c_s.ordineCelle = c_s.anello.slice(); // l'ordine iniziale: è quello delle celle sulla mappa
     c_disegna_tutto();
 });
 
@@ -488,8 +489,25 @@ batur.onChangeReceived("aggiorna_timer", function (secondi) {
 batur.onChangeReceived("aggiorna_anello", function (anello, spie) {
     c_s.anello = anello;
     c_s.spie = spie;
+    c_ricorda_celle();
     c_disegna_tutto();
 });
+
+// Chi rientra dopo aver ricaricato la pagina riceve le Spie in fondo all'elenco:
+// per non spostare le celle si tiene da parte (nella scheda del browser) l'ordine iniziale.
+function c_ricorda_celle() {
+    var chi = JSON.stringify(c_s.prigionieri);
+    try {
+        var prima = JSON.parse(sessionStorage.getItem("panopticon-celle"));
+        if (c_s.spie.length && prima && prima.chi === chi && prima.ordine.filter(function (n) {
+            return c_s.anello.indexOf(n) !== -1;
+        }).join() === c_s.anello.join()) {
+            c_s.ordineCelle = prima.ordine;
+        }
+        else sessionStorage.setItem("panopticon-celle", JSON.stringify({ chi: chi, ordine: c_s.ordineCelle }));
+    }
+    catch (e) { /* memoria del browser non disponibile: si usa l'ordine ricevuto */ }
+}
 
 batur.onChangeReceived("aggiorna_memoria", function (scoperte, totali) {
     c_s.memoria = scoperte;
@@ -2456,39 +2474,92 @@ function c_nome_mappa(numero) {
     return c_prigioniero(numero).nome + " (" + c_nome_colore(numero) + ")";
 }
 
-// disegna il cerchio delle celle: "misure" dice larghezza, altezza e raggi
-function c_disegna_giro(box, misure, grande) {
-    var vicini = c_vicini(), cx = misure.l / 2, cy = misure.a / 2;
-    box.empty();
-    var linee = c_svg("svg", { viewBox: "0 0 " + misure.l + " " + misure.a, "aria-hidden": "true" }, box[0]);
-    var punti = c_posizioni_anello(c_s.anello, c_s.numero).map(function (pos) {
-        return { numero: pos.numero, x: cx + pos.x * misure.rx, y: cy + pos.y * misure.ry };
+// il Panopticon visto dall'alto (immagini in img/mappa): contorni e centri delle 5 celle, in pixel.
+// "g" è la mappa ingrandita, "p" quella nell'angolo. La cella 0 è in basso, poi in senso orario.
+var c_MAPPA = {
+    g: { l: 816, a: 540, torre: [408, 310], celle: [
+        { c: [408, 421], p: "224,415 251,429 280,440 310,448 342,455 375,458 408,460 441,458 474,455 506,448 536,440 565,429 592,415 508,311 486,320 461,327 435,331 408,333 381,331 355,327 330,320 308,311" },
+        { c: [186, 302], p: "129,145 120,166 113,189 109,212 108,236 110,261 116,285 124,308 136,331 151,353 168,373 189,392 212,408 298,306 279,293 263,279 251,264 243,248 238,231 237,214 240,198 247,182" },
+        { c: [283, 136], p: "401,16 374,17 347,20 320,25 294,31 269,38 245,48 222,58 201,70 181,84 164,99 148,116 135,135 251,174 262,160 277,147 294,135 312,125 333,117 356,111 379,108 402,106" },
+        { c: [533, 136], p: "681,135 668,116 652,99 635,84 615,70 594,58 571,48 547,38 522,31 496,25 469,20 442,17 415,16 414,106 437,108 460,111 483,117 504,125 522,135 539,147 554,160 565,174" },
+        { c: [630, 302], p: "604,408 627,392 648,373 665,353 680,331 692,308 700,285 706,261 708,236 707,212 703,189 696,166 687,145 569,182 576,198 579,214 578,231 573,248 565,264 553,279 537,293 518,306" }
+    ] },
+    p: { l: 385, a: 175, celle: [
+        { c: [192, 131], p: "91,130 106,134 122,137 139,140 156,142 174,143 192,143 211,143 229,142 246,140 263,137 279,134 294,130 245,97 233,100 220,102 206,103 192,103 179,103 165,102 152,100 140,97" },
+        { c: [71, 97], p: "37,45 32,51 28,59 26,66 26,74 27,82 30,89 35,97 42,104 50,111 60,117 72,123 85,128 135,96 125,92 117,89 110,84 106,80 103,75 103,71 104,66 107,62" },
+        { c: [123, 49], p: "189,6 173,6 158,7 143,8 129,10 115,12 101,15 88,18 77,22 66,26 56,30 47,36 40,42 110,60 116,56 123,52 132,49 142,46 153,44 165,42 177,41 190,40" },
+        { c: [262, 49], p: "345,42 338,36 329,30 319,26 308,22 296,18 284,15 270,12 256,10 242,8 227,7 212,6 196,6 196,40 208,41 220,42 232,44 243,46 253,49 262,52 270,56 275,60" },
+        { c: [314, 97], p: "300,128 313,123 325,117 335,111 343,104 350,97 354,89 358,82 359,74 359,66 357,59 353,51 348,45 278,62 281,66 282,71 282,75 279,80 274,84 268,89 260,92 250,96" }
+    ] }
+};
+// quali celle occupano i prigionieri, a seconda di quanti erano all'inizio: io sono la prima
+var c_CELLE_USATE = { 1: [0], 2: [0, 1], 3: [0, 1, 4], 4: [0, 1, 2, 4], 5: [0, 1, 2, 3, 4] };
+
+// le immagini della mappa si caricano subito, per non vederle comparire a pezzi
+var c_IMMAGINI_MAPPA = [];
+["g", "p"].forEach(function (v) {
+    ["base", "l0", "l1", "l2", "l3", "l4"].forEach(function (nome) {
+        var img = new Image();
+        img.src = "img/mappa/" + v + "-" + nome + ".webp";
+        c_IMMAGINI_MAPPA.push(img);
     });
-    var coppie = punti.length > 2 ? punti.length : punti.length - 1; // con 2 celle basta una linea
-    for (var i = 0; i < coppie; i++) {
-        var a = punti[i], b = punti[(i + 1) % punti.length];
-        var mia = a.numero === c_s.numero || b.numero === c_s.numero;
-        c_svg("line", { "class": mia ? "vicino" : "", x1: a.x, y1: a.y, x2: b.x, y2: b.y }, linee);
-    }
-    $("<span class='mappa-torre'>").text("Torre").css({ left: cx, top: cy }).appendTo(box);
-    punti.forEach(function (punto) {
-        var p = c_prigioniero(punto.numero);
-        var io = punto.numero === c_s.numero;
-        var vicino = vicini.indexOf(punto.numero) !== -1;
-        var casella = $("<span class='casella'>").toggleClass("io", io).toggleClass("vicino", vicino)
-            .css({ left: punto.x, top: punto.y }).appendTo(box);
-        var nome = $("<span class='nome'>").attr("title", p.nome).appendTo(casella);
+});
+
+// disegna il Panopticon nella mappa: le celle restano fisse per tutta la partita
+function c_disegna_giro(box, vista, grande) {
+    var geo = c_MAPPA[vista], vicini = c_vicini();
+    var ordine = c_s.ordineCelle, n = ordine.length, io = Math.max(0, ordine.indexOf(c_s.numero));
+    var usate = c_CELLE_USATE[n] || [];
+    var celle = ordine.slice(0, usate.length).map(function (x, k) {
+        var numero = ordine[(io + k) % n], p = c_prigioniero(numero);
+        var vuota = c_s.anello.indexOf(numero) === -1; // è diventato una Spia
+        return { posto: usate[k], p: p, vuota: vuota, io: numero === c_s.numero,
+            vicino: !vuota && vicini.indexOf(numero) !== -1 };
+    });
+
+    // si ridisegna solo se qualcosa è cambiato (niente sfarfallii)
+    var firma = JSON.stringify(celle);
+    if (box.data("firma") === firma) return;
+    box.data("firma", firma).empty();
+
+    $("<img class='edificio' alt=''>").attr("src", "img/mappa/" + vista + "-base.webp").appendTo(box);
+    celle.forEach(function (cella) {
+        if (cella.vuota) return;
+        var maschera = "url(img/mappa/" + vista + "-l" + cella.posto + ".webp)";
+        c_pallino(cella.p.colore).attr("class", "luce c-" + cella.p.colore)
+            .toggleClass("io", cella.io).toggleClass("vicino", cella.vicino)
+            .css({ "-webkit-mask-image": maschera, "mask-image": maschera }).appendTo(box);
+    });
+
+    var svg = c_svg("svg", { viewBox: "0 0 " + geo.l + " " + geo.a, "aria-hidden": "true" }, box[0]);
+    // prima le celle comuni, poi i vicini e per ultima la mia: i bordi accesi stanno sopra
+    celle.slice().sort(function (a, b) { return (a.io * 2 + a.vicino) - (b.io * 2 + b.vicino); }).forEach(function (cella) {
+        c_svg("polygon", { "class": cella.io ? "io" : cella.vicino ? "vicino" : "",
+            points: geo.celle[cella.posto].p }, svg);
+    });
+
+    if (grande) $("<span class='mappa-torre'>").text("Torre").css({ left: geo.torre[0], top: geo.torre[1] }).appendTo(box);
+
+    celle.forEach(function (cella) {
+        var centro = geo.celle[cella.posto].c, p = cella.p;
+        var el = $("<span class='targa'>").toggleClass("io", cella.io).toggleClass("vicino", cella.vicino)
+            .css({ left: centro[0], top: centro[1] });
+        if (cella.vuota) {
+            if (grande) el.addClass("vuota").text("vuota").appendTo(box);
+            return;
+        }
+        var nome = $("<span class='nome'>").attr("title", p.nome).appendTo(el.appendTo(box));
         if (!grande) return nome.append(c_pallino(p.colore), document.createTextNode(p.nome));
         nome.text(p.nome);
         $("<span class='colore'>").append(c_pallino(p.colore), document.createTextNode(c_maiuscola(p.colore)),
-            io || vicino ? $("<span class='nota'>").text(io ? " · tu" : " · vicino") : "").appendTo(casella);
+            cella.io || cella.vicino ? $("<span class='nota'>").text(cella.io ? " · tu" : " · vicino") : "").appendTo(el);
     });
 }
 
 // ridisegna la mappa nell'angolo e quella ingrandita
 function c_disegna_mappa() {
-    c_disegna_giro($("#mappa .giro"), { l: 385, a: 175, rx: 132, ry: 64 }, false);
-    c_disegna_giro($("#finestra-mappa .giro"), { l: 779, a: 344, rx: 280, ry: 122 }, true);
+    c_disegna_giro($("#mappa .giro"), "p", false);
+    c_disegna_giro($("#finestra-mappa .giro"), "g", true);
 
     // le Spie non hanno più una cella nell'anello
     $("#mappa-fuori").text("> Spie, fuori dall'anello: " + c_s.spie.map(c_nome_mappa).join(", ")).prop("hidden", !c_s.spie.length);

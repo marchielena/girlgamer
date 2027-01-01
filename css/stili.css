@@ -295,7 +295,7 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 }
 #mappa { width: 387px; height: 205px; box-shadow: 0 0 16px rgba(125,240,168,.3); }
 #mappa:hover, #mappa:focus-visible { outline: none; box-shadow: 0 0 26px rgba(125,240,168,.75); }
-#finestra-mappa { z-index: 9; width: 781px; min-height: 470px; padding-bottom: 12px; box-shadow: 0 0 26px rgba(125,240,168,.35); transform-origin: 0 100%; animation: apri-mappa .18s ease-out; }
+#finestra-mappa { z-index: 9; width: 820px; padding-bottom: 12px; box-shadow: 0 0 26px rgba(125,240,168,.35); transform-origin: 0 100%; animation: apri-mappa .18s ease-out; }
 @keyframes apri-mappa { from { transform: scale(.5, .44); } }
 .testata-mappa { display: flex; align-items: center; justify-content: space-between; height: 28px; padding: 0 10px; background: var(--verde); color: var(--nero); font-size: 17px; }
 .testata-mappa b { font-weight: normal; }
@@ -303,25 +303,29 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 #finestra-mappa h2 { font-family: var(--font-testo); font-size: 22px; letter-spacing: 0; }
 #finestra-mappa p { padding: 0 16px; font-size: 18px; line-height: 1.3; }
 #chiudi-mappa { width: 36px; height: 36px; background: var(--nero); border: 0; border-radius: 4px; color: var(--verde); }
-/* il cerchio delle celle, uguale nelle due misure */
-.giro { display: block; position: relative; height: 175px; }
-#finestra-mappa .giro { height: 344px; }
-.giro svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.giro line { stroke: var(--linea); stroke-width: 2; opacity: .55; }
-.giro line.vicino { stroke: var(--verde); stroke-width: 4; opacity: 1; filter: drop-shadow(0 0 5px var(--verde)); }
-.casella, .mappa-torre { position: absolute; transform: translate(-50%, -50%); text-align: center; }
-.casella { width: 104px; padding: 5px 4px; background: #04100a; border: 2px solid var(--linea); border-radius: 5px; font-size: 16px; line-height: 1.15; color: var(--testo); }
-.casella.vicino { border-color: var(--verde); }
-.casella.io { border: 3px solid #fff; }
-.casella .pallino { width: 14px; height: 14px; margin: 0 5px 0 0; vertical-align: -1px; }
-.casella .nome { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#finestra-mappa .casella { width: 204px; padding: 8px 6px; font-size: 20px; }
-/* nomi lunghi: al massimo due righe, poi i puntini */
-#finestra-mappa .casella .nome { overflow-wrap: anywhere; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.casella .colore { display: block; font-size: 16px; color: var(--testo-tenue); }
-.casella .nota { color: var(--verde); }
-.mappa-torre { width: 58px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--nero); border: 2px solid var(--verde); color: var(--testo); font-size: 15px; }
-#finestra-mappa .mappa-torre { width: 100px; height: 80px; font-size: 20px; }
+/* il Panopticon visto dall'alto: edificio, luci colorate nelle celle, bordi e targhette */
+.giro { display: block; position: relative; width: 385px; height: 175px; overflow: hidden; isolation: isolate;
+    background: radial-gradient(closest-side, #0e2419, #05100b 100%); }
+#finestra-mappa .giro { width: 816px; height: 540px; }
+.giro .edificio, .giro .luce, .giro svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+/* la luce della cella, del colore del giocatore, ritagliata dalla sua maschera */
+.giro .luce { mix-blend-mode: hard-light; opacity: .5; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
+.giro .luce.vicino { opacity: .8; }
+.giro .luce.io { opacity: .95; }
+.giro polygon { fill: none; stroke: #cfe8d8; stroke-width: 1; stroke-linejoin: round; opacity: .16; }
+.giro polygon.vicino { stroke: var(--verde); stroke-width: 2.5; opacity: 1; filter: drop-shadow(0 0 4px var(--verde)); }
+.giro polygon.io { stroke: #fff; stroke-width: 2.5; opacity: 1; }
+.targa, .mappa-torre { position: absolute; transform: translate(-50%, -50%); text-align: center; white-space: nowrap; }
+.targa { max-width: 112px; padding: 2px 6px; background: rgba(2,10,6,.82); border: 1px solid rgba(125,240,168,.25); border-radius: 4px; font-size: 15px; line-height: 1.15; color: var(--testo); }
+.targa.vicino { border-color: var(--verde); }
+.targa.io { border: 2px solid #fff; }
+.targa .pallino { width: 11px; height: 11px; margin: 0 5px 0 0; }
+.targa .nome { display: block; overflow: hidden; text-overflow: ellipsis; }
+#finestra-mappa .targa { max-width: 208px; padding: 5px 10px; font-size: 20px; }
+.targa .colore { display: block; font-size: 16px; color: var(--testo-tenue); }
+.targa .nota { color: var(--verde); }
+#finestra-mappa .targa.vuota { border-style: dashed; background: rgba(2,10,6,.6); color: var(--testo-tenue); font-size: 17px; opacity: .75; }
+.mappa-torre { padding: 0 8px; background: rgba(2,10,6,.82); border-radius: 4px; color: var(--testo); font-size: 17px; }
 
 /* Informatore: chi è stato osservato, scritto sul muro */
 #osservati { position: absolute; left: 1030px; top: 612px; width: 205px; padding: 6px 10px; background: rgba(20,14,8,.92); border: 2px solid var(--giallo); border-radius: 6px; font-size: 18px; }
