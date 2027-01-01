@@ -1181,6 +1181,10 @@ function c_righe_partito(d) {
             : "Il Partito ti ha visto.");
     }
     else if (d.visto === false) riga("Condotta", "Nessuno ti ha visto, questa volta.");
+    var arrivi = [];
+    if (d.bigliettini > 0) arrivi.push(d.bigliettini + (d.bigliettini === 1 ? " bigliettino" : " bigliettini"));
+    if (d.ricevuti > 0) arrivi.push(c_testo_frammenti(d.ricevuti));
+    if (arrivi.length) riga("Arrivi in cella", arrivi.join(" e ") + ".");
     if (typeof d.marchi === "number") riga("Marchi", d.marchi > 0 ? d.marchi + " a tuo carico." : "Nessuno a tuo carico.");
     if (d.memoria) riga("Memoria proibita", "In circolazione " + c_testo_memoria(d.memoria) + ".");
     if (d.linea) {
