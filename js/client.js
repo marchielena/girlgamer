@@ -2474,29 +2474,39 @@ function c_nome_mappa(numero) {
     return c_prigioniero(numero).nome + " (" + c_nome_colore(numero) + ")";
 }
 
-// il Panopticon visto dall'alto, in forme semplici: 5 celle ad anello e la Torre al centro.
-// Centro, raggi dell'ellisse e altezza del muro, in pixel: "g" è la mappa ingrandita, "p" quella nell'angolo.
-// La cella 0 è in basso, poi in senso orario.
+// il Panopticon visto dall'alto (immagini in img/mappa): contorni e centri delle 5 celle, in pixel.
+// "g" è la mappa ingrandita, "p" quella nell'angolo. La cella 0 è in basso, poi in senso orario.
 var c_MAPPA = {
-    g: { l: 816, a: 440, cx: 408, cy: 204, rx: 376, ry: 186, muro: 30, fuga: 7, torre: 2.1 },
-    p: { l: 385, a: 175, cx: 192, cy: 81, rx: 180, ry: 73, muro: 13, fuga: 3.5, torre: .9 }
+    g: { l: 816, a: 540, celle: [
+        { x: 408, y: 421, p: "224.4,415.3 251.2,428.6 280,439.7 310.4,448.4 342.2,454.6 374.9,458.4 408,459.6 441.1,458.4 473.8,454.6 505.6,448.4 536,439.7 564.8,428.6 591.6,415.3 508.4,310.9 485.6,320.2 460.9,327 434.8,331.2 408,332.6 381.2,331.2 355.1,327 330.4,320.2 307.6,310.9" },
+        { x: 186, y: 302, p: "129,145.2 119.5,166.5 112.8,189 108.9,212.4 108.1,236.5 110.4,260.8 115.8,284.9 124.3,308.5 136,331.3 150.7,352.9 168.5,373.1 189,391.5 212.2,408 297.8,305.8 279,293.4 263.3,279.4 251.2,264.1 242.8,247.8 238.2,231.1 237.4,214.2 240.4,197.6 246.9,181.6" },
+        { x: 283, y: 136, p: "401.4,16.2 374.1,17.4 347.1,20.2 320.5,24.7 294.5,30.7 269.4,38.3 245.4,47.5 222.5,58.1 201.2,70.1 181.4,83.7 163.6,99.1 147.9,116.3 134.6,135.4 251.1,174.4 262.5,159.9 276.7,146.7 293.5,135 312.5,125.1 333.3,117.2 355.5,111.3 378.7,107.5 402.4,105.8" },
+        { x: 533, y: 136, p: "681.4,135.4 668.1,116.3 652.4,99.1 634.6,83.7 614.8,70.1 593.5,58.1 570.6,47.5 546.6,38.3 521.5,30.7 495.5,24.7 468.9,20.2 441.9,17.4 414.6,16.2 413.6,105.8 437.3,107.5 460.5,111.3 482.7,117.2 503.5,125.1 522.5,135 539.3,146.7 553.5,159.9 564.9,174.4" },
+        { x: 630, y: 302, p: "603.8,408 627,391.5 647.5,373.1 665.3,352.9 680,331.3 691.7,308.5 700.2,284.9 705.6,260.8 707.9,236.5 707.1,212.4 703.2,189 696.5,166.5 687,145.2 569.1,181.6 575.6,197.6 578.6,214.2 577.8,231.1 573.2,247.8 564.8,264.1 552.7,279.4 537,293.4 518.2,305.8" }
+    ] },
+    p: { l: 385, a: 175, celle: [
+        { x: 192, y: 131, p: "91.3,130 106.1,134 122.1,137.2 138.9,139.8 156.3,141.5 174.3,142.6 192.5,143 210.7,142.6 228.7,141.5 246.1,139.8 262.9,137.2 278.9,134 293.7,130 244.7,97.1 232.9,99.6 220,101.5 206.4,102.6 192.5,103 178.6,102.6 165,101.5 152.1,99.6 140.3,97.1" },
+        { x: 71, y: 97, p: "36.9,44.6 31.8,51.4 28.2,58.6 26.2,66.1 25.9,73.8 27.3,81.6 30.5,89.4 35.3,96.9 42,104.2 50.2,110.9 60.2,117.2 71.6,122.9 84.6,127.9 135.1,95.7 125.2,92.4 116.9,88.6 110.5,84.4 105.9,79.9 103.3,75.3 102.8,70.7 104.2,66.1 107.4,61.6" },
+        { x: 123, y: 49, p: "188.8,5.6 173.4,6 158.2,6.8 143.3,8.1 128.7,9.9 114.6,12.2 101.2,14.9 88.5,18 76.6,21.6 65.7,25.6 55.9,30.3 47.3,35.6 40,41.5 109.6,59.6 115.5,55.6 122.9,51.9 131.8,48.6 141.8,45.8 152.8,43.6 164.6,41.9 176.9,40.8 189.5,40.4" },
+        { x: 262, y: 49, p: "345,41.5 337.7,35.6 329.1,30.3 319.3,25.6 308.4,21.6 296.5,18 283.8,14.9 270.4,12.2 256.3,9.9 241.7,8.1 226.8,6.8 211.6,6 196.2,5.6 195.5,40.4 208.1,40.8 220.4,41.9 232.2,43.6 243.2,45.8 253.2,48.6 262.1,51.9 269.5,55.6 275.4,59.6" },
+        { x: 314, y: 97, p: "300.4,127.9 313.4,122.9 324.8,117.2 334.8,110.9 343,104.2 349.7,96.9 354.5,89.4 357.7,81.6 359.1,73.8 358.8,66.1 356.8,58.6 353.2,51.4 348.1,44.6 277.6,61.6 280.8,66.1 282.2,70.7 281.7,75.3 279.1,79.9 274.5,84.4 268.1,88.6 259.8,92.4 249.9,95.7" }
+    ] }
 };
 // quali celle occupano i prigionieri, a seconda di quanti erano all'inizio: io sono la prima
 var c_CELLE_USATE = { 1: [0], 2: [0, 1], 3: [0, 1, 4], 4: [0, 1, 2, 4], 5: [0, 1, 2, 3, 4] };
 
-// contorno di una cella: uno spicchio dell'anello, staccato dagli altri di una fuga uguale per tutta la lunghezza
-function c_spicchio(geo, posto) {
-    var DENTRO = .5, mezzo = Math.PI / 2 + posto * Math.PI * .4, apre = Math.PI / 5;
-    function punto(raggio, verso) {
-        var angolo = mezzo + verso * (apre - geo.fuga / (raggio * geo.rx));
-        return (geo.cx + Math.cos(angolo) * geo.rx * raggio).toFixed(1) + " " + (geo.cy + Math.sin(angolo) * geo.ry * raggio).toFixed(1);
-    }
-    function arco(raggio, verso) { return "A" + geo.rx * raggio + " " + geo.ry * raggio + " 0 0 " + verso + " "; }
-    return {
-        d: "M" + punto(1, -1) + arco(1, 1) + punto(1, 1) + "L" + punto(DENTRO, 1) + arco(DENTRO, 0) + punto(DENTRO, -1) + "Z",
-        x: geo.cx + Math.cos(mezzo) * geo.rx * .76, y: geo.cy + Math.sin(mezzo) * geo.ry * .76
-    };
-}
+// un'immagine della mappa: "base" è l'edificio, "l0"-"l4" la luce di ogni cella
+function c_file_mappa(vista, nome) { return "img/mappa/" + vista + "-" + nome + ".webp?v=2"; }
+
+// si caricano subito, per non vederle comparire a pezzi
+var c_immagini_mappa = [];
+["g", "p"].forEach(function (vista) {
+    ["base", "l0", "l1", "l2", "l3", "l4"].forEach(function (nome) {
+        var img = new Image();
+        img.src = c_file_mappa(vista, nome);
+        c_immagini_mappa.push(img);
+    });
+});
 
 // disegna il Panopticon nella mappa: le celle restano fisse per tutta la partita
 function c_disegna_giro(box, vista, grande) {
@@ -2517,29 +2527,29 @@ function c_disegna_giro(box, vista, grande) {
     if (box.data("firma") === firma) return;
     box.data("firma", firma).empty();
 
-    var svg = c_svg("svg", { viewBox: "0 0 " + geo.l + " " + geo.a, "aria-hidden": "true" }, box[0]);
-    // il muro esterno, sotto le celle
-    var sx = geo.cx - geo.rx - geo.fuga, dx = geo.cx + geo.rx + geo.fuga, raggi = (geo.rx + geo.fuga) + " " + (geo.ry + geo.fuga);
-    c_svg("path", { "class": "muro", d: "M" + sx + " " + geo.cy + "A" + raggi + " 0 0 1 " + dx + " " + geo.cy +
-        "v" + geo.muro + "A" + raggi + " 0 0 1 " + sx + " " + (geo.cy + geo.muro) + "Z" }, svg);
-    celle.forEach(function (cella) {
-        var classe = "cella" + (cella.vuota ? " vuota" : cella.io ? " io" : cella.vicino ? " vicino" : "");
-        var el = c_svg("path", { "class": classe, d: c_spicchio(geo, cella.posto).d }, svg);
-        if (!cella.vuota && c_COLORI.indexOf(cella.p.colore) !== -1) el.style.fill = "var(--" + cella.p.colore + ")";
+    $("<img class='edificio' alt=''>").attr("src", c_file_mappa(vista, "base")).appendTo(box);
+    var abitate = celle.filter(function (cella) { return !cella.vuota; });
+    // la lampada accesa nella cella, del colore del giocatore: la maschera dice dove arriva la luce
+    abitate.forEach(function (cella) {
+        var maschera = "url(" + c_file_mappa(vista, "l" + cella.posto) + ")";
+        $("<i class='luce'>").addClass("c-" + cella.p.colore).toggleClass("io", cella.io).toggleClass("vicino", cella.vicino)
+            .css({ "-webkit-mask-image": maschera, "mask-image": maschera }).appendTo(box);
     });
-    // la Torre: corpo alto e stretto, tre finestre accese, balcone e cupola con la punta
-    var torre = c_svg("g", { "class": "torre", transform: "translate(" + geo.cx + " " + geo.cy + ") scale(" + geo.torre + ")" }, svg);
-    c_svg("path", { d: "M-15 -18V22A15 5 0 0 0 15 22V-18Z" }, torre);
-    c_svg("path", { "class": "finestra", d: "M-11 -11H-5V4H-11ZM-3 -11H3V5H-3ZM5 -11H11V4H5Z" }, torre);
-    c_svg("path", { d: "M-20 8A20 6 0 0 0 20 8V13A20 6 0 0 1 -20 13Z" }, torre);
-    c_svg("path", { d: "M0 -42V-34M-18 -17C-17 -28 -8 -34 0 -34S17 -28 18 -17Z" }, torre);
+    // i contorni: prima i vicini e per ultima la mia, che sta sopra
+    var svg = c_svg("svg", { viewBox: "0 0 " + geo.l + " " + geo.a, "aria-hidden": "true" }, box[0]);
+    ["vicino", "io"].forEach(function (tipo) {
+        abitate.forEach(function (cella) {
+            if (cella[tipo]) c_svg("polygon", { "class": tipo, points: geo.celle[cella.posto].p }, svg);
+        });
+    });
 
     celle.forEach(function (cella) {
         if (cella.vuota && !(grande && cella.p)) return;
-        var centro = c_spicchio(geo, cella.posto);
-        var el = $("<span class='targa'>").toggleClass("vuota", cella.vuota).css({ left: centro.x, top: centro.y }).appendTo(box);
+        var centro = geo.celle[cella.posto];
+        var el = $("<span class='targa'>").toggleClass("io", !!cella.io).toggleClass("vicino", !!cella.vicino)
+            .toggleClass("vuota", cella.vuota).css({ left: centro.x, top: centro.y }).appendTo(box);
         if (cella.vuota) return el.text("vuota");
-        $("<span class='nome'>").attr("title", cella.p.nome).text(cella.p.nome).appendTo(el);
+        $("<span class='nome'>").attr("title", cella.p.nome).append(c_pallino(cella.p.colore), document.createTextNode(cella.p.nome)).appendTo(el);
         if (grande) $("<span class='colore'>").text(c_maiuscola(cella.p.colore) +
             (cella.io ? " · tu" : cella.vicino ? " · vicino" : "")).appendTo(el);
     });

@@ -303,22 +303,24 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 #finestra-mappa h2 { font-family: var(--font-testo); font-size: 22px; letter-spacing: 0; }
 #finestra-mappa p { padding: 0 16px; font-size: 18px; line-height: 1.3; }
 #chiudi-mappa { width: 36px; height: 36px; background: var(--nero); border: 0; border-radius: 4px; color: var(--verde); }
-/* il Panopticon visto dall'alto: celle a tinta piatta, torre al centro, nomi sopra */
-.giro { display: block; position: relative; width: 385px; height: 175px; overflow: hidden; }
-#finestra-mappa .giro { width: 816px; height: 440px; }
-.giro svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
-.giro .muro { fill: #0b1f15; stroke: var(--linea); stroke-width: 1.5; }
-.giro .cella { fill-opacity: .34; stroke: var(--linea); stroke-width: 1.5; stroke-linejoin: round; }
-.giro .cella.vicino { fill-opacity: .52; stroke: var(--verde); stroke-width: 2.5; }
-.giro .cella.io { fill-opacity: .7; stroke: #fff; stroke-width: 3; }
-.giro .cella.vuota { fill: #030806; fill-opacity: 1; stroke-dasharray: 5 5; }
-.giro .torre path { fill: #0b1f15; stroke: var(--verde); stroke-width: 1.5; stroke-linejoin: round; }
-.giro .torre .finestra { fill: var(--verde); stroke: none; }
-.targa { position: absolute; transform: translate(-50%, -50%); max-width: 96px; text-align: center; white-space: nowrap; font-size: 17px; line-height: 1.15; color: #fff; text-shadow: 0 0 4px #000, 0 1px 2px #000; }
+/* il Panopticon visto dall'alto: l'edificio illustrato, una luce colorata per cella, i nomi sopra */
+.giro { display: block; position: relative; width: 385px; height: 175px; overflow: hidden; isolation: isolate; }
+#finestra-mappa .giro { width: 816px; height: 540px; }
+.giro .edificio, .giro .luce, .giro svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.giro .luce { mix-blend-mode: hard-light; opacity: .6; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
+.giro .luce.vicino { opacity: .9; }
+.giro .luce.io { opacity: 1; }
+/* gli stessi contorni degli oggetti da cliccare nella cella */
+.giro polygon { fill: none; stroke: var(--verde); stroke-width: 2; stroke-linejoin: round; filter: drop-shadow(0 0 4px var(--verde)); }
+.giro polygon.io { stroke: #fff; stroke-width: 2.5; }
+.targa { position: absolute; transform: translate(-50%, -50%); max-width: 104px; padding: 1px 6px; background: rgba(4,11,8,.88); border: 1px solid var(--linea); text-align: center; white-space: nowrap; font-size: 15px; line-height: 1.2; color: var(--testo); }
+.targa.vicino { border-color: var(--verde); }
+.targa.io { border-color: #fff; }
 .targa .nome { display: block; overflow: hidden; text-overflow: ellipsis; }
-#finestra-mappa .targa { max-width: 190px; font-size: 23px; }
-.targa .colore { display: block; font-size: 17px; }
-.targa.vuota { color: var(--testo-tenue); }
+.targa .pallino { width: 10px; height: 10px; margin: 0 5px 0 0; vertical-align: 0; }
+#finestra-mappa .targa { max-width: 190px; padding: 4px 10px; font-size: 20px; }
+.targa .colore { display: block; font-size: 16px; color: var(--testo-tenue); }
+#finestra-mappa .targa.vuota { padding: 1px 8px; background: rgba(4,11,8,.6); font-size: 16px; color: var(--testo-tenue); }
 
 /* Informatore: chi è stato osservato, scritto sul muro */
 #osservati { position: absolute; left: 1030px; top: 612px; width: 205px; padding: 6px 10px; background: rgba(20,14,8,.92); border: 2px solid var(--giallo); border-radius: 6px; font-size: 18px; }
