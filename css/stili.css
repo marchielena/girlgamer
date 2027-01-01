@@ -312,7 +312,11 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 .giro .luce.io { opacity: 1; }
 /* gli stessi contorni degli oggetti da cliccare nella cella */
 .giro polygon { fill: none; stroke: var(--verde); stroke-width: 2; stroke-linejoin: round; filter: drop-shadow(0 0 4px var(--verde)); }
-.giro polygon.io { stroke: #fff; stroke-width: 2.5; }
+.giro polygon.io { stroke: #fff; stroke-width: 2.5; filter: drop-shadow(0 0 4px #fff); }
+.giro polygon.china { stroke: #030806; stroke-width: 5; filter: none; }
+#finestra-mappa .giro polygon { stroke-width: 3; }
+#finestra-mappa .giro polygon.io { stroke-width: 4; }
+#finestra-mappa .giro polygon.china { stroke-width: 8; }
 .targa { position: absolute; transform: translate(-50%, -50%); max-width: 104px; padding: 1px 6px; background: rgba(4,11,8,.88); border: 1px solid var(--linea); text-align: center; white-space: nowrap; font-size: 15px; line-height: 1.2; color: var(--testo); }
 .targa.vicino { border-color: var(--verde); }
 .targa.io { border-color: #fff; }
