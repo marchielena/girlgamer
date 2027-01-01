@@ -10,7 +10,7 @@
         <script src="js/vendor/batur-2.0.3.js"></script>
 
         <!-- link al foglio di stile (le font sono in fonts/, dichiarate nel CSS) -->
-        <link rel="stylesheet" href="css/stili.css?v=85"/>
+        <link rel="stylesheet" href="css/stili.css?v=87"/>
     </head>
     <body>
     <!-- Tutto il gioco sta in un'area fissa di 1900 x 1000, poi scalata alla finestra -->
@@ -36,6 +36,34 @@
             </div>
             <div id="barra-attesa"><div></div></div>
             <p id="testo-attesa"></p>
+        </section>
+
+        <!-- Comunicato: il riassunto del round concluso, prima della scelta (client.js) -->
+        <section id="comunicato" class="schermata" aria-label="Comunicato del round concluso">
+            <div class="timer"><span class="cuore" aria-hidden="true">♥</span><span class="tempo">--</span></div>
+            <p id="com-voce" class="solo-voce" role="status"></p>
+            <!-- Prigioniero: avviso del Partito -->
+            <div class="com-partito" aria-hidden="true">
+                <h1 class="com-titolo"></h1>
+                <svg class="com-occhio" viewBox="-90 -62 180 124">
+                    <defs><clipPath id="mandorla-com"><path d="M-70,0 Q0,-84 70,0 Q0,84 -70,0 Z"/></clipPath></defs>
+                    <ellipse class="alone" cx="0" cy="0" rx="82" ry="60"/>
+                    <path class="bianco" d="M-70,0 Q0,-84 70,0 Q0,84 -70,0 Z"/>
+                    <g clip-path="url(#mandorla-com)"><image href="img/iride.png" x="-33" y="-33" width="66" height="66"/></g>
+                    <path class="palpebra" d="M-70,0 Q0,-84 70,0 Q0,84 -70,0 Z"/>
+                </svg>
+                <div class="com-righe"></div>
+                <p class="com-motto">IL PARTITO VEDE</p>
+            </div>
+            <!-- Guardiano e Spia: comunicazione di servizio sul monitor del terminale -->
+            <div class="com-servizio" aria-hidden="true">
+                <div class="com-monitor">
+                    <p class="com-testata"><b>MINISTERO // SERVIZIO INTERNO</b><span class="com-postazione"></span></p>
+                    <h2 class="com-titolo"></h2>
+                    <ul class="com-tabella"></ul>
+                    <p class="com-piede">&gt; in attesa del nuovo turno<i class="cursore"></i></p>
+                </div>
+            </div>
         </section>
 
         <!-- S2: cella del prigioniero (con classe "informatore" diventa S2-I).
@@ -611,12 +639,12 @@
     </main>
 
         <!-- carica i file javascript -->
-        <script src="js/init.js?v=85"></script>
-        <script src="js/utilities.js?v=85"></script>
-        <script src="js/master.js?v=85"></script>
-        <script src="js/client.js?v=85"></script>
-        <script src="js/connect.js?v=85"></script>
+        <script src="js/init.js?v=87"></script>
+        <script src="js/utilities.js?v=87"></script>
+        <script src="js/master.js?v=87"></script>
+        <script src="js/client.js?v=87"></script>
+        <script src="js/connect.js?v=87"></script>
         <!-- SOLO TEST: togliere prima di pubblicare -->
-        <script src="js/prova.js?v=85"></script>
+        <script src="js/prova.js?v=87"></script>
     </body>
 </html>

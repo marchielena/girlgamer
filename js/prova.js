@@ -221,6 +221,53 @@
         m_ruolo_forzato = null;
     }
 
+    // ---------- il comunicato di fine round (il master vero arriverà nel passo 7A) ----------
+
+    var poiScelta = null; // "Comunicato → scelta": si annulla se si preme altro
+
+    function comunicato(dati, secondi) {
+        t("comunicato", dati);
+        t("cambia_fase", "comunicato", 4, secondi || 10);
+    }
+
+    // round tranquillo: non visto, nessun ordine, nessuna Linea aperta
+    function datiTranquilli() {
+        return { azione: "obbedire", destinatario: null, frammenti: 0, visto: false, marchi: 0, bigliettini: 0,
+            ricevuti: 0, memoria: { prima: 2, dopo: 2, totale: 6 }, linea: null, ordine: null };
+    }
+
+    function comunicatoPrigioniero(ruolo) {
+        prigioniero(ruolo);
+        if (ruolo) vista(0, ruolo); // stesso giocatore del Leale: si confrontano a occhio
+        comunicato(datiTranquilli());
+    }
+
+    var NOMI_LUNGHI = ["Massimiliano Bartolomei", "Alessandra Castiglioni", "Francescomaria Delvecchio",
+        "Elisabetta Montefeltro", "Giandomenico Santarcangelo"];
+
+    function prigionieriLunghi() {
+        return PRIGIONIERI.map(function (g, i) { return { numero: g.numero, nome: NOMI_LUNGHI[i], colore: g.colore }; });
+    }
+
+    function comunicatoLungo() {
+        t("inizia_vista", { numero: 2, ruolo: "leale", colore: "arancione", tessereTotali: 6, roundTotali: 8,
+            vigilanzaIniziale: null, prigionieri: prigionieriLunghi() });
+        comunicato({ azione: "passare", destinatario: 4, frammenti: 5, visto: true, marchi: 2, bigliettini: 3,
+            ricevuti: 12, memoria: { prima: 4, dopo: 3, totale: 6 },
+            linea: { accusato: 3, esito: "informatore" }, ordine: { tipo: "sorveglianza", cella: 2 } });
+    }
+
+    function comunicatoGuardiano(lungo) {
+        guardiano();
+        if (lungo) t("inizia_vista", { numero: 5, ruolo: "guardiano", colore: null, tessereTotali: 6, roundTotali: 8,
+            vigilanzaIniziale: 14, prigionieri: prigionieriLunghi() });
+        comunicato(lungo ? { osservate: [2, 4], sensori: [0, 1, 2, 3, 4], vigilanza: { prima: 11, dopo: 9 },
+                memoria: { prima: 4, dopo: 3, totale: 6 }, messaggi: 3,
+                linea: { accusato: 4, esito: "innocente" }, ordine: { tipo: "sorveglianza", cella: 2 } }
+            : { osservate: [1], sensori: [], vigilanza: { prima: 9, dopo: 9 },
+                memoria: { prima: 2, dopo: 2, totale: 6 }, messaggi: 0, linea: null, ordine: null });
+    }
+
     var SCENE = {
         "Partita vera (conferme funzionanti)": {
             "Come prigioniero": function () { partitaVera("leale"); },
@@ -267,6 +314,23 @@
             "S4 ordine": function () { spia(); t("cambia_fase", "ordine", 5, 7); t("esito_spionaggio", 5, 1, "passare"); },
             "S5 vince il Partito": function () { rivelazione("guardiano"); },
             "S5 vincono i leali": function () { rivelazione("leali"); }
+        },
+        "Comunicato di fine round": {
+            "Comunicato prigioniero": function () { comunicatoPrigioniero(); },
+            "Comunicato prigioniero (caso lungo)": comunicatoLungo,
+            "Comunicato informatore": function () { comunicatoPrigioniero("informatore"); },
+            "Comunicato guardiano": function () { comunicatoGuardiano(); },
+            "Comunicato guardiano (caso lungo)": function () { comunicatoGuardiano(true); },
+            "Comunicato spia": function () {
+                spia();
+                comunicato({ spiata: { cella: 1, azione: "passare" }, memoria: { prima: 2, dopo: 3, totale: 6 },
+                    linea: null, ordine: { tipo: "ispezione", cella: null } });
+            },
+            "Comunicato → scelta": function () {
+                prigioniero();
+                comunicato(datiTranquilli(), 4);
+                poiScelta = setTimeout(function () { t("cambia_fase", "scelta", 4, 30); }, 4000);
+            }
         },
         "Eventi O1": {
             "Obbedire": function () { evento(); t("esito_azione", "obbedire", null, 0); },
@@ -356,6 +420,7 @@
         Object.keys(SCENE[gruppo]).forEach(function (nome) {
             $("<button type='button'>").text(nome).on("click", function () {
                 box.hide();
+                clearTimeout(poiScelta);
                 SCENE[gruppo][nome]();
             }).appendTo(box);
         });

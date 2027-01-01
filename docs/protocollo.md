@@ -9,7 +9,7 @@ Tutti i messaggi che client e master si scambiano. Gli articoli R… sono quelli
 - **Ruoli**: `"guardiano"`, `"leale"`, `"informatore"`, `"spia"`.
 - **Azioni**: `"obbedire"`, `"passare"`, `"ricostruire"`.
 - **Ordini**: `"sorveglianza"`, `"ispezione"`, `"silenzio"`.
-- **Fasi**: `"ruolo"` (schermata S1), `"scelta"`, `"risoluzione"`, `"ordine"`, `"aggiornamento"`, `"oraAria_chat"`, `"oraAria_voto"`, `"oraAria_esito"`, `"fine"`. Rispetto al passo 1.3 sono state aggiunte `ruolo` e `oraAria_esito`: servono a dare un tempo a due momenti che si vedono sullo schermo.
+- **Fasi**: `"ruolo"` (schermata S1), `"comunicato"`, `"scelta"`, `"risoluzione"`, `"ordine"`, `"aggiornamento"`, `"oraAria_chat"`, `"oraAria_voto"`, `"oraAria_esito"`, `"fine"`. Rispetto al passo 1.3 sono state aggiunte `ruolo` e `oraAria_esito`: servono a dare un tempo a due momenti che si vedono sullo schermo.
 - **Glifi**: `"g0"` … `"g7"`; il disegno di ogni glifo lo decide il client.
 - **Nomi nel codice**: tutto ciò che è del master comincia con `m_`, tutto ciò che è del client con `c_`.
 - Il tempo viaggia come **secondi rimasti**, mai come orario: gli orologi dei computer non coincidono.
@@ -41,12 +41,31 @@ Interazioni che **non** mandano messaggi: aprire un bigliettino, cambiare scheda
 | `inizia_vista` | 1. oggetto `{numero, ruolo, colore, prigionieri, tessereTotali, roundTotali, vigilanzaIniziale}`. `prigionieri` è la lista `{numero, nome, colore}`. `vigilanzaIniziale` è `null` per chi non è il Guardiano |
 | `cambia_fase` | 1. fase; 2. round; 3. secondi per questo giocatore (in «scelta»: 30 i prigionieri, 45 Guardiano e Spie), o `null` |
 | `aggiorna_timer` | 1. secondi rimasti |
+| `comunicato` | 1. oggetto col riassunto del round concluso, **filtrato per chi lo riceve** (vedi sotto). Va mandato subito prima di `cambia_fase("comunicato", round che comincia, 10)`, dal round 2 |
 | `aggiorna_anello` | 1. lista ordinata dei prigionieri attivi; 2. lista delle Spie smascherate |
 | `aggiorna_memoria` | 1. tessere scoperte; 2. tessere totali |
 | `annuncia_ordine` | 1. ordine; 2. cella X o `null` |
 | `risultato_voto` | 1. lista `{da, contro}` (`contro` è `null` per nessuno); 2. accusato o `null`; 3. esito: `"nessuno"`, `"innocente"`, `"informatore"` |
 | `smascheramento` | 1. giocatore |
 | `rivelazione` | 1. vincitore (`"leali"` o `"guardiano"`); 2. storico completo; 3. statistiche |
+
+### Il comunicato di fine round
+
+Nel master le fasi non ci sono ancora (passo 7A). Tutti i campi sono facoltativi.
+
+| Per | Oggetto |
+|---|---|
+| Leale e Informatore (stessa forma) | `{azione, destinatario, frammenti, visto, marchi, bigliettini, ricevuti, memoria, linea, ordine}` |
+| Guardiano | `{osservate, sensori, vigilanza, memoria, messaggi, linea, ordine}` |
+| Spia | `{spiata, memoria, linea, ordine}` |
+
+- `azione`: `"obbedire"`, `"passare"`, `"ricostruire"` o `null` (nessuna); `destinatario`: numero o `null`.
+- `frammenti` (passati), `bigliettini` e `ricevuti` (frammenti arrivati) sono solo quantità: mai mittente né testo.
+- `visto`: vero/falso; `marchi`, `messaggi`: numeri.
+- `memoria`: `{prima, dopo, totale}`; `vigilanza`: `{prima, dopo}`.
+- `linea`: `{accusato, esito}` come in `risultato_voto`, o `null` se non c'è stata.
+- `ordine`: `{tipo, cella}` in vigore nel round che comincia, o `null`.
+- `osservate`, `sensori`: liste di celle (mai quale allarme è falso). `spiata`: `{cella, azione}` o `null`.
 
 ### Risposta a una conferma (solo a chi l'ha mandata)
 
@@ -109,7 +128,7 @@ Interazioni che **non** mandano messaggi: aprire un bigliettino, cambiare scheda
 
 ## D. Ingresso e riconnessione
 
-All'inizio, e quando qualcuno rientra dopo una caduta di rete, `onInitView` rimanda con `sendInit`: `inizia_vista`, `aggiorna_anello`, `aggiorna_memoria`, i messaggi `aggiorna_…` del proprio ruolo, e per ultimo `cambia_fase`.
+All'inizio, e quando qualcuno rientra dopo una caduta di rete, `onInitView` rimanda con `sendInit`: `inizia_vista`, `aggiorna_anello`, `aggiorna_memoria`, i messaggi `aggiorna_…` del proprio ruolo, `comunicato` se la fase è quella, e per ultimo `cambia_fase`.
 
 ## E. Due errori della libreria batur-2.0.3 da aggirare
 
