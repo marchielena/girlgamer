@@ -892,10 +892,10 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 .parete-velo { position: absolute; inset: 0; background: var(--nero); opacity: 0; }
 .filmato.caldo .parete { filter: sepia(.35) saturate(1.1) brightness(1.06); }
 .parete-fondo, .parete-luce { position: absolute; inset: 0; }
-.parete-fondo { background: url("../img/parete.webp") 0 0 / 100% 100%; }
+.parete-fondo { background: url("../img/parete.webp?v=3") 0 0 / 100% 100%; }
 /* la luce della cella del vicino: l'immagine fa da maschera, il colore è quello del vicino */
 .parete-luce {
-    -webkit-mask: url("../img/parete-luce.webp") 0 0 / 100% 100% no-repeat; mask: url("../img/parete-luce.webp") 0 0 / 100% 100% no-repeat;
+    -webkit-mask: url("../img/parete-luce.webp?v=3") 0 0 / 100% 100% no-repeat; mask: url("../img/parete-luce.webp?v=3") 0 0 / 100% 100% no-repeat;
     mix-blend-mode: screen; opacity: 0;
 }
 .parete .grata { position: absolute; left: 600px; top: 40px; }
@@ -912,10 +912,6 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 .in-condotto .lettera {
     position: absolute; left: 4px; top: 22px; width: 150px; height: 114px; overflow: visible;
     filter: drop-shadow(0 12px 6px rgba(0,0,0,.6));
-}
-.polvere {
-    position: absolute; width: 22px; height: 22px; opacity: 0;
-    background: radial-gradient(rgba(170,180,165,.8), rgba(170,180,165,0) 68%);
 }
 
 /* Obbedire: i primi piani disegnati (il quaderno) */

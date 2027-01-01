@@ -1040,11 +1040,11 @@ function c_riga_scena(scena, contenuto, inizio) {
 // La grata è fatta di 28 fotogrammi piccoli, aperti appena si carica il gioco
 var c_FOTOGRAMMI_GRATA = 28;
 var c_grata = [];
-new Image().src = "img/parete.webp";
-new Image().src = "img/parete-luce.webp";
+new Image().src = "img/parete.webp?v=3";
+new Image().src = "img/parete-luce.webp?v=3";
 Promise.all(Array.from({ length: c_FOTOGRAMMI_GRATA }, function (n, i) {
     var img = new Image();
-    img.src = "img/grata/" + (i < 10 ? "0" : "") + i + ".webp?v=2";
+    img.src = "img/grata/" + (i < 10 ? "0" : "") + i + ".webp?v=3";
     return img.decode().then(function () { return img; });
 })).then(function (pronti) { c_grata = pronti; })
     .catch(function () {}); // senza i fotogrammi si vede il condotto già aperto
@@ -1071,20 +1071,6 @@ function c_posa_grata(parete) {
         mostra(Math.round(aperta * ultimo));
         requestAnimationFrame(avanti);
     })();
-}
-
-// un filo di polvere dalle due viti che saltano
-function c_polvere(parete, quando) {
-    var caso = c_generatore(31);
-    for (var i = 0; i < 6; i++) {
-        var x = 722 + caso() * 30, y = i % 2 ? 214 : 646;
-        var granello = $("<i class='polvere'>").css({ left: x - 11, top: y - 11 }).appendTo(parete);
-        c_anima(granello, [
-            { opacity: 0, transform: "translate(0,0) scale(.4)" },
-            { opacity: .4, transform: "translate(" + (caso() - .5) * 24 + "px,18px) scale(1)", offset: .25 },
-            { opacity: 0, transform: "translate(" + (caso() - .5) * 50 + "px," + (50 + caso() * 60) + "px) scale(1.5)" }
-        ], quando + caso() * .15, .5 + caso() * .2, "ease-in");
-    }
 }
 
 // il bigliettino: un foglietto ingiallito e piegato, scritto a mano
@@ -1152,8 +1138,6 @@ function c_scena_passare(destinatario, quanti) {
             c_anima(luce, [{ opacity: 0 }, { opacity: .45, offset: .05 }, { opacity: .45, offset: .1 },
                 { opacity: 1, offset: .21 }, { opacity: 1, offset: .7 }, { opacity: .45, offset: .81 },
                 { opacity: 0, offset: .88 }, { opacity: 0 }], 0, DURATA);
-            c_polvere(parete, .32);
-            c_polvere(parete, 4);
         }
 
         // passano tra 1,1 e 3,5 secondi: più sono, più sono ravvicinati
