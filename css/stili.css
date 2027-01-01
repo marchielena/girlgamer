@@ -1020,16 +1020,15 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 .com-righe b { flex: none; width: 250px; padding-top: 7px; font-weight: normal; font-size: 24px; letter-spacing: 1px; text-transform: uppercase; color: var(--verde); }
 .com-testo { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .com-righe .apertura { font-size: 40px; }
-/* ciò che il Partito non legge: lo sa solo chi guarda */
-.com-righe .ricordo { margin-top: auto; padding: 16px 20px; border: 2px dashed var(--linea); color: var(--testo-tenue); font-size: 30px; }
-.com-righe .ricordo b { width: 228px; padding-top: 5px; color: var(--testo-tenue); }
 .com-resto { visibility: hidden; }
 /* il cursore non occupa posto: le righe non vanno a capo diversamente mentre si scrive */
 .com-righe .cursore { width: 16px; height: 30px; margin: 0 -18px 0 2px; vertical-align: -4px; }
 /* l'interferenza */
 #com-uscita { position: absolute; inset: 0; z-index: 30; overflow: hidden; pointer-events: none; }
 .com-disturbo { position: absolute; inset: 0; pointer-events: none; }
-.com-copia { mix-blend-mode: screen; }
+.com-copia { mix-blend-mode: screen; opacity: .3; background: none; }
+/* la fascia chiara resta fuori: sdoppiata diventerebbe un lampo rosso */
+.com-copia .com-onda { visibility: hidden; }
 .com-copia.rossa { filter: url(#com-solo-rosso); }
 .com-copia.azzurra { filter: url(#com-solo-azzurro); }
 .com-neve { position: absolute; inset: 0; background-size: 960px 520px; image-rendering: pixelated; mix-blend-mode: screen; }
