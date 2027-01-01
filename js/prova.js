@@ -326,6 +326,7 @@
             "Comunicato prigioniero (non visto)": function () { prigioniero(); comunicato(datiNonVisto()); },
             "Comunicato prigioniero (caso lungo)": comunicatoLungo,
             "Comunicato informatore": function () { comunicatoPrigioniero("informatore"); },
+            "Comunicato informatore (ha passato)": function () { prigioniero("informatore"); comunicato(datiNonVisto()); },
             "Comunicato guardiano": function () { comunicatoGuardiano(); },
             "Comunicato guardiano (caso lungo)": function () { comunicatoGuardiano(true); },
             "Comunicato spia": function () {

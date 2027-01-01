@@ -61,7 +61,7 @@ Nel master le fasi non ci sono ancora (passo 7A). Tutti i campi sono facoltativi
 
 - `azione`: `"obbedire"`, `"passare"`, `"ricostruire"` o `null` (nessuna); `destinatario`: numero o `null`.
 - `frammenti` (passati), `bigliettini` e `ricevuti` (frammenti arrivati) sono solo quantità: mai mittente né testo.
-- `visto`: vero/falso; `marchi`, `messaggi`: numeri.
+- `visto`: vero/falso. Per chi è già Informatore è sempre falso (niente gli è vietato): vero solo nel round in cui viene convertito; `marchi`, `messaggi`: numeri.
 - `memoria`: `{prima, dopo, totale}`; `vigilanza`: `{prima, dopo}`.
 - `linea`: `{accusato, esito}` come in `risultato_voto`, o `null` se non c'è stata.
 - `ordine`: `{tipo, cella}` in vigore nel round che comincia, o `null`.

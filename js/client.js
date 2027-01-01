@@ -981,7 +981,7 @@ function c_chiudi_eventi() {
 //----------------------------------------------------------------------------------
 // FUNZIONI: il comunicato del round concluso (schermata "comunicato")
 // Il Prigioniero riceve un avviso del Partito, Guardiano e Spia una nota di servizio.
-// Per il Prigioniero non si guarda mai il ruolo: Leale e Informatore leggono la stessa cosa.
+// Leale e Informatore leggono lo stesso avviso, tranne la voce Condotta: il Partito ringrazia l'Informatore.
 
 // il Guardiano e la Spia usano lo stesso monitor del terminale: se ne fa una copia,
 // con nomi diversi per sfumature e ritagli (quelli di S3 valgono solo quando S3 si vede)
@@ -1175,7 +1175,8 @@ function c_righe_partito(d) {
             : d.azione === "passare" ? "Passare " + passati + "."
             : d.azione === "ricostruire" ? "Ricostruire un ricordo proibito." : "Nessuna.");
     }
-    if (d.visto === true) {
+    if (c_s.ruolo === "informatore") riga("Condotta", c_testo_grazie(d));
+    else if (d.visto === true) {
         riga("Condotta", d.azione === "obbedire" ? "Il Partito ti ha visto obbedire. È ciò che si aspetta da te."
             : d.azione === "passare" || d.azione === "ricostruire" ? "Il Partito ti ha visto. Il gesto è stato interrotto."
             : "Il Partito ti ha visto.");
@@ -1186,7 +1187,7 @@ function c_righe_partito(d) {
     if (d.ricevuti > 0) arrivi.push(c_testo_frammenti(d.ricevuti));
     if (arrivi.length) riga("Arrivi in cella", arrivi.join(" e ") + ".");
     if (typeof d.marchi === "number") riga("Marchi", d.marchi > 0 ? d.marchi + " a tuo carico." : "Nessuno a tuo carico.");
-    if (d.memoria) riga("Memoria proibita", "In circolazione " + c_testo_memoria(d.memoria) + ".");
+    if (d.memoria) riga("Memoria proibita", c_testo_parti(d.memoria));
     if (d.linea) {
         var chi = typeof d.linea.accusato === "number" ? c_prigioniero(d.linea.accusato).nome : null;
         riga("Linea aperta", chi === null || d.linea.esito === "nessuno" ? "Nessuna accusa. Il Partito ha ascoltato."
@@ -1195,6 +1196,28 @@ function c_righe_partito(d) {
     }
     if (d.ordine) riga("Ordine", c_testo_ordine(d.ordine) + ". In vigore da questo momento.");
     return righe;
+}
+
+// all'Informatore niente è vietato: il Partito lo ringrazia, qualunque cosa abbia fatto.
+// Se risulta visto in un gesto vietato, in quel round era ancora Leale: è appena stato convertito
+function c_testo_grazie(d) {
+    if (d.visto === true && (d.azione === "passare" || d.azione === "ricostruire")) {
+        return "Il Partito ti ha visto e ha interrotto il gesto. Ora stai dalla sua parte: ti ringrazia.";
+    }
+    return "Il Partito ti ringrazia. " + (d.azione === "obbedire" ? "La tua obbedienza lavora per noi."
+        : d.azione === "passare" ? "Ciò che passi agli altri lavora per noi."
+        : d.azione === "ricostruire" ? "Sappiamo da che parte stai, anche quando ricostruisci."
+        : "Conta sulla tua fedeltà.");
+}
+
+// la Memoria per i Prigionieri: che cosa è cambiato, mai per mano di chi (GDD, Fase 4: nessuno sa chi ha fatto cosa)
+function c_testo_parti(m) {
+    var diff = typeof m.prima === "number" ? m.dopo - m.prima : null, n = Math.abs(diff);
+    var ora = m.dopo + (m.dopo === 1 ? " parte" : " parti") + " su " + m.totale + ".";
+    if (diff === null) return ora;
+    if (diff === 0) return "Nessun cambiamento: " + ora;
+    return (n === 1 ? "È stata " + (diff > 0 ? "aggiunta" : "cancellata") + " una parte."
+        : "Sono state " + (diff > 0 ? "aggiunte " : "cancellate ") + n + " parti.") + " Ora " + (m.dopo === 1 ? "è " : "sono ") + m.dopo + " su " + m.totale + ".";
 }
 
 // "3 pezzi su 6, uno in più"
