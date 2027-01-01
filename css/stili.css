@@ -898,7 +898,7 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
     -webkit-mask: url("../img/parete-luce.webp") 0 0 / 100% 100% no-repeat; mask: url("../img/parete-luce.webp") 0 0 / 100% 100% no-repeat;
     mix-blend-mode: screen; opacity: 0;
 }
-.parete .grata { position: absolute; left: 660px; top: 140px; }
+.parete .grata { position: absolute; left: 600px; top: 40px; }
 /* stessa prospettiva della cinepresa 3D. Il ritaglio è il bordo del condotto: gli stipiti restano davanti */
 .condotto {
     position: absolute; inset: 0; perspective: 1400px; perspective-origin: 950px 20px;

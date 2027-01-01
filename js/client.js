@@ -1037,27 +1037,27 @@ function c_riga_scena(scena, contenuto, inizio) {
 // Passare: la grata dell'aria della cella. La parete è ripresa in primo piano (resa in 3D):
 // due viti saltano e la grata si apre come uno sportello, dal condotto arriva la luce del colore
 // del vicino, i floppy ci entrano uno dopo l'altro e la grata si richiude.
-// La grata è fatta di 20 fotogrammi piccoli, aperti appena si carica il gioco
-var c_FOTOGRAMMI_GRATA = 20;
+// La grata è fatta di 28 fotogrammi piccoli, aperti appena si carica il gioco
+var c_FOTOGRAMMI_GRATA = 28;
 var c_grata = [];
 new Image().src = "img/parete.webp";
 new Image().src = "img/parete-luce.webp";
 Promise.all(Array.from({ length: c_FOTOGRAMMI_GRATA }, function (n, i) {
     var img = new Image();
-    img.src = "img/grata/" + (i < 10 ? "0" : "") + i + ".webp";
+    img.src = "img/grata/" + (i < 10 ? "0" : "") + i + ".webp?v=2";
     return img.decode().then(function () { return img; });
 })).then(function (pronti) { c_grata = pronti; })
     .catch(function () {}); // senza i fotogrammi si vede il condotto già aperto
 
 // la grata: chiusa, si apre tra 0,3 e 1 secondi, si richiude tra 3,5 e 4,2 (gli stessi fotogrammi al contrario)
 function c_posa_grata(parete) {
-    var tela = $("<canvas class='grata' width='1140' height='800'>").appendTo(parete)[0];
+    var tela = $("<canvas class='grata' width='1300' height='960'>").appendTo(parete)[0];
     if (!c_grata.length) return;
     var penna = tela.getContext("2d"), ultimo = c_FOTOGRAMMI_GRATA - 1, mostrato = -1;
     function mostra(i) {
         if (i === mostrato) return;
         mostrato = i;
-        penna.clearRect(0, 0, 1140, 800);
+        penna.clearRect(0, 0, 1300, 960);
         penna.drawImage(c_grata[i], 0, 0);
     }
     if (c_senza_movimento()) { mostra(ultimo); return; }
