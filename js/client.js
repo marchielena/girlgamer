@@ -1034,31 +1034,31 @@ function c_riga_scena(scena, contenuto, inizio) {
         inizio, .5, "cubic-bezier(.2,.7,.2,1)");
 }
 
-// Passare: il mattone che si sfila. Il muro tra le due celle è ripreso in primo piano (reso in 3D):
-// un mattone esce e si appoggia sulla mensola, dal buco arriva la luce del colore del vicino,
-// i floppy entrano uno dopo l'altro e il mattone torna al suo posto.
-// Il mattone è fatto di 20 fotogrammi piccoli, aperti appena si carica il gioco
-var c_FOTOGRAMMI_MATTONE = 20;
-var c_mattone = [];
-new Image().src = "img/muro.webp";
-new Image().src = "img/muro-luce.webp";
-Promise.all(Array.from({ length: c_FOTOGRAMMI_MATTONE }, function (n, i) {
+// Passare: la grata dell'aria della cella. La parete è ripresa in primo piano (resa in 3D):
+// due viti saltano e la grata si apre come uno sportello, dal condotto arriva la luce del colore
+// del vicino, i floppy ci entrano uno dopo l'altro e la grata si richiude.
+// La grata è fatta di 20 fotogrammi piccoli, aperti appena si carica il gioco
+var c_FOTOGRAMMI_GRATA = 20;
+var c_grata = [];
+new Image().src = "img/parete.webp";
+new Image().src = "img/parete-luce.webp";
+Promise.all(Array.from({ length: c_FOTOGRAMMI_GRATA }, function (n, i) {
     var img = new Image();
-    img.src = "img/mattone/" + (i < 10 ? "0" : "") + i + ".webp";
+    img.src = "img/grata/" + (i < 10 ? "0" : "") + i + ".webp";
     return img.decode().then(function () { return img; });
-})).then(function (pronti) { c_mattone = pronti; })
-    .catch(function () {}); // senza i fotogrammi si vede il buco già aperto
+})).then(function (pronti) { c_grata = pronti; })
+    .catch(function () {}); // senza i fotogrammi si vede il condotto già aperto
 
-// il mattone: fermo, esce tra 0,3 e 1 secondi, rientra tra 3,5 e 4,2 (gli stessi fotogrammi al contrario)
-function c_posa_mattone(muro) {
-    var tela = $("<canvas class='mattone' width='1120' height='540'>").appendTo(muro)[0];
-    if (!c_mattone.length) return;
-    var penna = tela.getContext("2d"), ultimo = c_FOTOGRAMMI_MATTONE - 1, mostrato = -1;
+// la grata: chiusa, si apre tra 0,3 e 1 secondi, si richiude tra 3,5 e 4,2 (gli stessi fotogrammi al contrario)
+function c_posa_grata(parete) {
+    var tela = $("<canvas class='grata' width='1140' height='800'>").appendTo(parete)[0];
+    if (!c_grata.length) return;
+    var penna = tela.getContext("2d"), ultimo = c_FOTOGRAMMI_GRATA - 1, mostrato = -1;
     function mostra(i) {
         if (i === mostrato) return;
         mostrato = i;
-        penna.clearRect(0, 0, 1120, 540);
-        penna.drawImage(c_mattone[i], 0, 0);
+        penna.clearRect(0, 0, 1140, 800);
+        penna.drawImage(c_grata[i], 0, 0);
     }
     if (c_senza_movimento()) { mostra(ultimo); return; }
     mostra(0);
@@ -1067,38 +1067,49 @@ function c_posa_mattone(muro) {
     (function avanti() {
         if (!tela.isConnected) return;
         var t = (tempo.currentTime || 0) / 1000;
-        var fuori = Math.max(0, Math.min(1, (t - .3) / .7, (4.2 - t) / .7));
-        mostra(Math.round(fuori * ultimo));
+        var aperta = Math.max(0, Math.min(1, (t - .3) / .7, (4.2 - t) / .7));
+        mostra(Math.round(aperta * ultimo));
         requestAnimationFrame(avanti);
     })();
 }
 
-// un po' di polvere dalle fughe, quando il mattone si muove
-function c_polvere(muro, quando) {
+// un filo di polvere dalle due viti che saltano
+function c_polvere(parete, quando) {
     var caso = c_generatore(31);
-    for (var i = 0; i < 14; i++) {
-        var lato = i % 3; // dal bordo di sopra, di sinistra o di destra del foro
-        var x = lato === 0 ? 780 + caso() * 340 : lato === 1 ? 758 : 1142;
-        var y = lato === 0 ? 462 : 480 + caso() * 140;
-        var granello = $("<i class='polvere'>").css({ left: x - 16, top: y - 16 }).appendTo(muro);
+    for (var i = 0; i < 6; i++) {
+        var x = 722 + caso() * 30, y = i % 2 ? 214 : 646;
+        var granello = $("<i class='polvere'>").css({ left: x - 11, top: y - 11 }).appendTo(parete);
         c_anima(granello, [
             { opacity: 0, transform: "translate(0,0) scale(.4)" },
-            { opacity: .55, transform: "translate(" + (caso() - .5) * 30 + "px,26px) scale(1)", offset: .25 },
-            { opacity: 0, transform: "translate(" + (caso() - .5) * 70 + "px," + (70 + caso() * 90) + "px) scale(1.7)" }
-        ], quando + caso() * .25, .6 + caso() * .3, "ease-in");
+            { opacity: .4, transform: "translate(" + (caso() - .5) * 24 + "px,18px) scale(1)", offset: .25 },
+            { opacity: 0, transform: "translate(" + (caso() - .5) * 50 + "px," + (50 + caso() * 60) + "px) scale(1.5)" }
+        ], quando + caso() * .15, .5 + caso() * .2, "ease-in");
     }
 }
 
-// un floppy o il bigliettino, da mettere disteso sulla mensola
-function c_oggetto_ripiano(cosa) {
-    var o = $("<div class='sul-ripiano'>");
+// il bigliettino: un foglietto ingiallito e piegato, scritto a mano
+var c_FOGLIETTO = "<svg class='lettera' viewBox='0 0 100 76'>" +
+    "<path fill='#c6c39a' d='M3 5 40 3 63 5 97 3 98 37 97 60 85 74 55 72 30 74 4 72 5 55 2 38Z'/>" +
+    "<path fill='#a9a67f' d='M2 38 98 37 97 60 85 74 55 72 30 74 4 72 5 55Z'/>" +
+    "<path fill='none' stroke='#e4e1bd' stroke-width='1.2' d='M3 39 97 38'/>" +
+    "<path fill='#837f5c' d='M85 74 87 61 97 60Z'/>" +
+    "<g fill='none' stroke='#2c3a31' stroke-width='1.7' stroke-linecap='round'>" +
+    "<path d='M12 14q3-4 5 0t6-1q3-3 4 1m6-1q4-3 6 0t7-1m5 1q3-4 5 0t8-1'/>" +
+    "<path d='M13 25q4-3 6 0t8 0m5-1q2-4 5 0t5 1q3-4 5-1t9 0'/>" +
+    "<path d='M12 50q3-4 6 0t9-1m6 1q3-3 5 0t6-1m6 1q3-4 6-1t9 0'/>" +
+    "<path d='M14 61q3-3 5 0t7-1q4-3 5 1m7 0q4-3 8 0'/></g>" +
+    "<path fill='#6f5b30' opacity='.22' d='M64 14q13-6 18 5t-8 13q-13-1-10-18Z'/>" +
+    "<path fill='none' stroke='#121a14' stroke-width='1.6' d='M3 5 40 3 63 5 97 3 98 37 97 60 85 74 55 72 30 74 4 72 5 55 2 38Z'/></svg>";
+
+// un floppy o il bigliettino, da far entrare nel condotto
+function c_oggetto_condotto(cosa) {
+    var o = $("<div class='in-condotto'>");
     if (cosa !== "biglietto") return o.append(c_floppy(cosa));
-    return o.addClass("foglietto").append("<svg class='disegno' viewBox='0 0 100 76'><rect class='carta' width='100' height='76'/>" +
-        "<rect class='piega' y='38' width='100' height='38'/><path class='scritta' d='M12 14H80M12 26H88M12 52H84M12 64H52'/></svg>");
+    return o.addClass("foglietto").append(c_FOGLIETTO);
 }
 
-// dove sta un oggetto sulla mensola: x e y sul piano del muro, z verso chi guarda,
-// piega 90 = disteso (la prospettiva è la stessa del render, vedi .ripiano nel CSS)
+// dove sta un oggetto davanti alla parete: x e y sul piano della parete, z verso chi guarda,
+// piega 90 = disteso (la prospettiva è la stessa del render, vedi .condotto nel CSS)
 function c_nello_spazio(x, y, z, piega, giro) {
     return "translate3d(" + x + "px," + y + "px," + z + "px) rotateX(" + piega + "deg) rotate(" + giro + "deg)";
 }
@@ -1110,43 +1121,39 @@ function c_scena_passare(destinatario, quanti) {
     var oggetti = [];
     for (var i = 0; i < Math.min(quanti, 14); i++) oggetti.push(p.colori[i] || c_s.colore);
     if (p.biglietto) oggetti.push("biglietto");
-
-    // il lato del vicino è quello che si vede sulla mappa dell'anello
-    var posto = c_posizioni_anello(c_s.anello, c_s.numero)
-        .find(function (x) { return x.numero === destinatario; });
-    var verso = posto && posto.x < -.1 ? -1 : 1; // -1 sinistra, 1 destra
+    // chi riceve si capisce dal colore della luce e dalla riga di testo: la grata è una sola
     var chi = c_prigioniero(destinatario);
 
     return c_scena("scena-passare", function (scena, camera) {
         var ferma = c_senza_movimento();
         var DURATA = c_DURATA_SCENA / 1000;
-        var PAVIMENTO = 634; // il piano della mensola e del foro
+        var FONDO = 606; // il fondo del condotto
 
-        // la cella resta coperta dal muro: si vede solo in "Sei stato visto", dopo il taglio,
+        // la cella resta coperta dalla parete: si vede solo in "Sei stato visto", dopo il taglio,
         // con sulla mensola già i soli floppy rimasti
         if (camera.data("pila") < quanti) c_prepara_pila(camera, quanti);
         for (var q = 0; q < quanti; q++) c_cala_pila(camera, null);
         camera.css("transform", c_inquadra(700, 390, 1.82));
 
-        // il primo piano del muro. Per il vicino di sinistra si specchiano muro, luce e mattone
-        var muro = $("<div class='primo-piano muro' aria-hidden='true'>").toggleClass("specchiato", verso < 0)
+        var parete = $("<div class='primo-piano parete' aria-hidden='true'>")
             .insertBefore(scena.find(".banda").first());
-        $("<i class='muro-fondo'>").appendTo(muro);
-        var luce = $("<i class='muro-luce'>").addClass("c-" + chi.colore).appendTo(muro);
-        var ripiano = $("<div class='ripiano'>").appendTo(muro);
-        c_posa_mattone(muro);
+        $("<i class='parete-fondo'>").appendTo(parete);
+        var luce = $("<i class='parete-luce'>").addClass("c-" + chi.colore).appendTo(parete);
+        c_posa_grata(parete); // sotto i floppy, che passano davanti allo sportello
+        var condotto = $("<div class='condotto'>").appendTo(parete);
 
         if (ferma) luce.css("opacity", 1);
         else {
-            // si apre dal nero, già sul muro
-            c_anima($("<i class='muro-velo'>").appendTo(muro), [{ opacity: 1 }, { opacity: 0 }], 0, .3, "ease-out");
-            c_anima(muro, [{ transform: "scale(1.07)", easing: "cubic-bezier(.2,.6,.3,1)" },
+            // si apre dal nero, già sulla parete
+            c_anima($("<i class='parete-velo'>").appendTo(parete), [{ opacity: 1 }, { opacity: 0 }], 0, .3, "ease-out");
+            c_anima(parete, [{ transform: "scale(1.07)", easing: "cubic-bezier(.2,.6,.3,1)" },
                 { transform: "scale(1)", offset: .2 }, { transform: "scale(1.03)" }], 0, DURATA);
-            c_anima(luce, [{ opacity: 0 }, { opacity: 0, offset: .07 }, { opacity: .45, offset: .11 },
-                { opacity: 1, offset: .21 }, { opacity: 1, offset: .7 }, { opacity: 0, offset: .84 },
-                { opacity: 0 }], 0, DURATA);
-            c_polvere(muro, .32);
-            c_polvere(muro, 4);
+            // prima la luce filtra appena tra le lamelle, poi il condotto si illumina
+            c_anima(luce, [{ opacity: 0 }, { opacity: .45, offset: .05 }, { opacity: .45, offset: .1 },
+                { opacity: 1, offset: .21 }, { opacity: 1, offset: .7 }, { opacity: .45, offset: .81 },
+                { opacity: 0, offset: .88 }, { opacity: 0 }], 0, DURATA);
+            c_polvere(parete, .32);
+            c_polvere(parete, 4);
         }
 
         // passano tra 1,1 e 3,5 secondi: più sono, più sono ravvicinati
@@ -1154,26 +1161,25 @@ function c_scena_passare(destinatario, quanti) {
         var durata = Math.min(2.2, 2.4 - intervallo * (oggetti.length - 1));
         var caso = c_generatore(quanti + 7);
         oggetti.forEach(function (cosa, i) {
-            var o = c_oggetto_ripiano(cosa).appendTo(ripiano);
-            if (ferma) { // in fila davanti al buco, dalla parte libera dal mattone, al massimo 7 per riga
-                var riga = Math.floor(i / 7), inRiga = Math.min(7, oggetti.length - riga * 7);
-                var x = 950 + Math.min(200, Math.max(0, inRiga - 2) * 70) + (i % 7 - (inRiga - 1) / 2) * Math.min(185, 660 / inRiga);
-                o.css({ opacity: 1, transform: c_nello_spazio(verso < 0 ? 1900 - x : x, PAVIMENTO,
-                    (oggetti.length > 7 ? 30 : 110) + riga * 115, 90, i % 2 ? 6 : -6) });
+            var o = c_oggetto_condotto(cosa).appendTo(condotto);
+            if (ferma) { // in fila davanti alla parete, sotto il condotto
+                var x = 950 + (i - (oggetti.length - 1) / 2) * Math.min(178, 1000 / oggetti.length);
+                o.css({ opacity: 1, transform: c_nello_spazio(x, 716, 0, 10, i % 2 ? 4 : -4) });
                 return;
             }
             // uno a sinistra, uno a destra, uno al centro: così non si coprono
-            var lato = (oggetti.length > 1 ? [-78, 78, 0][i % 3] : 0) + (caso() - .5) * 24, storto = (caso() - .5) * 20;
+            var lato = (oggetti.length > 1 ? [-70, 70, 0][i % 3] : 0) + (caso() - .5) * 16,
+                storto = (caso() - .5) * 18;
             var buio = "brightness(1)";
             c_anima(o, [
-                // sale dal basso, mostra l'etichetta, si posa e scivola nel buco
-                { offset: 0, opacity: 0, filter: buio, transform: c_nello_spazio(950 + lato * 1.7, 770, 330, 10, storto * 2) },
+                // sale dal basso, mostra l'etichetta, si inclina ed entra scivolando sul fondo
+                { offset: 0, opacity: 0, filter: buio, transform: c_nello_spazio(950 + lato * 1.7, 800, 330, 6, storto * 2) },
                 { offset: .03, opacity: 1 },
-                { offset: .27, filter: buio, transform: c_nello_spazio(950 + lato * 1.2, 545, 220, 28, storto) },
-                { offset: .48, opacity: 1, filter: buio, transform: c_nello_spazio(950 + lato, PAVIMENTO, 140, 90, storto * .6) },
-                { offset: .72, filter: buio, transform: c_nello_spazio(950 + lato * .7, PAVIMENTO, 10, 90, storto * .3) },
-                { offset: .88, opacity: 1 },
-                { offset: 1, opacity: 0, filter: "brightness(.2)", transform: c_nello_spazio(950 + lato * .6, PAVIMENTO, -215, 90, 0) }
+                { offset: .28, filter: buio, transform: c_nello_spazio(950 + lato * 1.3, 664, 225, 12, storto) },
+                { offset: .5, filter: buio, transform: c_nello_spazio(950 + lato, 598, 110, 70, storto * .5) },
+                { offset: .64, filter: buio, transform: c_nello_spazio(950 + lato * .75, FONDO, -20, 90, storto * .3) },
+                { offset: .86, opacity: 1 },
+                { offset: 1, opacity: 0, filter: "brightness(.2)", transform: c_nello_spazio(950 + lato * .4, FONDO, -420, 90, 0) }
             ], 1.1 + i * intervallo, durata);
         });
 
@@ -1745,8 +1751,8 @@ function c_scena_visto(azione) {
         var ferma = c_senza_movimento();
         base.monta(scena, camera);
         if (!ferma && base.concludi) base.concludi();
-        // primo piano del muro e riga dell'azione: spariscono al taglio, era tutto falso
-        var inganno = scena.find(".muro, .riga-scena");
+        // primo piano della parete e riga dell'azione: spariscono al taglio, era tutto falso
+        var inganno = scena.find(".parete, .riga-scena");
         if (ferma) inganno.remove();
         else inganno.each(function () {
             c_anima($(this), [{ opacity: 0 }, { opacity: 0 }], TAGLIO, .001, "linear", "forwards");

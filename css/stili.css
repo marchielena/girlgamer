@@ -887,34 +887,35 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 .riga-scena .nome .pallino { width: 18px; height: 18px; }
 .riga-scena .cursore { width: 16px; height: 30px; margin-left: 10px; }
 
-/* Passare: il mattone che si sfila. Muro, luce e mattone sono resi in 3D (Blender) */
-.muro { overflow: hidden; isolation: isolate; transform-origin: 950px 600px; background: var(--nero); }
-.muro-velo { position: absolute; inset: 0; background: var(--nero); opacity: 0; }
-.filmato.caldo .muro { filter: sepia(.35) saturate(1.1) brightness(1.06); }
-.muro-fondo, .muro-luce { position: absolute; inset: 0; }
-.muro-fondo { background: url("../img/muro.webp") 0 0 / 100% 100%; }
+/* Passare: la grata dell'aria. Parete, luce e grata sono rese in 3D (Blender) */
+.parete { overflow: hidden; isolation: isolate; transform-origin: 950px 430px; background: var(--nero); }
+.parete-velo { position: absolute; inset: 0; background: var(--nero); opacity: 0; }
+.filmato.caldo .parete { filter: sepia(.35) saturate(1.1) brightness(1.06); }
+.parete-fondo, .parete-luce { position: absolute; inset: 0; }
+.parete-fondo { background: url("../img/parete.webp") 0 0 / 100% 100%; }
 /* la luce della cella del vicino: l'immagine fa da maschera, il colore è quello del vicino */
-.muro-luce {
-    -webkit-mask: url("../img/muro-luce.webp") 0 0 / 100% 100% no-repeat; mask: url("../img/muro-luce.webp") 0 0 / 100% 100% no-repeat;
+.parete-luce {
+    -webkit-mask: url("../img/parete-luce.webp") 0 0 / 100% 100% no-repeat; mask: url("../img/parete-luce.webp") 0 0 / 100% 100% no-repeat;
     mix-blend-mode: screen; opacity: 0;
 }
-.muro .mattone { position: absolute; left: 150px; top: 360px; }
-.muro.specchiato .muro-fondo, .muro.specchiato .muro-luce, .muro.specchiato .mattone { transform: scaleX(-1); }
-.muro.specchiato .mattone { left: 630px; }
-/* stessa prospettiva della cinepresa 3D. Il ritaglio è il bordo del foro: gli stipiti restano davanti */
-.ripiano {
-    position: absolute; inset: 0; perspective: 1400px; perspective-origin: 950px -60px;
-    clip-path: polygon(764px 462px, 1136px 462px, 1139px 638px, 1900px 638px, 1900px 1000px, 0 1000px, 0 638px, 761px 638px);
+.parete .grata { position: absolute; left: 660px; top: 140px; }
+/* stessa prospettiva della cinepresa 3D. Il ritaglio è il bordo del condotto: gli stipiti restano davanti */
+.condotto {
+    position: absolute; inset: 0; perspective: 1400px; perspective-origin: 950px 20px;
+    clip-path: polygon(766px 251px, 1134px 251px, 1135px 609px, 1900px 609px, 1900px 1000px, 0 1000px, 0 609px, 765px 609px);
 }
-.sul-ripiano { position: absolute; left: -78px; top: -82px; width: 156px; height: 165px; opacity: 0; }
-.sul-ripiano .floppy {
+.in-condotto { position: absolute; left: -78px; top: -82px; width: 156px; height: 165px; opacity: 0; }
+.in-condotto .floppy {
     display: block; width: 100%;
     filter: brightness(1.12) drop-shadow(0 7px 0 #101b16) drop-shadow(0 16px 7px rgba(0,0,0,.6));
 }
-.sul-ripiano.foglietto .disegno { top: 20px; height: 119px; filter: brightness(.85) drop-shadow(0 12px 6px rgba(0,0,0,.6)); }
+.in-condotto .lettera {
+    position: absolute; left: 4px; top: 22px; width: 150px; height: 114px; overflow: visible;
+    filter: drop-shadow(0 12px 6px rgba(0,0,0,.6));
+}
 .polvere {
-    position: absolute; width: 32px; height: 32px; opacity: 0;
-    background: radial-gradient(rgba(190,182,156,.85), rgba(190,182,156,0) 68%);
+    position: absolute; width: 22px; height: 22px; opacity: 0;
+    background: radial-gradient(rgba(170,180,165,.8), rgba(170,180,165,0) 68%);
 }
 
 /* Obbedire: i primi piani disegnati (il quaderno) */
