@@ -74,6 +74,7 @@ var c_timeout_replay = null;
 var c_timeout_titolo = null;
 var c_timeout_quaderno = null;
 var c_intervallo_comunicato = null; // il comunicato che si scrive da solo
+var c_disturbi_comunicato = [];     // le interferenze a metà trasmissione
 var c_ritorno_cella = null;   // oggetto della cella che ha aperto il pannello
 var c_puntatore = null;       // ultima posizione del mouse o del tocco
 var c_occhio = { x: 0, y: 0, tx: 0, ty: 0, raf: 0, prima: 0 };
@@ -495,7 +496,7 @@ batur.onChangeReceived("cambia_fase", function (fase, round, secondi) {
 });
 
 // Riassunto del round appena concluso, già filtrato per chi lo riceve. Arriva subito prima
-// di cambia_fase("comunicato", round che sta per cominciare, 10). Tutti i campi sono facoltativi.
+// di cambia_fase("comunicato", round che sta per cominciare, 14). Tutti i campi sono facoltativi.
 // Prigioniero (Leale e Informatore, stessa forma):
 //   {azione: "obbedire"|"passare"|"ricostruire"|null, destinatario: numero|null, frammenti: quanti passati,
 //    visto: vero/falso, marchi: numero, bigliettini: quanti ricevuti, ricevuti: frammenti ricevuti,
@@ -930,7 +931,7 @@ function c_disegna_tutto() {
         $(".testo-round").text("Round " + c_s.round + " di " + c_s.roundTotali + " — " + c_NOMI_FASI[c_s.fase]);
     }
     if (id === "comunicato") c_disegna_comunicato();
-    else c_ferma_comunicato();
+    else c_chiudi_comunicato();
     if (id === "s1") c_disegna_ruolo();
     if (id === "s2") c_disegna_cella();
     if (id === "s3") c_disegna_torre();
@@ -945,8 +946,7 @@ function c_imposta_timer(secondi) {
     function mostra() {
         var t = fine === null ? null : Math.max(0, Math.ceil((fine - Date.now()) / 1000));
         $(".timer .tempo").text(t === null ? "--" : Math.floor(t / 60) + ":" + ("0" + t % 60).slice(-2));
-        // il comunicato dura pochi secondi ma non c'è niente da fare in fretta: niente allarme
-        $(".timer").toggleClass("urgente", t !== null && t < 10 && t > 0 && c_s.fase !== "comunicato").toggleClass("fermo", t === null || t === 0);
+        $(".timer").toggleClass("urgente", t !== null && t < 10 && t > 0).toggleClass("fermo", t === null || t === 0);
     }
     mostra();
     if (fine !== null) c_intervallo = setInterval(mostra, 250);
@@ -995,28 +995,124 @@ function c_copia_monitor(parte) {
 function c_ferma_comunicato() {
     clearInterval(c_intervallo_comunicato);
     c_intervallo_comunicato = null;
+    c_disturbi_comunicato.forEach(clearTimeout);
+    c_disturbi_comunicato = [];
+    $("#com-uscita, #comunicato .com-disturbo").remove();
+    $("#comunicato .com-partito")[0].getAnimations().forEach(function (a) { a.cancel(); });
     $("#comunicato").removeData("chiave");
     $("#comunicato .com-righe, #comunicato .com-tabella, #com-voce").empty();
+}
+
+// comincia un'altra fase: la trasmissione del Partito salta e sotto si rivede la cella.
+// Si anima una copia, che non ferma il gioco e non prende i click
+function c_chiudi_comunicato() {
+    if (!$("#comunicato").data("chiave")) return;
+    var uscita = null;
+    if (!$("#comunicato .com-partito").prop("hidden") && !c_senza_movimento()) {
+        uscita = $("<div id='com-uscita' aria-hidden='true'>")
+            .html($("#comunicato .com-partito")[0].outerHTML.replace(/mandorla-com/g, "mandorla-uscita"));
+    }
+    c_ferma_comunicato();
+    if (!uscita) return;
+    uscita.appendTo("#gioco");
+    c_interferenza(uscita, "esce", .8).onfinish = function () { uscita.remove(); };
+}
+
+// il segnale disturbato: strisce che mancano, scosse, colori sdoppiati e neve.
+// modo: "entra" (il segnale si aggancia), "esce" (si perde) o "lieve" (un colpo mentre trasmette)
+function c_interferenza(box, modo, durata) {
+    var PASSI = Math.round(durata * 18), STRISCE = 12, caso = c_generatore(modo === "esce" ? 7 : modo === "entra" ? 19 : 43);
+    var schermo = box.children(".com-partito"), disturbo = $("<div class='com-disturbo'>").appendTo(box);
+    // quanto segnale c'è a ogni passo, da 0 a 1
+    function segnale(k) {
+        var q = k / (PASSI - 1);
+        return modo === "entra" ? q : modo === "esce" ? 1 - q : .9;
+    }
+    // ritaglia alcune strisce orizzontali, ognuna con probabilità "quante"
+    function strisce(quante) {
+        var punti = [], y = 0;
+        for (var i = 0; i < STRISCE; i++) {
+            var fine = i === STRISCE - 1 ? 100 : Math.min(100, y + 3 + caso() * 11);
+            if (caso() < quante) punti.push("0 " + y + "%", "100% " + y + "%", "100% " + fine + "%", "0 " + fine + "%");
+            y = fine;
+        }
+        return punti.length ? "polygon(" + punti.join(",") + ")" : "inset(50%)";
+    }
+    function fotogrammi(fai) {
+        var lista = [];
+        for (var k = 0; k < PASSI; k++) {
+            var f = fai(segnale(k), k);
+            f.offset = k / PASSI;
+            f.easing = "step-end";
+            lista.push(f);
+        }
+        return lista;
+    }
+    function scossa(forza) { return "translate(" + Math.round((caso() - .5) * forza) + "px," + Math.round((caso() - .5) * forza * .12) + "px)"; }
+
+    var principale = c_anima(schermo, fotogrammi(function (q) {
+        return { clipPath: modo === "lieve" ? "inset(0)" : strisce(.15 + q), transform: scossa(modo === "lieve" ? 14 : 90 * (1 - q)) };
+    }).concat(modo === "esce" ? { clipPath: "inset(50%)", transform: "none", offset: 1 } : { clipPath: "inset(0)", transform: "none", offset: 1 }),
+    0, durata, "linear", modo === "esce" ? "both" : "backwards");
+
+    // due copie, una rossa e una azzurra, spostate a strisce
+    ["rossa", "azzurra"].forEach(function (colore, i) {
+        var copia = schermo.clone().addClass("com-copia " + colore).appendTo(disturbo);
+        c_anima(copia, fotogrammi(function (q) {
+            return { clipPath: strisce(modo === "lieve" ? .35 : .55 - q * .3),
+                transform: "translate(" + Math.round((i ? 1 : -1) * (8 + caso() * (modo === "lieve" ? 20 : 70))) + "px,0)" };
+        }).concat({ clipPath: "inset(50%)", transform: "none", offset: 1 }), 0, durata, "linear");
+    });
+    var neve = $("<div class='com-neve'>").css("background-image", "url(" + c_trama_neve() + ")").appendTo(disturbo);
+    c_anima(neve, fotogrammi(function (q) {
+        return { opacity: modo === "lieve" ? .1 : .34 * (1 - q) + .06, backgroundPosition: Math.round(caso() * 900) + "px " + Math.round(caso() * 500) + "px" };
+    }).concat({ opacity: 0, offset: 1 }), 0, durata, "linear").onfinish = function () { disturbo.remove(); };
+    return principale;
+}
+
+// la neve del televisore: un quadratino di puntini grigi, disegnato una volta sola
+var c_neve = null;
+function c_trama_neve() {
+    if (c_neve) return c_neve;
+    var tela = $("<canvas width='240' height='130'>")[0], penna = tela.getContext("2d");
+    var dati = penna.createImageData(240, 130), caso = c_generatore(5);
+    for (var i = 0; i < dati.data.length; i += 4) {
+        var v = caso() * 255;
+        dati.data[i] = v * .8; dati.data[i + 1] = v; dati.data[i + 2] = v * .88; dati.data[i + 3] = 255;
+    }
+    penna.putImageData(dati, 0, 0);
+    c_neve = tela.toDataURL();
+    return c_neve;
 }
 
 // si può chiamare a ogni ridisegno: riparte solo se il contenuto è cambiato
 function c_disegna_comunicato() {
     var d = c_s.comunicato || {};
     var partito = c_s.ruolo !== "guardiano" && c_s.ruolo !== "spia";
-    var titolo = (partito ? "COMUNICATO DEL PARTITO" : c_s.ruolo === "spia" ? "NOTA DI SERVIZIO" : "RAPPORTO DI TURNO") +
-        " // ROUND " + (c_s.round - 1);
+    var titolo = partito ? "COMUNICATO DEL PARTITO"
+        : (c_s.ruolo === "spia" ? "NOTA DI SERVIZIO" : "RAPPORTO DI TURNO") + " // ROUND " + (c_s.round - 1);
     var righe = partito ? c_righe_partito(d) : c_s.ruolo === "spia" ? c_righe_spia(d) : c_righe_guardiano(d);
     var chiave = JSON.stringify([partito, c_s.ruolo === "spia", titolo, righe]);
     if ($("#comunicato").data("chiave") === chiave) return;
     c_ferma_comunicato();
     $("#comunicato").data("chiave", chiave);
-    $("#comunicato .com-partito").prop("hidden", !partito).toggleClass("breve", righe.length <= 5);
+    $("#comunicato .com-partito").prop("hidden", !partito);
+    $("#comunicato .com-cella").prop("hidden", !partito);
     $("#comunicato .com-servizio").prop("hidden", partito);
     $("#comunicato .com-titolo").text(titolo);
     $("#comunicato .com-postazione").text(c_s.ruolo === "spia" ? "- postazione della Spia -" : "- terminale del Guardiano -");
     if (partito) {
+        var destinatario = "Round " + (c_s.round - 1) + " // Destinatario: " + c_prigioniero(c_s.numero).nome + ", cella " + c_nome_colore(c_s.numero);
+        $("#comunicato .com-destinatario").text(destinatario);
         c_scrivi_partito(righe);
-        $("#com-voce").text([titolo].concat(righe, "Il Partito vede.").join(" "));
+        $("#com-voce").text(titolo + ". " + destinatario + ". " + righe.map(function (x) {
+            return (x.voce ? x.voce + ": " : "") + x.testo;
+        }).join(" ") + " Il Partito vede.");
+        if (c_senza_movimento()) return;
+        c_interferenza($("#comunicato"), "entra", .8);
+        [3.6, 8.5].forEach(function (s) {
+            c_disturbi_comunicato.push(setTimeout(function () { c_interferenza($("#comunicato"), "lieve", .22); }, s * 1000));
+        });
         return;
     }
     righe.forEach(function (r, i) {
@@ -1037,18 +1133,20 @@ function c_disegna_comunicato() {
     }).join(". ") + ".");
 }
 
-// le righe compaiono lettera dopo lettera; tutto è scritto entro 4,5 secondi.
+// le righe compaiono lettera dopo lettera, appena il segnale si è agganciato; in 4,5 secondi è tutto scritto.
 // La parte ancora da scrivere c'è già, invisibile: così le righe non si spostano
 function c_scrivi_partito(righe) {
-    var pezzi = righe.map(function (testo) {
-        var p = $("<p class='attesa'>").append("<span></span>", $("<span class='com-resto'>").text(testo))
+    var pezzi = righe.map(function (x) {
+        var p = $("<p class='attesa'>").toggleClass("apertura", !x.voce).toggleClass("ricordo", !!x.ricordo)
+            .append(x.voce ? $("<b>").text(x.voce) : null, $("<span class='com-testo'>")
+                .append("<span></span>", $("<span class='com-resto'>").text(x.testo)))
             .appendTo("#comunicato .com-righe");
-        return { p: p, testo: testo };
+        return { p: p, scritto: p.find(".com-testo > span").first(), resto: p.find(".com-resto"), testo: x.testo };
     });
     var cursore = $("<i class='cursore' aria-hidden='true'>");
-    var totale = righe.join("").length;
+    var totale = righe.reduce(function (n, x) { return n + x.testo.length; }, 0);
     var passo = Math.min(30, 4500 / totale); // millisecondi per lettera
-    var inizio = Date.now();
+    var inizio = Date.now() + 650;
     function scrivi(lettere) {
         var restano = lettere;
         pezzi.forEach(function (x) {
@@ -1056,9 +1154,9 @@ function c_scrivi_partito(righe) {
             var qui = restano >= 0 && (restano < x.testo.length || x === pezzi[pezzi.length - 1]);
             restano -= x.testo.length;
             x.p.toggleClass("attesa", n === 0);
-            x.p.children("span").first().text(x.testo.slice(0, n));
-            x.p.children(".com-resto").text(x.testo.slice(n));
-            if (qui) x.p.children("span").first().after(cursore);
+            x.scritto.text(x.testo.slice(0, n));
+            x.resto.text(x.testo.slice(n));
+            if (qui) x.scritto.after(cursore);
         });
     }
     if (c_senza_movimento()) return scrivi(totale);
@@ -1070,42 +1168,43 @@ function c_scrivi_partito(righe) {
     }, 30);
 }
 
-// i fatti del Prigioniero, nel tono del Partito: solo le righe per cui ci sono i dati
+// L'atto letto dal Partito: solo ciò che il Partito può sapere. Se nessuno ha visto il Prigioniero,
+// ciò che ha fatto e ricevuto sta nell'ultima riga, "Tu ricordi", che non fa parte dell'atto.
 function c_righe_partito(d) {
-    var righe = [c_prigioniero(c_s.numero).nome + ", il Partito ti parla."];
+    var righe = [], ricordi = [];
+    function riga(voce, testo, ricordo) { righe.push({ voce: voce, testo: testo, ricordo: ricordo }); }
     var passati = d.frammenti > 0 ? c_testo_frammenti(d.frammenti) : "frammenti";
-    var verso = typeof d.destinatario === "number" ? " a " + c_prigioniero(d.destinatario).nome : "";
-    if (d.azione === "obbedire") righe.push("Hai obbedito. Il Partito ne prende nota.");
-    else if (d.azione === "passare") {
-        righe.push(d.visto ? "Hai provato a passare " + passati + verso + ". Il gesto è stato interrotto."
-            : "Hai passato " + passati + verso + ".");
-    }
-    else if (d.azione === "ricostruire") {
-        righe.push(d.visto ? "Hai provato a ricostruire il ricordo proibito. Il gesto è stato interrotto."
-            : "Hai ricostruito il ricordo proibito.");
-    }
-    else if (d.azione === null) righe.push("Nessuna azione registrata a tuo nome.");
+    if (typeof d.destinatario === "number") passati += " a " + c_prigioniero(d.destinatario).nome;
 
-    var marchi = typeof d.marchi === "number" ? "Marchi a tuo carico: " + d.marchi + "." : "";
-    if (d.visto === true) righe.push(("Il Partito ti ha visto. " + marchi).trim());
-    else if (d.visto === false) {
-        righe.push(("Nessuno sguardo registrato su di te. Non vuol dire che nessuno guardasse. " +
-            (d.marchi > 0 ? marchi : "")).trim());
+    riga("", c_prigioniero(c_s.numero).nome + ", il Partito ti parla.");
+    if (d.visto === true) {
+        riga("Condotta", d.azione === "obbedire" ? "Il Partito ti ha visto obbedire. È ciò che si aspetta da te."
+            : d.azione === "passare" ? "Il Partito ti ha visto passare " + passati + ". Il gesto è stato interrotto."
+            : d.azione === "ricostruire" ? "Il Partito ti ha visto ricostruire un ricordo proibito. Il gesto è stato interrotto."
+            : "Il Partito ti ha visto.");
     }
+    else {
+        if (d.visto === false) riga("Condotta", "Nessuna irregolarità registrata a tuo nome. Non vuol dire che nessuno guardasse.");
+        if (d.azione === "obbedire") ricordi.push("Hai obbedito.");
+        if (d.azione === "passare") ricordi.push("Hai passato " + passati + ".");
+        if (d.azione === "ricostruire") ricordi.push("Hai ricostruito un ricordo proibito.");
+        if (d.azione === null) ricordi.push("Non hai fatto niente.");
+    }
+    if (typeof d.marchi === "number") riga("Marchi", d.marchi > 0 ? d.marchi + " a tuo carico." : "Nessuno a tuo carico.");
+    if (d.memoria) riga("Memoria proibita", "In circolazione " + c_testo_memoria(d.memoria) + ".");
+    if (d.linea) {
+        var chi = typeof d.linea.accusato === "number" ? c_prigioniero(d.linea.accusato).nome : null;
+        riga("Linea aperta", chi === null || d.linea.esito === "nessuno" ? "Nessuna accusa. Il Partito ha ascoltato."
+            : "Avete accusato " + chi + ". " + (d.linea.esito === "informatore"
+                ? "Era dalla parte del Partito, e ora lo serve alla luce del sole." : "Nessun legame col Partito è emerso."));
+    }
+    if (d.ordine) riga("Ordine", c_testo_ordine(d.ordine) + ". In vigore da questo momento.");
 
     var arrivi = [];
     if (d.bigliettini > 0) arrivi.push(d.bigliettini + (d.bigliettini === 1 ? " bigliettino" : " bigliettini"));
     if (d.ricevuti > 0) arrivi.push(c_testo_frammenti(d.ricevuti));
-    if (arrivi.length) righe.push("Nella tua cella: " + arrivi.join(" e ") + " in arrivo. Il Partito ha contato.");
-
-    if (d.memoria) righe.push("Memoria proibita: " + c_testo_memoria(d.memoria) + ".");
-    if (d.linea) {
-        var chi = typeof d.linea.accusato === "number" ? c_prigioniero(d.linea.accusato).nome : null;
-        righe.push("Linea aperta: " + (chi === null || d.linea.esito === "nessuno" ? "nessuna accusa."
-            : "il voto ha indicato " + chi + ". " + (d.linea.esito === "informatore"
-                ? chi + " ora serve il Partito." : "Nessun legame col Partito è emerso.")));
-    }
-    if (d.ordine) righe.push("Ordine in vigore: " + c_testo_ordine(d.ordine) + ".");
+    if (arrivi.length) ricordi.push("Nella tua cella " + (d.bigliettini + d.ricevuti === 1 ? "è arrivato " : "sono arrivati ") + arrivi.join(" e ") + ".");
+    if (ricordi.length) riga("Tu ricordi", ricordi.join(" "), true);
     return righe;
 }
 

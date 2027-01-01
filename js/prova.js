@@ -227,13 +227,19 @@
 
     function comunicato(dati, secondi) {
         t("comunicato", dati);
-        t("cambia_fase", "comunicato", 4, secondi || 10);
+        t("cambia_fase", "comunicato", 4, secondi || 14);
     }
 
     // round tranquillo: non visto, nessun ordine, nessuna Linea aperta
     function datiTranquilli() {
         return { azione: "obbedire", destinatario: null, frammenti: 0, visto: false, marchi: 0, bigliettini: 0,
             ricevuti: 0, memoria: { prima: 2, dopo: 2, totale: 6 }, linea: null, ordine: null };
+    }
+
+    // ha passato frammenti e nessuno l'ha visto: il Partito non può dirlo
+    function datiNonVisto() {
+        return { azione: "passare", destinatario: 1, frammenti: 2, visto: false, marchi: 1, bigliettini: 1,
+            ricevuti: 3, memoria: { prima: 2, dopo: 3, totale: 6 }, linea: null, ordine: { tipo: "silenzio", cella: null } };
     }
 
     function comunicatoPrigioniero(ruolo) {
@@ -317,6 +323,7 @@
         },
         "Comunicato di fine round": {
             "Comunicato prigioniero": function () { comunicatoPrigioniero(); },
+            "Comunicato prigioniero (non visto)": function () { prigioniero(); comunicato(datiNonVisto()); },
             "Comunicato prigioniero (caso lungo)": comunicatoLungo,
             "Comunicato informatore": function () { comunicatoPrigioniero("informatore"); },
             "Comunicato guardiano": function () { comunicatoGuardiano(); },
@@ -328,8 +335,8 @@
             },
             "Comunicato → scelta": function () {
                 prigioniero();
-                comunicato(datiTranquilli(), 4);
-                poiScelta = setTimeout(function () { t("cambia_fase", "scelta", 4, 30); }, 4000);
+                comunicato(datiNonVisto(), 8);
+                poiScelta = setTimeout(function () { t("cambia_fase", "scelta", 4, 30); }, 8000);
             }
         },
         "Eventi O1": {

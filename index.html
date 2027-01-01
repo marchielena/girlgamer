@@ -10,7 +10,7 @@
         <script src="js/vendor/batur-2.0.3.js"></script>
 
         <!-- link al foglio di stile (le font sono in fonts/, dichiarate nel CSS) -->
-        <link rel="stylesheet" href="css/stili.css?v=87"/>
+        <link rel="stylesheet" href="css/stili.css?v=88"/>
     </head>
     <body>
     <!-- Tutto il gioco sta in un'area fissa di 1900 x 1000, poi scalata alla finestra -->
@@ -38,22 +38,34 @@
             <p id="testo-attesa"></p>
         </section>
 
+        <!-- filtri dell'interferenza: tengono un solo colore -->
+        <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+            <filter id="com-solo-rosso" color-interpolation-filters="sRGB"><feColorMatrix values=".3 .6 .1 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/></filter>
+            <filter id="com-solo-azzurro" color-interpolation-filters="sRGB"><feColorMatrix values="0 0 0 0 0  .2 .5 .1 0 0  .2 .6 .2 0 0  0 0 0 1 0"/></filter>
+        </svg>
+
         <!-- Comunicato: il riassunto del round concluso, prima della scelta (client.js) -->
         <section id="comunicato" class="schermata" aria-label="Comunicato del round concluso">
-            <div class="timer"><span class="cuore" aria-hidden="true">♥</span><span class="tempo">--</span></div>
             <p id="com-voce" class="solo-voce" role="status"></p>
-            <!-- Prigioniero: avviso del Partito -->
+            <!-- Prigioniero: la trasmissione del Partito, che irrompe nella cella -->
+            <div class="com-cella" aria-hidden="true"></div>
             <div class="com-partito" aria-hidden="true">
-                <h1 class="com-titolo"></h1>
-                <svg class="com-occhio" viewBox="-90 -62 180 124">
-                    <defs><clipPath id="mandorla-com"><path d="M-70,0 Q0,-84 70,0 Q0,84 -70,0 Z"/></clipPath></defs>
-                    <ellipse class="alone" cx="0" cy="0" rx="82" ry="60"/>
-                    <path class="bianco" d="M-70,0 Q0,-84 70,0 Q0,84 -70,0 Z"/>
-                    <g clip-path="url(#mandorla-com)"><image href="img/iride.png" x="-33" y="-33" width="66" height="66"/></g>
-                    <path class="palpebra" d="M-70,0 Q0,-84 70,0 Q0,84 -70,0 Z"/>
-                </svg>
-                <div class="com-righe"></div>
-                <p class="com-motto">IL PARTITO VEDE</p>
+                <p class="com-onda"><b>TRASMISSIONE OBBLIGATORIA</b><span><i></i>IN ONDA</span></p>
+                <div class="com-manifesto">
+                    <svg viewBox="-100 -100 200 200">
+                        <defs><clipPath id="mandorla-com"><path d="M-70,0 Q0,-84 70,0 Q0,84 -70,0 Z"/></clipPath></defs>
+                        <circle class="alone" r="92"/>
+                        <path class="bianco" d="M-70,0 Q0,-84 70,0 Q0,84 -70,0 Z"/>
+                        <g clip-path="url(#mandorla-com)"><image class="iride" href="img/iride.png" x="-33" y="-33" width="66" height="66"/></g>
+                        <path class="palpebra" d="M-70,0 Q0,-84 70,0 Q0,84 -70,0 Z"/>
+                    </svg>
+                    <p>IL PARTITO VEDE</p>
+                </div>
+                <div class="com-atto">
+                    <h1 class="com-titolo"></h1>
+                    <p class="com-destinatario"></p>
+                    <div class="com-righe"></div>
+                </div>
             </div>
             <!-- Guardiano e Spia: comunicazione di servizio sul monitor del terminale -->
             <div class="com-servizio" aria-hidden="true">
@@ -639,12 +651,12 @@
     </main>
 
         <!-- carica i file javascript -->
-        <script src="js/init.js?v=87"></script>
-        <script src="js/utilities.js?v=87"></script>
-        <script src="js/master.js?v=87"></script>
-        <script src="js/client.js?v=87"></script>
-        <script src="js/connect.js?v=87"></script>
+        <script src="js/init.js?v=88"></script>
+        <script src="js/utilities.js?v=88"></script>
+        <script src="js/master.js?v=88"></script>
+        <script src="js/client.js?v=88"></script>
+        <script src="js/connect.js?v=88"></script>
         <!-- SOLO TEST: togliere prima di pubblicare -->
-        <script src="js/prova.js?v=87"></script>
+        <script src="js/prova.js?v=88"></script>
     </body>
 </html>

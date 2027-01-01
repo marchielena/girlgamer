@@ -41,7 +41,7 @@ Interazioni che **non** mandano messaggi: aprire un bigliettino, cambiare scheda
 | `inizia_vista` | 1. oggetto `{numero, ruolo, colore, prigionieri, tessereTotali, roundTotali, vigilanzaIniziale}`. `prigionieri` è la lista `{numero, nome, colore}`. `vigilanzaIniziale` è `null` per chi non è il Guardiano |
 | `cambia_fase` | 1. fase; 2. round; 3. secondi per questo giocatore (in «scelta»: 30 i prigionieri, 45 Guardiano e Spie), o `null` |
 | `aggiorna_timer` | 1. secondi rimasti |
-| `comunicato` | 1. oggetto col riassunto del round concluso, **filtrato per chi lo riceve** (vedi sotto). Va mandato subito prima di `cambia_fase("comunicato", round che comincia, 10)`, dal round 2 |
+| `comunicato` | 1. oggetto col riassunto del round concluso, **filtrato per chi lo riceve** (vedi sotto). Va mandato subito prima di `cambia_fase("comunicato", round che comincia, 14)`, dal round 2 |
 | `aggiorna_anello` | 1. lista ordinata dei prigionieri attivi; 2. lista delle Spie smascherate |
 | `aggiorna_memoria` | 1. tessere scoperte; 2. tessere totali |
 | `annuncia_ordine` | 1. ordine; 2. cella X o `null` |

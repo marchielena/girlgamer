@@ -988,34 +988,51 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 
 /* chi preferisce meno movimento */
 /* ---------------- COMUNICATO del round concluso ---------------- */
-#comunicato { background: repeating-linear-gradient(rgba(0,0,0,.28) 0 1px, transparent 1px 4px), #04100a; }
-#comunicato .timer {
-    position: absolute; right: 60px; top: 48px; z-index: 3; width: 180px; height: 48px;
-    display: flex; align-items: center; justify-content: center; gap: 12px; border: 2px solid var(--verde); border-radius: 8px;
-}
-#comunicato .timer .tempo { font-size: 42px; }
+#comunicato { overflow: hidden; background: repeating-linear-gradient(rgba(0,0,0,.28) 0 1px, transparent 1px 4px), #04100a; }
 .solo-voce { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* l'avviso del Partito: tutto palco */
-.com-partito { position: absolute; left: 24px; top: 24px; right: 24px; bottom: 24px; display: flex; flex-direction: column; align-items: center; padding: 26px 60px 20px; border: 2px solid var(--linea); border-radius: 8px; font-family: var(--font-titoli); }
-.com-partito .com-titolo { font-size: 58px; line-height: 1; letter-spacing: 3px; color: var(--verde); }
-.com-occhio { flex: none; width: 250px; height: 172px; margin-top: 16px; }
-.com-occhio .alone { fill: #3f6b53; }
-.com-occhio .bianco { fill: #eef8f1; }
-.com-occhio .palpebra { fill: none; stroke: #07110c; stroke-width: 4; }
-.com-righe { flex: 1; min-height: 0; width: 1500px; margin-top: 22px; display: flex; flex-direction: column; justify-content: center; gap: 16px; font-size: 38px; line-height: 1.1; }
-/* round tranquillo, poche righe: occhio e testo più grandi */
-.breve .com-occhio { width: 340px; height: 234px; }
-.breve .com-righe { gap: 28px; font-size: 48px; }
-.com-righe p { position: relative; padding-left: 38px; overflow-wrap: anywhere; }
-.com-righe p::before { content: ">"; position: absolute; left: 0; color: var(--verde); }
-.com-righe p:first-of-type { color: var(--verde); }
+/* la trasmissione del Partito: a tutto palco, sopra la cella che si vede mentre il segnale si aggancia */
+.com-cella { position: absolute; inset: 0; background: url("../img/stanza-prigioniero.jpg") 0 0 / 100% 100%; }
+.com-partito { position: absolute; inset: 0; background: #050d09; color: var(--testo); }
+.com-partito::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(rgba(0,0,0,.3) 0 2px, transparent 2px 5px); }
+.com-onda { position: absolute; left: 0; top: 0; width: 100%; height: 64px; padding: 0 40px; display: flex; align-items: center; justify-content: space-between; background: var(--verde); color: var(--nero); font-size: 30px; letter-spacing: 3px; }
+.com-onda b { font-weight: normal; }
+.com-onda span { display: flex; align-items: center; gap: 14px; }
+.com-onda i { width: 18px; height: 18px; border-radius: 50%; background: #b3160f; animation: com-onda 1.6s steps(1) infinite; }
+@keyframes com-onda { 60% { opacity: .15; } }
+/* il manifesto */
+.com-manifesto { position: absolute; left: 0; top: 64px; width: 620px; height: 936px; background: #000; border-right: 2px solid var(--linea); }
+.com-manifesto svg { position: absolute; left: 30px; top: 120px; width: 560px; height: 560px; }
+.com-manifesto .alone { fill: #3f6b53; }
+.com-manifesto .bianco { fill: #eef8f1; }
+.com-manifesto .palpebra { fill: none; stroke: #07110c; stroke-width: 4; }
+/* l'occhio guarda chi legge, poi segue le righe */
+.com-manifesto .iride { animation: com-iride 9s ease-in-out infinite; }
+@keyframes com-iride { 0%, 12% { transform: none; } 18%, 46% { transform: translate(15px, -3px); } 52%, 72% { transform: translate(15px, 7px); } 80%, 100% { transform: none; } }
+.com-manifesto p { position: absolute; left: 0; bottom: 110px; width: 100%; text-align: center; font-family: var(--font-testo); font-size: 52px; letter-spacing: 3px; line-height: 1; }
+/* l'atto */
+.com-atto { position: absolute; left: 690px; top: 64px; width: 1140px; height: 936px; padding: 42px 0 40px; display: flex; flex-direction: column; }
+.com-atto .com-titolo { font-size: 92px; line-height: .9; letter-spacing: 2px; color: var(--verde); }
+.com-destinatario { margin-top: 12px; padding-bottom: 20px; border-bottom: 2px solid var(--linea); font-size: 26px; color: var(--testo-tenue); }
+.com-righe { flex: 1; min-height: 0; margin-top: 24px; display: flex; flex-direction: column; gap: 16px; font-size: 32px; line-height: 1.25; }
+.com-righe p { display: flex; gap: 24px; }
 .com-righe p.attesa { visibility: hidden; }
+.com-righe b { flex: none; width: 250px; padding-top: 7px; font-weight: normal; font-size: 24px; letter-spacing: 1px; text-transform: uppercase; color: var(--verde); }
+.com-testo { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.com-righe .apertura { font-size: 40px; }
+/* ciò che il Partito non legge: lo sa solo chi guarda */
+.com-righe .ricordo { margin-top: auto; padding: 16px 20px; border: 2px dashed var(--linea); color: var(--testo-tenue); font-size: 30px; }
+.com-righe .ricordo b { width: 228px; padding-top: 5px; color: var(--testo-tenue); }
 .com-resto { visibility: hidden; }
 /* il cursore non occupa posto: le righe non vanno a capo diversamente mentre si scrive */
 .com-righe .cursore { width: 16px; height: 30px; margin: 0 -18px 0 2px; vertical-align: -4px; }
-.com-motto { flex: none; display: flex; align-items: center; gap: 28px; width: 100%; margin-top: 14px; font-size: 54px; line-height: 1; letter-spacing: 10px; white-space: nowrap; color: var(--verde); }
-.com-motto::before, .com-motto::after { content: ""; flex: 1; height: 2px; background: var(--linea); }
+/* l'interferenza */
+#com-uscita { position: absolute; inset: 0; z-index: 30; overflow: hidden; pointer-events: none; }
+.com-disturbo { position: absolute; inset: 0; pointer-events: none; }
+.com-copia { mix-blend-mode: screen; }
+.com-copia.rossa { filter: url(#com-solo-rosso); }
+.com-copia.azzurra { filter: url(#com-solo-azzurro); }
+.com-neve { position: absolute; inset: 0; background-size: 960px 520px; image-rendering: pixelated; mix-blend-mode: screen; }
 
 /* la nota di servizio: il monitor del terminale, stessa palette */
 .com-monitor {
