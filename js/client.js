@@ -261,10 +261,6 @@ $("#monitor").on("click", ".seleziona", function () {
         c_s.cellaOrdine = numero;
     }
     c_disegna_torre();
-}).on("click", ".matita", function () {
-    var numero = Number($(this).attr("data-numero"));
-    c_apri_pannello("detenuto", numero, '#monitor .matita[data-numero="' + numero + '"]');
-    $("#nota-testo").focus();
 });
 
 $("#archivio-colonna").on("click", "button", function () {
@@ -3384,8 +3380,7 @@ c_MONITOR.forEach(function (m, k) {
     var el = $("<div class='monitor'>").css({ left: m[0], top: m[1], width: m[2], height: m[3] });
     el.append($("<div class='mon-sfondo' aria-hidden='true'>"),
         $("<button type='button' class='seleziona'>"),
-        $("<div class='mon-info' id='mon-info-" + k + "'>"),
-        $("<button type='button' class='btn matita' hidden>").text("✎"));
+        $("<div class='mon-info' id='mon-info-" + k + "'>"));
     $("#monitor").append(el);
 });
 // le 13 righe della colonna dell'archivio
@@ -3512,18 +3507,32 @@ function c_testo_azione(r) {
 
 function c_testo_frammenti(n) { return n + (n === 1 ? " frammento" : " frammenti"); }
 
+// barra in alto: pallino, nome, colore, stato breve e marchi
+function c_barra_monitor(p, stato, marchi, attiva) {
+    var barra = $("<p class='mon-barra'>").toggleClass("attiva", attiva).append(c_pallino(p.colore),
+        $("<span class='mon-nome'>").attr("title", p.nome).text(p.nome),
+        $("<span class='mon-colore'>").text("· " + c_maiuscola(p.colore)));
+    if (stato) barra.append($("<span class='mon-stato'>").text(stato));
+    if (marchi === null) barra.append($("<span class='mon-marchi'>").text("SPIA"));
+    else {
+        var n = Math.min(marchi, 2);
+        barra.append($("<span class='mon-marchi' aria-hidden='true'>").text(["[ ][ ]", "[X][ ]", "[X][X]"][n]),
+            $("<span class='mon-nascosto'>").text("Marchi " + n + " di 2"));
+    }
+    return barra;
+}
+
 function c_disegna_monitor() {
     var scelta = c_s.fase === "scelta", ordine = c_s.fase === "ordine", bloccato = c_bloccato();
     var puntando = ordine && !bloccato && c_s.sceltaOrdine === "sorveglianza";
     $("#monitor .monitor").each(function (k) {
         var el = $(this), p = c_s.prigionieri[k];
         var info = el.find(".mon-info").empty();
-        var sel = el.find(".seleziona"), matita = el.find(".matita");
+        var sel = el.find(".seleziona");
         if (!p) {
             el.attr("class", "monitor spento").removeAttr("data-numero");
-            sel.prop("disabled", true).attr("aria-label", "Cella vuota").removeAttr("data-numero");
-            matita.prop("hidden", true);
-            info.append($("<p class='mon-centro'>").text("Cella vuota"));
+            sel.prop("disabled", true).attr("aria-label", "Cella vuota").removeAttr("data-numero title");
+            info.append($("<p class='mon-vuoto'>").text("Cella vuota"));
             return;
         }
         var n = p.numero;
@@ -3538,51 +3547,58 @@ function c_disegna_monitor() {
         var log = c_s.log && c_s.log.round >= c_s.round - 1 && c_s.log.celle.indexOf(n) !== -1;
         var ispezionata = voce.ispezione && voce.ispezione.find(function (v) { return v.cella === n; });
         var selezionabile = !spia && !bloccato && ((scelta && !gratis) || puntando);
+        var osservata = c_s.osservate.indexOf(n) !== -1;
 
         el.attr({ "class": "monitor", "data-numero": n })
             .toggleClass("spia", spia).toggleClass("scelta", scelto)
             .toggleClass("chiaro", !!rapporto && !spia)
             .toggleClass("sorvegliata", gratis).toggleClass("puntabile", puntando && !spia);
+        // il testo intero di nome e nota si legge passando il mouse sul monitor
         sel.attr({ "data-numero": n, "aria-pressed": scelto, "aria-describedby": "mon-info-" + k,
-            "aria-label": "Cella " + p.colore + " di " + p.nome }).prop("disabled", !selezionabile);
-        matita.prop("hidden", false).attr({ "data-numero": n, "aria-label": "Scheda e nota di " + p.nome });
+            "aria-label": "Cella " + p.colore + " di " + p.nome,
+            "title": p.nome + " · " + c_maiuscola(p.colore) + (nota && nota.testo ? "\nNota: " + nota.testo : "") })
+            .prop("disabled", !selezionabile);
 
-        info.append($("<p class='mon-nome'>").append(c_pallino(p.colore),
-            $("<span>").text(p.nome + " · " + c_maiuscola(p.colore))));
-        var righe = $("<div class='mon-tag'>").appendTo(info);
-        var tag = function (testo, classe) { righe.append($("<span class='tag'>").addClass(classe || "").text(testo)); };
-        if (!spia) tag("Marchi " + stato.marchi + "/2");
-        if (log && !spia) tag("⚠ Allarme", "allarme");
-        if (c_s.visti.indexOf(n) !== -1) tag("SCOPERTO", "forte");
-        if (ispezionata) tag(c_testo_frammenti(ispezionata.quanti), "forte");
-        if (stato.ruolo === "informatore") tag("Informatore · solo tu lo vedi", "forte");
-
-        if (spia) {
-            info.append($("<p class='mon-centro'>").text("Fuori dall'anello"),
-                $("<p class='mon-riga'>").text("È la Spia: manda messaggi cifrati."));
-        }
-        else if (rapporto) {
-            info.append($("<p class='mon-azione'>").text(c_testo_azione(rapporto)));
-            if (rapporto.frammenti && rapporto.frammenti.length) {
-                info.append(c_conteggio_colori("Usa:", c_conta_lista(rapporto.frammenti)));
-            }
-            info.append(c_conteggio_colori("Ha:", rapporto.inventario || {}));
-            if (rapporto.azione === "passare") {
-                info.append($("<p class='mon-biglietto'>").text(rapporto.bigliettino
-                    ? "“" + rapporto.bigliettino + "”" : "Nessun bigliettino"));
-            }
-        }
-        // etichetta e nota: nella versione compatta (cella in chiaro) si nascondono
-        if (!rapporto || spia) {
-            if (nota && nota.etichetta) info.append($("<p class='mon-riga'>").text("Etichetta: " + c_NOMI_ETICHETTE[nota.etichetta]));
-            if (nota && nota.testo) info.append($("<p class='mon-riga mon-nota'>").text("✎ Nota: " + nota.testo));
-        }
+        // un solo stato breve, il più importante
         var segno = "";
-        if (gratis) segno = "◉ Sorveglianza speciale";
-        else if (ordine && scelto) segno = "Bersaglio dell'Ordine";
+        if (c_s.visti.indexOf(n) !== -1) segno = "Scoperto";
+        else if (gratis) segno = "Sorvegliata";
+        else if (ordine && scelto) segno = "Bersaglio";
         else if (scelta && scelto) segno = bloccato ? "Osservata" : "Da osservare";
-        else if (!rapporto && c_s.osservate.indexOf(n) !== -1) segno = "Osservata";
-        if (segno && !(rapporto && segno === "Osservata")) info.append($("<p class='mon-segno'>").text(segno));
+        else if (!rapporto && osservata) segno = "Osservata";
+        info.append(c_barra_monitor(p, segno, spia ? null : stato.marchi,
+            scelto || gratis || (!spia && (osservata || !!rapporto))));
+
+        var fascia = $("<div class='mon-fascia'>");
+        var riga = function (testo, classe) {
+            return $("<p class='mon-riga'>").addClass(classe || "").text(testo).appendTo(fascia);
+        };
+
+        if (spia) info.append($("<p class='mon-vuoto'>").text("Fuori dall'anello"));
+        else if (rapporto) {
+            fascia.addClass("rapporto-cella");
+            riga(c_testo_azione(rapporto), "mon-azione");
+            if (rapporto.frammenti && rapporto.frammenti.length) {
+                fascia.append(c_conteggio_colori("usa", c_conta_lista(rapporto.frammenti)));
+            }
+            fascia.append(c_conteggio_colori("ha", rapporto.inventario || {}));
+            if (rapporto.azione === "passare") {
+                riga(rapporto.bigliettino ? "“" + rapporto.bigliettino + "”" : "nessun bigliettino", "mon-biglietto");
+            }
+        }
+        if (log && !spia) riga("allarme sensori", "allarme");
+        if (stato.ruolo === "informatore") riga("informatore, lo sai solo tu");
+        // etichetta e nota: con il rapporto si nascondono
+        if ((!rapporto || spia) && nota && (nota.etichetta || nota.testo)) {
+            var etichetta = nota.etichetta ? c_NOMI_ETICHETTE[nota.etichetta].toLowerCase() : "";
+            // "informatore" è già scritto nella riga sopra: non si ripete
+            if (stato.ruolo === "informatore" && nota.etichetta === "informatore") etichetta = "";
+            var testo = !nota.testo ? (etichetta ? "etichetta: " + etichetta : "")
+                : ((etichetta || "nota") + ": ").replace("?:", "?") + nota.testo;
+            if (testo) riga(testo, "mon-nota").attr("title", testo);
+        }
+        if (ispezionata) riga(c_testo_frammenti(ispezionata.quanti));
+        if (fascia.children().length) info.append(fascia);
     });
 }
 
