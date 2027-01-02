@@ -381,9 +381,7 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 .p-quaderno .chiudi-pannello { width: 54px; height: 54px; min-height: 0; padding: 0; border: 0; background: none; color: #1c2420; font: 38px/1 var(--font-macchina); }
 .p-quaderno .chiudi-pannello:hover { background: rgba(28,36,32,.14); color: #1c2420; }
 #corpo-quaderno { --inchiostro: #1c2420; --rosso-penna: #8f2216; --mano: 255px 18px 225px 18px/18px 225px 18px 255px; position: relative; flex: none; width: 1640px; height: 900px; color: var(--inchiostro); font-family: var(--font-macchina); }
-#foglio-scelte { position: absolute; left: -40px; top: -40px; width: 1720px; height: 980px; background: url("../img/quaderno/quaderno.webp?v=2") 0 0 / 100% 100%; pointer-events: none; }
-/* la penna dimenticata sul quaderno */
-#corpo-quaderno::after { content: ""; position: absolute; left: 30px; top: 612px; width: 480px; height: 480px; background: url("../img/penna.webp") 0 0 / 100%; transform: rotate(-34deg); pointer-events: none; z-index: 1; }
+#foglio-scelte { position: absolute; left: -40px; top: -40px; width: 1720px; height: 980px; background: url("../img/quaderno/quaderno.webp?v=3") 0 0 / 100% 100%; pointer-events: none; }
 .titolo-scelte { position: absolute; left: 112px; top: 36px; font-size: 28px; color: #33271a; }
 #corpo-quaderno button:focus-visible, #corpo-quaderno input:focus-visible, .p-quaderno .chiudi-pannello:focus-visible { outline: 4px solid #0b5cd6; outline-offset: 3px; }
 #corpo-quaderno .pallino { border: 1px solid var(--inchiostro); }
@@ -1070,7 +1068,6 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 /* Obbedire: i primi piani disegnati (il quaderno) */
 .primo-piano { position: absolute; left: 0; top: 0; width: 1900px; height: 1000px; }
 .primo-piano > svg { position: absolute; left: 0; top: 0; width: 1900px; height: 1000px; }
-.filmato.caldo .primo-piano > svg { filter: sepia(.35) saturate(1.05) brightness(1.04); }
 .floppy-posato { position: absolute; left: 1225px; top: 400px; width: 250px; opacity: 0; }
 /* la punta della penna è nel punto (60,60) dell'immagine */
 .penna { position: absolute; left: -60px; top: -60px; width: 620px; height: 620px; background: 0 0 no-repeat;

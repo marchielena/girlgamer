@@ -1699,41 +1699,12 @@ function c_tratti_frase(frase) {
     return tratti;
 }
 
-// il quaderno visto da vicino: scrivania, lampada in alto a sinistra, foglio a righe con la spirale
+// il quaderno delle scelte visto da vicino: stessa carta, stessa spirale, stesso legno (un'immagine sola).
+// Restituisce il foglio su cui si scrive, inclinato come la pagina
+new Image().src = "img/quaderno/quaderno-vicino.webp";
 function c_disegna_quaderno(svg) {
-    var luce = c_svg("defs", {}, svg);
-    [["quaderno-carta", "32%", "22%", "85%", [[0, "#d9d1ae"], [.55, "#c6bd9a"], [1, "#8f876b"]]],
-        ["quaderno-lampada", "20%", "8%", "90%", [[0, "rgba(255,236,180,.13)"], [.5, "rgba(255,236,180,0)"], [1, "rgba(0,0,0,.55)"]]]
-    ].forEach(function (g) {
-        var sfuma = c_svg("radialGradient", { id: g[0], cx: g[1], cy: g[2], r: g[3] }, luce);
-        g[4].forEach(function (s) { c_svg("stop", { offset: s[0], "stop-color": s[1] }, sfuma); });
-    });
-    c_svg("rect", { width: 1900, height: 1000, fill: "#2c241a" }, svg);
-    // venature del legno
-    [96, 268, 455, 702, 868].forEach(function (y, i) {
-        c_svg("path", { d: "M0," + y + " C420," + (y - 22 + i * 7) + " 1100," + (y + 26 - i * 5) + " 1900," + (y - 8),
-            fill: "none", stroke: "#150f09", "stroke-width": 3, opacity: .7 }, svg);
-    });
-    var foglio = c_svg("g", { transform: "rotate(-1.5 950 540)" }, svg);
-    var bordo = "M372,108 C760,100 1180,112 1526,104 C1532,420 1520,700 1530,972 C1150,980 760,968 378,976 C370,690 382,400 372,108Z";
-    c_svg("path", { d: bordo, transform: "translate(22,26)", fill: "#000", opacity: .45 }, foglio);
-    c_svg("path", { d: bordo, transform: "translate(9,10)", fill: "#8a8267", stroke: "#10130f", "stroke-width": 5 }, foglio);
-    c_svg("path", { d: bordo, fill: "url(#quaderno-carta)", stroke: "#10130f", "stroke-width": 6 }, foglio);
-    for (var r = 0; r < 10; r++) {
-        c_svg("path", { d: "M386," + (220 + r * 82) + " C800," + (217 + r * 82) + " 1150," + (222 + r * 82) + " 1512," + (219 + r * 82),
-            fill: "none", stroke: "#4f6470", "stroke-width": 2, opacity: .34 }, foglio);
-    }
-    c_svg("path", { d: "M490,112 C486,420 493,700 489,968", fill: "none", stroke: "#8a4a38", "stroke-width": 2.5, opacity: .5 }, foglio);
-    // la spirale: un foro e un anello per volta
-    for (var y = 150; y < 960; y += 62) {
-        c_svg("ellipse", { cx: 414, cy: y, rx: 11, ry: 13, fill: "#1b1710" }, foglio);
-        var anello = "M414," + y + " C392," + (y - 6) + " 350," + (y - 22) + " 345," + (y - 4) + " C342," + (y + 9) +
-            " 356," + (y + 14) + " 372," + (y + 11);
-        c_svg("path", { d: anello, fill: "none", stroke: "#0c0f0d", "stroke-width": 13, "stroke-linecap": "round" }, foglio);
-        c_svg("path", { d: anello, fill: "none", stroke: "#8d948c", "stroke-width": 5, "stroke-linecap": "round" }, foglio);
-    }
-    c_svg("rect", { width: 1900, height: 1000, fill: "url(#quaderno-lampada)", style: "pointer-events:none" }, svg);
-    return foglio;
+    c_svg("image", { href: "img/quaderno/quaderno-vicino.webp", width: 1900, height: 1000 }, svg);
+    return c_svg("g", { transform: "rotate(-1.5 950 540)" }, svg);
 }
 
 // ---------- Il quaderno delle scelte: i nomi delle azioni scritti a penna sugli oggetti ----------
