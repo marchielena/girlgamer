@@ -591,7 +591,7 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 :is(.monitor, #zoom-finestra).chiaro .mon-sfondo { filter: brightness(.9); }
 :is(.monitor, #zoom-finestra).chiaro .mon-sfondo::after { display: none; }
 /* Spia e cella vuota: schermo senza segnale */
-:is(.monitor, #zoom-finestra).spia .mon-sfondo, .monitor.spento .mon-sfondo { background: radial-gradient(ellipse at center, #10201a, #050807 75%); filter: none; }
+.monitor.spia .mon-sfondo, .monitor.spento .mon-sfondo { background: radial-gradient(ellipse at center, #10201a, #050807 75%); filter: none; }
 /* il pulsante sta sopra le scritte, così i bordi di scelta si vedono anche su barra e colonna */
 .monitor .seleziona { position: absolute; inset: 0; width: 100%; background: transparent; border: 0; z-index: 3; }
 .monitor .seleziona:hover:not(:disabled) { box-shadow: inset 0 0 0 4px var(--verde); }
@@ -666,7 +666,6 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 .log-segno.sirena { color: var(--allarme); }
 .log-dato { flex: 1; min-width: 0; line-height: 30px; }
 .log-dato b { font-weight: normal; color: #fff; }
-#zoom-finestra .zoom-vuoto { align-self: center; margin: auto; padding: 8px 24px; font-size: 40px; text-transform: uppercase; background: rgba(4,11,8,.9); color: var(--testo-tenue); }
 /* in basso: a sinistra che cosa ha fatto, a destra il pulsante */
 .zoom-piede { margin-top: auto; flex: none; display: flex; align-items: flex-end; gap: 22px; }
 .zoom-rapporto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }

@@ -3642,9 +3642,9 @@ function c_disegna_monitor() {
             .toggleClass("spia", spia).toggleClass("scelta", d.scelto)
             .toggleClass("chiaro", !!rapporto)
             .toggleClass("sorvegliata", d.gratis).toggleClass("puntabile", puntando && !spia);
-        // tutte le celle occupate si aprono, in ogni fase; lo stato scelto lo dice la barra
-        sel.attr({ "data-numero": d.numero, "aria-describedby": "mon-info-" + k, "aria-haspopup": "dialog",
-            "aria-label": "Apri la cella di " + p.nome }).prop("disabled", false);
+        // le celle occupate si aprono in ogni fase; la Spia no, non c'è più niente da vedere. Lo stato scelto lo dice la barra
+        sel.attr({ "data-numero": d.numero, "aria-describedby": "mon-info-" + k, "aria-haspopup": spia ? null : "dialog",
+            "aria-label": spia ? p.nome + " è la Spia, fuori dall'anello" : "Apri la cella di " + p.nome }).prop("disabled", spia);
         info.append(c_barra_monitor(p, d.segno, d.marchi, d.attiva));
 
         var corpo = $("<div class='mon-corpo'>").appendTo(info);
@@ -3697,7 +3697,7 @@ function c_posto_zoom(m) {
 
 function c_apri_zoom(numero) {
     var k = c_s.prigionieri.findIndex(function (p) { return p.numero === numero; });
-    if (k === -1 || c_s.ruolo !== "guardiano" || c_s.pannello || c_zoom.numero !== null) return;
+    if (k === -1 || c_s.spie.indexOf(numero) !== -1 || c_s.ruolo !== "guardiano" || c_s.pannello || c_zoom.numero !== null) return;
     c_ferma_zoom(); // se stava ancora tornando indietro si riparte da capo
     c_zoom.numero = numero;
     c_zoom.quando = Date.now();
@@ -3753,7 +3753,6 @@ function c_chiudi_zoom(subito) {
 
 // il pulsante in basso: [testo, perché è spento] oppure null se in questa fase non c'è
 function c_comando_zoom(d) {
-    if (d.spia) return null;
     var inviata = c_bloccato() ? "Scelta già inviata" : "";
     if (c_s.fase === "scelta") {
         var perche = inviata;
@@ -3772,10 +3771,11 @@ function c_comando_zoom(d) {
 function c_disegna_zoom() {
     if (c_zoom.numero === null) return;
     var k = c_s.prigionieri.findIndex(function (p) { return p.numero === c_zoom.numero; });
-    if (k === -1) return c_chiudi_zoom(true);
+    // se intanto è diventato la Spia, la cella si chiude
+    if (k === -1 || c_s.spie.indexOf(c_zoom.numero) !== -1) return c_chiudi_zoom(true);
     var p = c_s.prigionieri[k], d = c_dati_cella(p), r = d.rapporto;
     var lastra = $("#zoom-finestra").attr("aria-label", "Cella di " + p.nome)
-        .toggleClass("spia", d.spia).toggleClass("chiaro", !!r)
+        .toggleClass("chiaro", !!r)
         .toggleClass("scelta", d.scelto).toggleClass("sorvegliata", d.gratis);
     lastra.find(".zoom-testa").empty().append(c_barra_monitor(p, d.segno, d.marchi, d.attiva));
 
@@ -3783,15 +3783,14 @@ function c_disegna_zoom() {
     var dati = lastra.find(".zoom-dati").empty();
     var riga = function (voce, valore, icona) { dati.append(c_riga_log(voce, valore, icona)); };
     if (d.allarme) riga("allarme, può essere falso", "", "sirena");
-    if (d.informatore && !d.spia) riga("informatore, lo sai solo tu", "", "occhio");
+    if (d.informatore) riga("informatore, lo sai solo tu", "", "occhio");
     // con la cella osservata i frammenti si leggono già nella colonna
     if (d.ispezionata && !r) riga("ispezione", c_testo_frammenti(d.ispezionata.quanti), "floppy");
     if (d.nota) riga("nota", d.nota, "foglietto");
     // "Informatore" è già detto dall'occhio: non si ripete
     if (d.etichetta && !(d.informatore && d.etichetta === "Informatore")) riga("etichetta", d.etichetta);
-    if (!dati.children().length && !r && !d.spia) riga(d.osservata ? "nessun dato" : "nessun dato, non osservata");
+    if (!dati.children().length && !r) riga(d.osservata ? "nessun dato" : "nessun dato, non osservata");
 
-    lastra.find(".zoom-vuoto").prop("hidden", !d.spia);
     var rapporto = lastra.find(".zoom-rapporto").empty().prop("hidden", !r);
     lastra.find(".mon-colonna").remove();
     if (r) {
