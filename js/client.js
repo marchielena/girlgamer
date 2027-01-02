@@ -1733,7 +1733,7 @@ function c_disegna_quaderno(svg) {
 
 // ---------- Il quaderno delle scelte: le immagini di scrivania e oggetti, caricate prima ----------
 ["dossier", "modulo-partito", "busta-dietro", "busta-davanti", "foto-strappata"].forEach(function (nome) {
-    new Image().src = "img/quaderno/" + nome + ".webp";
+    new Image().src = "img/quaderno/" + nome + ".webp" + (nome === "dossier" ? "?v=2" : "");
 });
 
 // la base comune delle due scene: la cinepresa scende sul quaderno e si vede la pagina da vicino
@@ -2845,7 +2845,7 @@ function c_sfoglia_bigliettini(verso) {
 
 // immagini e carattere pronti prima di aprire, per non far tremare la finestra
 ["pavimento", "foglio-1", "foglio-2", "foglio-3"].forEach(function (nome) {
-    new Image().src = "img/bigliettini/" + nome + ".webp" + (nome === "pavimento" ? "?v=2" : "");
+    new Image().src = "img/bigliettini/" + nome + ".webp" + (nome === "pavimento" ? "?v=3" : "");
 });
 if (document.fonts) {
     document.fonts.load('92px "Reenie Beanie"').then(function () {

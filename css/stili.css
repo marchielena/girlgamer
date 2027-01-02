@@ -364,7 +364,8 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 .corpo-cella { flex: 1; min-height: 0; overflow: auto; }
 
 /* i bigliettini: il pavimento della cella visto da vicino, a tutto velo. Immagini in img/bigliettini/ */
-#finestra-cella.p-bigliettini { position: relative; width: 1900px; height: 944px; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: #16241e url("../img/bigliettini/pavimento.webp?v=2") center / 1900px 944px no-repeat; }
+#finestra-cella.p-bigliettini { position: relative; width: 1900px; height: 944px; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: none; }
+#velo-cella.p-bigliettini { background: #16241e url("../img/bigliettini/pavimento.webp?v=3") 0 0 / 1900px 1000px no-repeat; }
 #finestra-cella.p-bigliettini > header { position: absolute; left: 1804px; top: 48px; z-index: 8; }
 /* i click fuori dai foglietti passano al pavimento e chiudono */
 #corpo-bigliettini { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
@@ -401,7 +402,7 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 /* il quaderno delle scelte: un dossier sulla scrivania. Tre oggetti di carta disegnati appoggiati sul quaderno;
    quello scelto va sulla pagina destra e sotto si apre un solo pannello scuro (#dettagli), come i log.
    Le immagini sono in img/quaderno/ */
-#scrivania { position: absolute; inset: 0; pointer-events: none; display: none; background: url("../img/quaderno/dossier.webp") center / 1900px 950px no-repeat; }
+#scrivania { position: absolute; inset: 0; pointer-events: none; display: none; background: url("../img/quaderno/dossier.webp?v=2") 0 0 / 1900px auto no-repeat; }
 .p-quaderno #scrivania { display: block; }
 #finestra-cella.p-quaderno { position: relative; width: 1640px; height: 900px; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; }
 /* la X: sempre nello stesso punto, centro a (1452, 88), sopra ogni cosa */
@@ -677,6 +678,11 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 
 /* pannello ingrandito */
 #velo-torre, #velo-cella { position: absolute; left: 0; top: 56px; width: 1900px; height: 944px; z-index: 10; background: rgba(3,6,5,.72); display: flex; align-items: center; justify-content: center; }
+/* quaderno e bigliettini riempiono tutto lo schermo: la striscia in alto sparisce, restano round e timer su un fondino scuro */
+#velo-cella { top: 0; height: 1000px; padding-top: 56px; }
+.striscia:has(~ #velo-cella:not([hidden])) { background: none; pointer-events: none; }
+.striscia:has(~ #velo-cella:not([hidden])) .testo-round { top: 4px; width: auto; height: 48px; line-height: 48px; padding: 0 16px; background: var(--pannello); border-radius: 8px; }
+.striscia:has(~ #velo-cella:not([hidden])) .timer { background: var(--pannello); }
 #finestra-torre, #finestra-cella { width: 1240px; height: 860px; display: flex; flex-direction: column; gap: 10px; padding: 16px 22px; background: var(--pannello); border: 3px solid var(--verde); border-radius: 12px; box-shadow: 0 20px 60px #000; }
 #finestra-torre:focus, #finestra-cella:focus { outline: none; }
 #finestra-torre.p-cifrario { width: 1100px; height: 760px; }
