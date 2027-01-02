@@ -1013,9 +1013,32 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 /* round tranquillo: meno voci, caratteri più grandi */
 .poche .com-righe { gap: 22px; font-size: 44px; }
 .poche .com-righe b { width: 290px; }
-/* Guardiano e Spia: voci più lunghe, e i nomi sopra le celle del Panopticon */
+/* Guardiano e Spia: voci più lunghe, e i nomi sopra le celle del radar */
 .servizio .com-righe b { width: 310px; }
 .com-stanza.servizio { background-image: url("../img/stanza-guardiano.jpg?v=3"); }
+/* il radar: cerchi, gradi e una scansione lenta */
+.com-radar { position: absolute; left: 120px; top: 152px; width: 700px; height: 700px; }
+.com-radar:empty, .com-legenda:empty { display: none; }
+.com-radar svg { position: absolute; inset: 0; overflow: visible; filter: drop-shadow(0 0 5px rgba(40,255,120,.5)); }
+.com-radar svg * { fill: none; stroke: #43c87a; stroke-width: 2; }
+.com-radar .giro { stroke: #1f6a40; }
+.com-radar .confine { stroke: #2f9458; stroke-dasharray: 10 8; }
+.com-radar .bordo { stroke-width: 4; }
+.com-radar text { fill: #43c87a; stroke: none; font-size: 17px; text-anchor: middle; dominant-baseline: central; }
+.com-radar .fascio { fill: rgba(90,255,150,.11); stroke: none; }
+.com-radar .punto, .com-radar .centro { fill: #b6ffd2; stroke: none; }
+.com-radar .punto { animation: com-punto 8s ease-out infinite; }
+@keyframes com-punto { from { opacity: 1; } to { opacity: .45; } }
+.com-radar .torre { stroke: #b6ffd2; stroke-width: 3; }
+.com-schermo .mirino { fill: none; stroke: #d5ffe4; stroke-width: 4; }
+.com-schermo .eco { fill: none; stroke: #8dffb9; stroke-width: 2.5; }
+.com-legenda .mirino, .com-legenda .eco { stroke-width: 2; }
+.scansione { position: absolute; inset: 50px; border-radius: 50%; background: conic-gradient(transparent 280deg, rgba(90,255,150,.3)); animation: com-scansione 8s linear infinite; }
+.scansione::after { content: ""; position: absolute; left: 50%; top: 0; width: 3px; height: 50%; margin-left: -3px; background: #b6ffd2; }
+@keyframes com-scansione { to { transform: rotate(360deg); } }
+.com-legenda { position: absolute; left: 120px; top: 874px; width: 700px; display: flex; justify-content: center; gap: 44px; font-size: 24px; color: #8dffb9; }
+.com-legenda span { display: flex; align-items: center; gap: 12px; }
+.com-legenda svg { width: 24px; height: 24px; }
 /* sopra il vetro: le righe dello schermo non devono coprire i nomi */
 .com-nomi { position: absolute; inset: 0; z-index: 1; }
 .com-nomi span { position: absolute; display: flex; align-items: center; gap: 8px; max-width: 210px; padding: 3px 10px; transform: translate(-50%, -50%); font-size: 20px; line-height: 1.2; background: #010603; border: 2px solid #2b7f4e; }
@@ -1032,7 +1055,7 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 .com-disturbo { position: absolute; inset: 0; pointer-events: none; }
 .com-copia { mix-blend-mode: screen; opacity: .3; background: none; }
 /* il titolo pieno e il vetro restano fuori: sdoppiati diventerebbero un lampo colorato */
-.com-copia :is(.com-titolo, .com-vetro, .com-nomi) { visibility: hidden; }
+.com-copia :is(.com-titolo, .com-vetro, .com-nomi, .scansione) { visibility: hidden; }
 /* nelle copie l'avvio è già finito */
 :is(.com-copia, #com-uscita) .com-avvio p { animation: none; }
 .com-copia.rossa { filter: url(#com-solo-rosso); }

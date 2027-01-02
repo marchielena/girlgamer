@@ -991,7 +991,7 @@ function c_ferma_comunicato() {
     $("#com-uscita, #comunicato .com-disturbo").remove();
     $("#comunicato .com-schermo")[0].getAnimations().forEach(function (a) { a.cancel(); });
     $("#comunicato").removeData("chiave");
-    $("#comunicato .com-righe, #comunicato .com-nomi, #com-voce").empty();
+    $("#comunicato .com-righe, #comunicato .com-nomi, #comunicato .com-radar, #comunicato .com-legenda, #comunicato .com-occhio, #com-voce").empty();
 }
 
 // comincia un'altra fase: la trasmissione salta e sotto si rivede la stanza.
@@ -1095,7 +1095,7 @@ function c_disegna_comunicato() {
     $("#comunicato .com-identita").text((partito ? "> identità: " : "> accesso: ") + chi);
     $("#comunicato .com-lettura").text((partito ? "> lettura condotta, round " : "> lettura turno, round ") + round);
     if (partito) c_avvia_terminale();
-    else c_disegna_pianta(spia ? (d.spiata ? [d.spiata.cella] : []) : d.osservate || []);
+    else c_disegna_radar(spia ? (d.spiata ? [d.spiata.cella] : []) : d.osservate || [], spia ? [] : d.sensori || []);
     c_scrivi_partito(righe);
     $("#com-voce").text(titolo + ". " + (partito ? "Destinatario: " : "") + chi + ". Round " + round + ". " + righe.map(function (x) {
         return (x.voce ? x.voce + ": " : "") + x.testo;
@@ -1146,48 +1146,48 @@ function c_occhio_di_caratteri(iride, dx, dy, apertura) {
     });
 }
 
-// per Guardiano e Spia: il Panopticon dall'alto. Le celle guardate sono piene, e la torre le illumina
-function c_disegna_pianta(guardate) {
-    var celle = c_s.prigionieri, fetta = Math.PI * 2 / Math.max(1, celle.length), nomi = $("#comunicato .com-nomi").empty();
-    function inizio(k) { return -Math.PI / 2 + (k - .5) * fetta; }
-    $("#comunicato .com-occhio").text(c_in_caratteri(function (g) {
-        celle.forEach(function (p, k) {
-            var accesa = guardate.indexOf(p.numero) !== -1, da = inizio(k) + .05, a = inizio(k + 1) - .05;
-            g.beginPath();
-            g.arc(0, 0, 71, da, a);
-            g.arc(0, 0, 41, a, da, true);
-            g.closePath();
-            g.fillStyle = accesa ? "#d8d8d8" : "#242424";
-            g.fill();
-            g.lineWidth = 3;
-            g.strokeStyle = accesa ? "#fff" : "#8a8a8a";
-            g.stroke();
-            if (!accesa) return;
-            g.beginPath(); // il fascio di luce
-            g.moveTo(0, 0);
-            g.arc(0, 0, 37, da + .12, a - .12);
-            g.closePath();
-            g.fillStyle = "#5a5a5a";
-            g.fill();
-        });
-        g.beginPath(); // la torre
-        g.arc(0, 0, 15, 0, Math.PI * 2);
-        g.fillStyle = "#000";
-        g.fill();
-        g.lineWidth = 5;
-        g.strokeStyle = "#fff";
-        g.stroke();
-        g.beginPath();
-        g.arc(0, 0, 5, 0, Math.PI * 2);
-        g.fillStyle = "#fff";
-        g.fill();
-    }));
-    // i nomi stanno al centro di ogni cella: la griglia di caratteri è larga 618 e alta 572
+// per Guardiano e Spia: le celle su un radar, con la torre al centro (raggio 300, centro 0).
+// guardate: agganciate da un mirino; sensori: celle con un movimento (mai quale allarme è falso)
+function c_disegna_radar(guardate, sensori) {
+    var celle = c_s.prigionieri, fetta = 360 / Math.max(1, celle.length), GIRO = 8; // secondi di un giro
+    var nomi = $("#comunicato .com-nomi").empty(), svg = "";
+    // punto a un certo angolo (0 in alto, in senso orario) e distanza
+    function punto(gradi, raggio) {
+        var a = (gradi - 90) * Math.PI / 180;
+        return [(Math.cos(a) * raggio).toFixed(1), (Math.sin(a) * raggio).toFixed(1)];
+    }
+    function linea(gradi, da, a, classe) {
+        var p = punto(gradi, da), q = punto(gradi, a);
+        return "<line class='" + classe + "' x1='" + p[0] + "' y1='" + p[1] + "' x2='" + q[0] + "' y2='" + q[1] + "'/>";
+    }
+    [75, 150, 225].forEach(function (raggio) { svg += "<circle class='giro' r='" + raggio + "'/>"; });
+    svg += "<circle class='bordo' r='300'/><path class='giro' d='M-300,0H300M0,-300V300'/>";
+    for (var g = 0; g < 360; g += 5) svg += linea(g, 300, g % 30 ? 308 : 318, "tacca");
+    for (g = 0; g < 360; g += 30) {
+        var t = punto(g, 337);
+        svg += "<text x='" + t[0] + "' y='" + t[1] + "'>" + ("00" + g).slice(-3) + "</text>";
+    }
     celle.forEach(function (p, k) {
-        var ang = inizio(k + .5);
-        $("<span>").toggleClass("guardata", guardate.indexOf(p.numero) !== -1).append(c_pallino(p.colore), $("<b>").text(p.nome))
-            .css({ left: 161 + (75 + Math.cos(ang) * 56) / 150 * 618, top: 216 + (75 + Math.sin(ang) * 56) / 150 * 572 }).appendTo(nomi);
+        var centro = k * fetta, da = punto(centro - fetta / 2, 300), a = punto(centro + fetta / 2, 300), qui = punto(centro, 212);
+        var guardata = guardate.indexOf(p.numero) !== -1, mossa = sensori.indexOf(p.numero) !== -1;
+        if (celle.length > 1) svg += linea(centro - fetta / 2, 75, 300, "confine");
+        if (guardata) {
+            svg += "<path class='fascio' d='M0,0L" + da + "A300,300 0 " + (fetta > 180 ? 1 : 0) + " 1 " + a + "Z'/>";
+        }
+        svg += "<g transform='translate(" + qui + ")'>" +
+            (mossa ? "<circle class='eco' r='20'/><circle class='eco' r='32'/>" : "") +
+            (guardata ? "<path class='mirino' d='M-38,-24V-38H-24M24,-38H38V-24M38,24V38H24M-24,38H-38V24'/>" : "") +
+            // il punto si accende quando passa la scansione, poi si affievolisce
+            "<path class='punto' style='animation-delay:" + (centro / 360 * GIRO - GIRO).toFixed(2) + "s' d='M0,-10L10,0L0,10L-10,0Z'/></g>";
+        $("<span>").toggleClass("guardata", guardata).append(c_pallino(p.colore), $("<b>").text(p.nome))
+            .css({ left: 470 + Number(qui[0]), top: 502 + Number(qui[1]) + 62 }).appendTo(nomi);
     });
+    svg += "<circle class='torre' r='13'/><circle class='centro' r='4'/>";
+    $("#comunicato .com-radar").html("<i class='scansione' style='animation-duration:" + GIRO + "s'></i>" +
+        "<svg viewBox='-350 -350 700 700'>" + svg + "</svg>");
+    $("#comunicato .com-legenda").html("<span><svg viewBox='-12 -12 24 24'><path class='mirino' d='M-10,-4V-10H-4M4,-10H10V-4M10,4V10H4M-4,10H-10V4'/></svg>" +
+        (c_s.ruolo === "spia" ? "cella spiata" : "cella osservata") + "</span>" +
+        (c_s.ruolo === "spia" ? "" : "<span><svg viewBox='-12 -12 24 24'><circle class='eco' r='5'/><circle class='eco' r='10'/></svg>movimento</span>"));
 }
 
 (function () {

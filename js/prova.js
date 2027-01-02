@@ -270,7 +270,7 @@
         comunicato(lungo ? { osservate: [2, 4], sensori: [0, 1, 2, 3, 4], vigilanza: { prima: 11, dopo: 9 },
                 memoria: { prima: 4, dopo: 3, totale: 6 }, messaggi: 3,
                 linea: { accusato: 4, esito: "innocente" }, ordine: { tipo: "sorveglianza", cella: 2 } }
-            : { osservate: [1], sensori: [], vigilanza: { prima: 9, dopo: 9 },
+            : { osservate: [1], sensori: [2, 4], vigilanza: { prima: 9, dopo: 9 },
                 memoria: { prima: 2, dopo: 2, totale: 6 }, messaggi: 0, linea: null, ordine: null });
     }
 

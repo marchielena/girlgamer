@@ -10,7 +10,7 @@
         <script src="js/vendor/batur-2.0.3.js"></script>
 
         <!-- link al foglio di stile (le font sono in fonts/, dichiarate nel CSS) -->
-        <link rel="stylesheet" href="css/stili.css?v=106"/>
+        <link rel="stylesheet" href="css/stili.css?v=109"/>
     </head>
     <body>
     <!-- Tutto il gioco sta in un'area fissa di 1900 x 1000, poi scalata alla finestra -->
@@ -47,11 +47,13 @@
         <!-- Comunicato: il riassunto del round concluso, prima della scelta (client.js) -->
         <section id="comunicato" class="schermata" aria-label="Comunicato del round concluso">
             <p id="com-voce" class="solo-voce" role="status"></p>
-            <!-- un terminale per tutti. Prigioniero: l'occhio del Partito; Guardiano e Spia: il Panopticon con le celle guardate -->
+            <!-- un terminale per tutti. Prigioniero: l'occhio del Partito; Guardiano e Spia: il radar con le celle guardate -->
             <div class="com-stanza" aria-hidden="true"></div>
             <div class="com-schermo" aria-hidden="true">
                 <pre class="com-occhio"></pre>
+                <div class="com-radar"></div>
                 <div class="com-nomi"></div>
+                <p class="com-legenda"></p>
                 <div class="com-terminale">
                     <div class="com-avvio">
                         <p><span class="com-connessione"></span><i></i>ok</p>
@@ -638,12 +640,12 @@
     </main>
 
         <!-- carica i file javascript -->
-        <script src="js/init.js?v=106"></script>
-        <script src="js/utilities.js?v=106"></script>
-        <script src="js/master.js?v=106"></script>
-        <script src="js/client.js?v=106"></script>
-        <script src="js/connect.js?v=106"></script>
+        <script src="js/init.js?v=109"></script>
+        <script src="js/utilities.js?v=109"></script>
+        <script src="js/master.js?v=109"></script>
+        <script src="js/client.js?v=109"></script>
+        <script src="js/connect.js?v=109"></script>
         <!-- SOLO TEST: togliere prima di pubblicare -->
-        <script src="js/prova.js?v=106"></script>
+        <script src="js/prova.js?v=109"></script>
     </body>
 </html>
