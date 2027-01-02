@@ -970,7 +970,7 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 /* è il terminale appeso in cella visto da vicino: schermo sopra, tastierino sotto */
 .riquadro-o2 {
     --verde: #52fb92; --testo: #b4ffd1; --testo-tenue: #6fdc9b; --linea: #2f9e62; --allarme: #ff7d6b;
-    position: absolute; left: 210px; top: 35px; width: 1480px; height: 930px; padding: 90px 110px 250px 150px;
+    position: absolute; left: 191px; top: 35px; width: 1480px; height: 930px; padding: 90px 110px 250px 150px;
     display: flex; flex-direction: column; gap: 16px; color: var(--testo);
     font-family: var(--font-titoli); font-size: 32px; line-height: 1.15;
 }

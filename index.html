@@ -10,7 +10,7 @@
         <script src="js/vendor/batur-2.0.3.js"></script>
 
         <!-- link al foglio di stile (le font sono in fonts/, dichiarate nel CSS) -->
-        <link rel="stylesheet" href="css/stili.css?v=114"/>
+        <link rel="stylesheet" href="css/stili.css?v=115"/>
     </head>
     <body>
     <!-- Tutto il gioco sta in un'area fissa di 1900 x 1000, poi scalata alla finestra -->
@@ -606,15 +606,11 @@
                         <pattern id="o2-righe" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="1.6" fill="#000" opacity=".35"/></pattern>
                         <g id="o2-vite"><circle r="15" fill="#1b2520" stroke="#050a08" stroke-width="4"/><path d="M-9,6L9,-6" stroke="#8ea597" stroke-width="4"/></g>
                     </defs>
-                    <!-- fianco, frontale, bordo in luce -->
-                    <path d="M52,8L24,26Q8,34 8,56L14,880Q15,908 38,916L60,922Z" fill="#1a2420" stroke="#050a08" stroke-width="6" stroke-linejoin="round"/>
+                    <!-- frontale -->
                     <rect x="46" y="6" width="1426" height="918" rx="34" fill="url(#o2-metallo)" stroke="#050a08" stroke-width="7"/>
-                    <path d="M58,880V46Q58,18 86,18H1400" fill="none" stroke="#cfe3d6" stroke-width="4" stroke-linecap="round" opacity=".75"/>
-                    <path d="M1462,300V880Q1460,912 1430,913H900" fill="none" stroke="#a9c0b2" stroke-width="3" stroke-linecap="round" opacity=".45"/>
                     <use href="#o2-vite" x="76" y="36"/><use href="#o2-vite" x="1442" y="36"/><use href="#o2-vite" x="76" y="894"/><use href="#o2-vite" x="1442" y="894"/>
                     <!-- schermo -->
                     <rect x="98" y="48" width="1322" height="672" rx="26" fill="#060c09" stroke="#050a08" stroke-width="6"/>
-                    <path d="M112,718H1406" stroke="#9fb6a8" stroke-width="3" opacity=".6"/>
                     <rect x="116" y="66" width="1286" height="636" rx="34" fill="url(#o2-vetro)" stroke="#2f9e62" stroke-width="2"/>
                     <rect x="116" y="66" width="1286" height="636" rx="34" fill="url(#o2-righe)"/>
                     <!-- tastierino -->
@@ -663,12 +659,12 @@
     </main>
 
         <!-- carica i file javascript -->
-        <script src="js/init.js?v=114"></script>
-        <script src="js/utilities.js?v=114"></script>
-        <script src="js/master.js?v=114"></script>
-        <script src="js/client.js?v=114"></script>
-        <script src="js/connect.js?v=114"></script>
+        <script src="js/init.js?v=115"></script>
+        <script src="js/utilities.js?v=115"></script>
+        <script src="js/master.js?v=115"></script>
+        <script src="js/client.js?v=115"></script>
+        <script src="js/connect.js?v=115"></script>
         <!-- SOLO TEST: togliere prima di pubblicare -->
-        <script src="js/prova.js?v=114"></script>
+        <script src="js/prova.js?v=115"></script>
     </body>
 </html>
