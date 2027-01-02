@@ -3523,7 +3523,7 @@ var c_ICONE_MONITOR = {
     busta: "<path d='M3 6h18v12H3z M3 7l9 7 9-7'/>",
     occhio: "<path d='M2 12q10-11 20 0-10 11-20 0Z'/><circle cx='12' cy='12' r='2.5'/>",
     floppy: "<path d='M4 4h13l3 3v13H4z M8 4v5h8V4 M7 20v-7h10v7'/>",
-    matita: "<path d='M4 20l1-5L16 4l4 4L9 19z M14 6l4 4'/>"
+    foglietto: "<path d='M5 3h14v12l-6 6H5z M19 15h-6v6 M8.5 7.5h7 M8.5 11.5h5'/>"
 };
 var c_VERBI_AZIONI = { obbedire: "Obbedisce", passare: "Passa", ricostruire: "Ricostruisce" };
 
@@ -3681,7 +3681,7 @@ function c_disegna_monitor() {
                 sinistra.append($("<p class='mon-riquadro mon-etichetta'>").text(aVista));
                 if (nota.testo) nascosto("nota: " + nota.testo);
             }
-            else if (nota.testo) icone.append(c_icona_monitor("matita", "nota: " + nota.testo));
+            else if (nota.testo) icone.append(c_icona_monitor("foglietto", "nota: " + nota.testo));
         }
 
         // il log del monitor: solo le righe che hanno un dato
@@ -3703,7 +3703,7 @@ function c_disegna_monitor() {
         // con la cella osservata i frammenti si leggono già nella colonna
         if (ispezionata && !rapporto) riga("ispezione", c_testo_frammenti(ispezionata.quanti), "floppy");
         if (etichetta) riga("etichetta", etichetta);
-        if (nota.testo) riga("nota", nota.testo, "matita");
+        if (nota.testo) riga("nota", nota.testo, "foglietto");
         if (!righe.length) riga(osservata ? "nessun dato" : "nessun dato, non osservata");
         el.data("log", { nome: p.nome, righe: righe });
     });

@@ -645,7 +645,7 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 #log-monitor .con-segno { display: flex; align-items: flex-start; gap: 8px; margin: 4px 0; }
 .log-segno { flex: none; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; }
 .log-segno svg { width: 22px; height: 22px; }
-.log-segno:is(.busta, .occhio, .floppy, .matita) { color: #fff; }
+.log-segno:is(.busta, .occhio, .floppy, .foglietto) { color: #fff; }
 .log-segno.sirena { color: var(--allarme); }
 .log-dato { flex: 1; min-width: 0; line-height: 24px; }
 #log-monitor .testata { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
