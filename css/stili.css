@@ -605,8 +605,7 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 .mon-barra .pallino { margin: 0; width: 13px; height: 13px; border: 1px solid var(--nero); box-shadow: 0 0 0 1px var(--testo-tenue); }
 .mon-barra.attiva { background: var(--verde); color: var(--nero); }
 .mon-barra.attiva .pallino { box-shadow: 0 0 0 2px var(--nero); }
-.mon-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.mon-colore { flex: 1 0 auto; }
+.mon-nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .mon-stato, .mon-marchi { flex: none; }
 .mon-stato { margin-right: 4px; font-size: 16px; text-transform: uppercase; letter-spacing: -.3px; }
 .mon-marchi { font-size: 16px; letter-spacing: -.5px; white-space: pre; }

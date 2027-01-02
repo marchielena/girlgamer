@@ -3507,11 +3507,10 @@ function c_testo_azione(r) {
 
 function c_testo_frammenti(n) { return n + (n === 1 ? " frammento" : " frammenti"); }
 
-// barra in alto: pallino, nome, colore, stato breve e marchi
+// barra in alto: pallino, nome, stato breve e marchi
 function c_barra_monitor(p, stato, marchi, attiva) {
     var barra = $("<p class='mon-barra'>").toggleClass("attiva", attiva).append(c_pallino(p.colore),
-        $("<span class='mon-nome'>").attr("title", p.nome).text(p.nome),
-        $("<span class='mon-colore'>").text("· " + c_maiuscola(p.colore)));
+        $("<span class='mon-nome'>").attr("title", p.nome).text(p.nome));
     if (stato) barra.append($("<span class='mon-stato'>").text(stato));
     if (marchi === null) barra.append($("<span class='mon-marchi'>").text("SPIA"));
     else {
