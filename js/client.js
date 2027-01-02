@@ -3561,12 +3561,16 @@ function c_destinatario(numero) {
 
 function c_ha_destinatario(r) { return r.destinatario !== null && r.destinatario !== undefined; }
 
-// una riga del log del monitor: "voce: valore" (il valore è testo o elementi)
-function c_riga_log(voce, valore) {
+// una riga del log del monitor: "voce: valore" (il valore è testo o elementi).
+// Se sul monitor quel dato ha un'icona, qui sta al posto del ">": così si impara che cosa vuol dire
+function c_riga_log(voce, valore, icona) {
     var v = $("<b>");
-    if (typeof valore === "string") v.text(valore);
+    if (!valore || typeof valore === "string") v.text(valore || "");
     else v.addClass(valore[0].className === "mon-pezzo" ? "mon-fila" : "").append(valore);
-    return $("<p>").append(document.createTextNode("> " + voce + ": "), v);
+    var segno = $("<span class='log-segno' aria-hidden='true'>").addClass(icona || "");
+    if (icona) segno.html(icona === "sirena" ? c_icona("sirena") : c_svg_monitor(icona));
+    else segno.text(">");
+    return $("<p class='con-segno'>").append(segno, $("<span class='log-dato'>").append(document.createTextNode(valore ? voce + ": " : voce), valore ? v : ""));
 }
 
 function c_floppy_in_fila(conteggio) {
@@ -3588,7 +3592,7 @@ function c_disegna_log_monitor() {
     }
     var nuovo = $("<div>").append($("<p class='testata'>").text("CELLA // " + dati.nome),
         dati.righe.map(function (r) { return r.clone()[0]; }));
-    nuovo.children().last().append("<span class='cursore' aria-hidden='true'></span>");
+    nuovo.find(".log-dato").last().append("<span class='cursore' aria-hidden='true'></span>");
     // si riscrive solo se cambia qualcosa, così le righe non ripartono da capo
     var scritto = el.index() + nuovo.html();
     if (log.data("scritto") !== scritto) log.data("scritto", scritto).empty().append(nuovo.contents());
@@ -3682,8 +3686,8 @@ function c_disegna_monitor() {
 
         // il log del monitor: solo le righe che hanno un dato
         var righe = [];
-        var riga = function (voce, valore) { righe.push(c_riga_log(voce, valore)); };
-        if (spia) righe.push($("<p>").text("> fuori dall'anello"));
+        var riga = function (voce, valore, icona) { righe.push(c_riga_log(voce, valore, icona)); };
+        if (spia) riga("fuori dall'anello");
         if (rapporto) {
             var azione = [document.createTextNode(c_VERBI_AZIONI[rapporto.azione] + " ")];
             if (rapporto.azione === "passare" && c_ha_destinatario(rapporto)) {
@@ -3692,15 +3696,15 @@ function c_disegna_monitor() {
             riga("azione", azione);
             var usati = c_floppy_in_fila(c_conta_lista(rapporto.frammenti));
             if (usati.length) riga("frammenti usati", usati);
-            if (rapporto.bigliettino) riga("bigliettino", "“" + rapporto.bigliettino + "”");
+            if (rapporto.bigliettino) riga("bigliettino", "“" + rapporto.bigliettino + "”", "busta");
         }
-        if (allarme) riga("sensori", "allarme");
-        if (informatore && !spia) riga("informatore", "lo sai solo tu");
+        if (allarme) riga("sensori", "allarme, può essere falso", "sirena");
+        if (informatore && !spia) riga("informatore", "lo sai solo tu", "occhio");
         // con la cella osservata i frammenti si leggono già nella colonna
-        if (ispezionata && !rapporto) riga("ispezione", c_testo_frammenti(ispezionata.quanti));
+        if (ispezionata && !rapporto) riga("ispezione", c_testo_frammenti(ispezionata.quanti), "floppy");
         if (etichetta) riga("etichetta", etichetta);
-        if (nota.testo) riga("nota", nota.testo);
-        if (!righe.length) righe.push($("<p>").text(osservata ? "> nessun dato" : "> nessun dato, non osservata"));
+        if (nota.testo) riga("nota", nota.testo, "matita");
+        if (!righe.length) riga(osservata ? "nessun dato" : "nessun dato, non osservata");
         el.data("log", { nome: p.nome, righe: righe });
     });
     c_disegna_log_monitor();
