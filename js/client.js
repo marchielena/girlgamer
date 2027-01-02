@@ -920,6 +920,12 @@ function c_nome_completo(numero) {
         $("<span>").text(c_maiuscola(p.colore) + " · " + p.nome));
 }
 
+// pallino + "Marta": il colore lo dice il pallino
+function c_nome_pallino(numero) {
+    var p = c_prigioniero(numero);
+    return $("<span class='nome'>").append(c_pallino(p.colore), $("<span>").text(p.nome));
+}
+
 function c_glifo(codice) {
     return "<svg viewBox='0 0 40 40' aria-hidden='true'>" + (c_GLIFI[codice] || "") + "</svg>";
 }
@@ -3902,7 +3908,7 @@ function c_sezione(corpo, titolo) {
 
 function c_blocco_rapporto(r, conNome) {
     var el = $("<div class='rapporto'>");
-    if (conNome) el.append($("<div>").append(c_nome_completo(r.cella)));
+    if (conNome) el.append($("<div>").append(c_nome_pallino(r.cella)));
     el.append($("<div>").text("Azione: " + c_testo_azione(r)));
     if (r.frammenti && r.frammenti.length) el.append(c_conteggio_colori("Frammenti usati:", c_conta_lista(r.frammenti)));
     if (r.inventario) el.append(c_conteggio_colori("Inventario:", r.inventario));
@@ -3981,37 +3987,38 @@ function c_pannello_round(corpo, r) {
     if (v.ispezione) {
         var isp = c_sezione(sinistra, "Ispezione generale");
         v.ispezione.forEach(function (x) {
-            isp.append($("<p>").append(c_nome_completo(x.cella), document.createTextNode(": " + c_testo_frammenti(x.quanti))));
+            isp.append($("<p>").append(c_nome_pallino(x.cella), document.createTextNode(": " + c_testo_frammenti(x.quanti))));
         });
     }
 
     var log = c_sezione(destra, "Log dei sensori");
-    (v.log || []).forEach(function (n) { log.append($("<p>").append(c_nome_completo(n))); });
+    (v.log || []).forEach(function (n) { log.append($("<p>").append(c_nome_pallino(n))); });
     if (!v.log || !v.log.length) log.append($("<p>").text(v.log ? "Nessun allarme." : "Nessun dato."));
     c_sezione(destra, "Ordine").append($("<p>").text(v.ordine
         ? c_NOMI_ORDINI[v.ordine.tipo] + (v.ordine.cella !== null ? " · cella " + c_nome_colore(v.ordine.cella) : "")
         : "Nessuno."));
     var spie = c_sezione(destra, "Messaggi della Spia");
     v.spie.forEach(function (m) {
-        spie.append($("<div class='voce-glifo'>").append(c_riquadro_glifo(m.glifi[0]), c_riquadro_glifo(m.glifi[1]), c_nome_completo(m.spia)));
+        spie.append($("<div class='voce-glifo'>").append(c_riquadro_glifo(m.glifi[0]), c_riquadro_glifo(m.glifi[1]), c_nome_pallino(m.spia)));
     });
     if (!v.spie.length) spie.append($("<p>").text("Nessuno."));
     if (v.chat.length || v.voto) {
         var ora = c_sezione(destra, "Linea aperta");
-        v.chat.forEach(function (m) { ora.append(c_messaggio(m.autore, m.testo)); });
+        v.chat.forEach(function (m) { ora.append(c_messaggio(m.autore, m.testo, true)); });
         if (v.voto) {
             var ul = $("<ul class='voti-piccoli'>").appendTo(ora);
-            if (v.voto.voti.length) c_elenco_voti(ul, v.voto.voti);
+            if (v.voto.voti.length) c_elenco_voti(ul, v.voto.voti, true);
             ora.append($("<p>").text(c_testo_verdetto(v.voto.accusato, v.voto.esito)));
         }
     }
     return "Round " + r;
 }
 
-function c_messaggio(autore, testo) {
+// solo_nome: senza il colore scritto (Archivio)
+function c_messaggio(autore, testo, solo_nome) {
     var p = c_prigioniero(autore);
     return $("<p class='messaggio'>").append($("<b>").append(c_pallino(p.colore),
-        document.createTextNode(p.nome + " (" + c_maiuscola(p.colore) + ")")), $("<span>").text(testo));
+        document.createTextNode(p.nome + (solo_nome ? "" : " (" + c_maiuscola(p.colore) + ")"))), $("<span>").text(testo));
 }
 
 // sola lettura: il Guardiano ascolta e basta
@@ -4042,12 +4049,7 @@ function c_pannello_log(corpo) {
         var v = c_voce_round(r);
         if (!v.log) continue;
         var celle = $("<td>");
-        v.log.forEach(function (n) {
-            // solo il nome: il colore lo dice il pallino
-            var chi = c_nome_completo(n);
-            chi.children("span").last().text(c_prigioniero(n).nome);
-            celle.append(chi);
-        });
+        v.log.forEach(function (n) { celle.append(c_nome_pallino(n)); });
         if (!v.log.length) celle.text("Nessun allarme.");
         righe.append($("<tr>").append($("<th scope='row'>").text("R" + r), celle,
             $("<td class='nota-log'>").text(v.log.length ? "Uno degli allarmi può essere falso." : "—")));
@@ -4107,7 +4109,7 @@ function c_pannello_cifrario(corpo) {
     if (messaggi.length) c_sezione(ricevuti, "Messaggi ricevuti");
     messaggi.forEach(function (m) {
         ricevuti.append($("<div class='voce-glifo'>").append($("<span class='quando'>").text("Round " + m.round),
-            c_riquadro_glifo(m.glifi[0]), c_riquadro_glifo(m.glifi[1]), c_nome_completo(m.spia)));
+            c_riquadro_glifo(m.glifi[0]), c_riquadro_glifo(m.glifi[1]), c_nome_pallino(m.spia)));
         m.glifi.forEach(function (g) { if (glifi.indexOf(g) === -1) glifi.push(g); });
     });
     if (messaggi.length) {
@@ -4323,16 +4325,17 @@ function c_disegna_voto() {
         .text(c_s.confermato ? "Voto inviato" : "Conferma voto");
 }
 
-function c_elenco_voti(ul, voti) {
+function c_elenco_voti(ul, voti, solo_nome) {
+    var nome = function (p) { return p.nome + (solo_nome ? "" : " (" + c_maiuscola(p.colore) + ")"); };
     ul.empty();
     voti.forEach(function (v) {
         var da = c_prigioniero(v.da);
         var contro = v.contro === null ? null : c_prigioniero(v.contro);
         ul.append($("<li>").append(
-            $("<span>").append(c_pallino(da.colore), $("<span>").text(da.nome + " (" + c_maiuscola(da.colore) + ")")),
+            $("<span>").append(c_pallino(da.colore), $("<span>").text(nome(da))),
             $("<span class='freccia'>").text("⟶"),
             $("<span>").append(c_pallino(contro ? contro.colore : ""),
-                $("<b>").text(contro ? contro.nome + " (" + c_maiuscola(contro.colore) + ")" : "nessuno"))));
+                $("<b>").text(contro ? nome(contro) : "nessuno"))));
     });
 }
 
