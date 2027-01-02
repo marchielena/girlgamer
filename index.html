@@ -10,7 +10,7 @@
         <script src="js/vendor/batur-2.0.3.js"></script>
 
         <!-- link al foglio di stile (le font sono in fonts/, dichiarate nel CSS) -->
-        <link rel="stylesheet" href="css/stili.css?v=130"/>
+        <link rel="stylesheet" href="css/stili.css?v=135"/>
     </head>
     <body>
     <!-- Tutto il gioco sta in un'area fissa di 1900 x 1000, poi scalata alla finestra -->
@@ -307,64 +307,33 @@
                     <!-- il dossier: tre oggetti appoggiati sul quaderno. Quello scelto va a destra
                          e i suoi campi (#dettagli) gli stanno sopra -->
                     <div id="corpo-quaderno" class="corpo-cella" data-scelta="nessuna">
-                        <div id="foglio-scelte" aria-hidden="true"></div>
                         <p class="titolo-scelte">Scegli l'azione</p>
                         <div id="azioni">
                             <button type="button" class="reperto" data-azione="obbedire" aria-pressed="false">
                                 <b class="solo-voce">Obbedire</b>
                                 <span class="arte">
-                                    <img class="fondo-reperto" src="img/quaderno/modulo.webp" alt="" />
-                                    <span class="mod-testa" aria-hidden="true">Ministero della Verità · Partito</span>
-                                    <span class="mod-titolo" aria-hidden="true">Dichiarazione<br>di obbedienza</span>
-                                    <span class="mod-numero" aria-hidden="true">N. 1984</span>
-                                    <span class="casella cas-detenuto" aria-hidden="true">Detenuto</span>
-                                    <span class="casella cas-colore" aria-hidden="true">Colore</span>
-                                    <span class="casella cas-scelta" aria-hidden="true">Il sottoscritto sceglie di<span class="scrittura"></span></span>
-                                    <span class="casella cas-riceve" aria-hidden="true">In cambio</span>
-                                    <span class="casella cas-firma" aria-hidden="true">Firma</span>
-                                    <svg class="sigillo" viewBox="0 0 160 160" aria-hidden="true">
-                                        <circle cx="80" cy="80" r="75" /><circle cx="80" cy="80" r="50" />
-                                        <path id="giro-sigillo" class="muto" d="M80,80 m-58,0 a58,58 0 1,1 116,0 a58,58 0 1,1 -116,0" />
-                                        <text><textPath href="#giro-sigillo" textLength="360">★ IL PARTITO VEDE ★ UFFICIO CELLE</textPath></text>
-                                        <path d="M42,80 Q80,48 118,80 Q80,112 42,80Z" /><circle cx="80" cy="80" r="15" /><circle class="pieno" cx="80" cy="80" r="6" />
-                                    </svg>
-                                    <svg class="graffetta" viewBox="0 0 44 124" aria-hidden="true">
-                                        <path d="M12,34 V96 C12,112 34,112 34,96 V20 C34,2 6,2 6,20 V100 C6,124 40,124 40,100 V36" />
-                                    </svg>
+                                    <img class="fondo-reperto" src="img/quaderno/modulo-partito.webp" alt="" />
                                 </span>
                                 <span class="cartellino"><span class="perche"></span></span>
-                                <span class="targhetta"><em>Prendi il modulo</em><span class="spiega"></span></span>
+                                <span class="targhetta"><em>Obbedire</em><span class="spiega"></span></span>
                             </button>
                             <button type="button" class="reperto" data-azione="passare" aria-pressed="false">
                                 <b class="solo-voce">Passare</b>
                                 <span class="arte">
-                                    <img class="fondo-reperto" src="img/quaderno/busta-lembo.webp" alt="" />
+                                    <img class="fondo-reperto" src="img/quaderno/busta-dietro.webp" alt="" />
                                     <span class="spunta" aria-hidden="true"></span>
-                                    <img class="fondo-reperto" src="img/quaderno/busta-corpo.webp" alt="" />
-                                    <span class="scrittura"></span>
-                                    <span class="indirizzo" aria-hidden="true"><i>A: la cella accanto</i><i></i><i>Da non aprire</i></span>
-                                    <svg class="francobollo" viewBox="0 0 170 120" aria-hidden="true">
-                                        <rect class="bollo" x="62" y="6" width="100" height="108" />
-                                        <rect x="74" y="18" width="76" height="84" />
-                                        <path d="M84,54 Q112,30 140,54 Q112,78 84,54Z" /><circle cx="112" cy="54" r="9" />
-                                        <text x="112" y="94">PARTITO</text>
-                                        <circle class="posta" cx="56" cy="66" r="40" /><circle class="posta" cx="56" cy="66" r="30" />
-                                        <path class="posta" d="M92,50 q16,-9 32,0 t32,0 M96,66 q16,-9 32,0 t32,0 M92,82 q16,-9 32,0 t32,0" />
-                                    </svg>
+                                    <img class="fondo-reperto" src="img/quaderno/busta-davanti.webp" alt="" />
                                 </span>
                                 <span class="cartellino"><span class="perche"></span></span>
-                                <span class="targhetta"><em>Prendi la busta</em><span class="spiega"></span></span>
+                                <span class="targhetta"><em>Passare</em><span class="spiega"></span></span>
                             </button>
                             <button type="button" class="reperto" data-azione="ricostruire" aria-pressed="false">
                                 <b class="solo-voce">Ricostruire</b>
                                 <span class="arte">
-                                    <img class="fondo-reperto" src="img/quaderno/foto.webp" alt="" />
-                                    <span class="scrittura"></span>
-                                    <img class="scotch primo" src="img/quaderno/scotch.webp" alt="" />
-                                    <img class="scotch secondo" src="img/quaderno/scotch.webp" alt="" />
+                                    <img class="fondo-reperto" src="img/quaderno/foto-strappata.webp" alt="" />
                                 </span>
                                 <span class="cartellino"><span class="perche"></span></span>
-                                <span class="targhetta"><em>Prendi la foto</em><span class="spiega"></span></span>
+                                <span class="targhetta"><em>Ricostruire</em><span class="spiega"></span></span>
                             </button>
                         </div>
                         <div id="dettagli" hidden>
@@ -717,12 +686,12 @@
     </main>
 
         <!-- carica i file javascript -->
-        <script src="js/init.js?v=130"></script>
-        <script src="js/utilities.js?v=130"></script>
-        <script src="js/master.js?v=130"></script>
-        <script src="js/client.js?v=130"></script>
-        <script src="js/connect.js?v=130"></script>
+        <script src="js/init.js?v=135"></script>
+        <script src="js/utilities.js?v=135"></script>
+        <script src="js/master.js?v=135"></script>
+        <script src="js/client.js?v=135"></script>
+        <script src="js/connect.js?v=135"></script>
         <!-- SOLO TEST: togliere prima di pubblicare -->
-        <script src="js/prova.js?v=130"></script>
+        <script src="js/prova.js?v=135"></script>
     </body>
 </html>

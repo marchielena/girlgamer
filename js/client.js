@@ -1699,44 +1699,17 @@ function c_tratti_frase(frase) {
     return tratti;
 }
 
-// il quaderno delle scelte visto da vicino: stessa carta, stessa spirale, stesso legno (un'immagine sola).
-// Restituisce il foglio su cui si scrive, inclinato come la pagina
-new Image().src = "img/quaderno/quaderno-vicino.webp";
+// il quaderno delle scelte visto da vicino: la stessa pagina della scrivania (un'immagine sola).
+// Restituisce il foglio su cui si scrive: le righe sono orizzontali
+new Image().src = "img/quaderno/dossier-vicino.webp";
 function c_disegna_quaderno(svg) {
-    c_svg("image", { href: "img/quaderno/quaderno-vicino.webp", width: 1900, height: 1000 }, svg);
-    return c_svg("g", { transform: "rotate(-1.5 950 540)" }, svg);
+    c_svg("image", { href: "img/quaderno/dossier-vicino.webp", width: 1900, height: 1000 }, svg);
+    return c_svg("g", {}, svg);
 }
 
-// ---------- Il quaderno delle scelte: i nomi delle azioni scritti a penna sugli oggetti ----------
-
-// le altre lettere del corsivo. "be", "so" ed "e" dopo una lettera che finisce in alto hanno un attacco diverso
-var c_ALTRE_LETTERE = {
-    s: "C8,-20 16,-33 20,-42 C21,-30 31,-17 25,-6 C21,2 10,1 7,-4 C16,3 28,-2 36,-10",
-    so: "C8,-28 15,-36 20,-43 C21,-30 31,-17 25,-6 C21,2 10,1 7,-4 C16,3 28,-2 36,-10",
-    c: "C8,-28 20,-41 30,-35 C22,-43 6,-34 5,-17 C4,-2 14,2 22,-2 C28,-4 31,-7 35,-10",
-    u: "C5,-18 10,-29 12,-40 C9,-27 6,-13 9,-5 C13,4 25,-4 31,-20 C33,-28 35,-34 36,-40 C33,-27 29,-12 32,-4 C35,2 43,-3 48,-10",
-    b: "C10,-24 27,-52 26,-68 C24,-82 14,-70 11,-48 C9,-30 7,-10 11,-4 C17,4 31,-3 31,-20 C31,-30 27,-36 23,-33 C25,-26 32,-27 38,-30",
-    bb: "C14,-32 27,-52 26,-68 C24,-82 14,-70 11,-48 C9,-30 7,-10 11,-4 C17,4 31,-3 31,-20 C31,-30 27,-36 23,-33 C25,-26 32,-27 38,-30"
-};
-var c_PAROLE = (function () {
-    var L = c_LETTERE, A = c_ALTRE_LETTERE, punto = "M16,-55 L18,-57", taglio = "M7,-45 C16,-46 25,-47 34,-49";
-    return {
-        obbedire: [318, [[0, "M34,-76 C12,-78 2,-52 4,-30 C6,-4 26,2 40,-8 C57,-21 61,-55 46,-70 C40,-77 29,-77 22,-69"],
-            [66, "M0,-10 " + A.b], [104, A.bb], [142, L.ev], [178, L.d], [224, L.i], [250, L.r], [286, L.e], [224, punto]]],
-        passare: [277, [[0, "M19,-74 C17,-52 13,-23 10,0"], [0, "M3,-62 C13,-81 47,-83 46,-63 C45,-46 29,-39 14,-41"],
-            [48, "M0,-10 " + L.a], [93, A.s], [129, A.s], [165, L.a], [210, L.r], [246, L.e]]],
-        ricostruire: [418, [[0, "M19,-74 C17,-52 13,-23 10,0"], [0, "M3,-62 C13,-81 47,-83 46,-63 C45,-46 29,-39 14,-41 C26,-38 34,-8 50,-3"],
-            [56, "M0,-10 " + L.i], [82, A.c], [117, L.o], [159, A.so], [195, L.t], [229, L.r], [265, A.u], [313, L.i],
-            [339, L.r], [375, L.e], [56, punto], [313, punto], [195, taglio]]]
-    };
-})();
-
-// si scrivono una volta sola, ognuno sul suo oggetto (il resto del dossier è in index.html e css)
-$("#azioni button").each(function () {
-    var parola = c_PAROLE[$(this).data("azione")], w = parola[0];
-    var svg = c_svg("svg", { viewBox: "-20 -90 " + (w + 50) + " 112", "aria-hidden": "true" }, $(this).find(".scrittura")[0]);
-    var penna = c_svg("g", { transform: "skewX(-8)" }, svg);
-    c_tratti_frase(parola[1]).forEach(function (d) { c_svg("path", { d: d }, penna); });
+// ---------- Il quaderno delle scelte: le immagini di scrivania e oggetti, caricate prima ----------
+["dossier", "modulo-partito", "busta-dietro", "busta-davanti", "foto-strappata"].forEach(function (nome) {
+    new Image().src = "img/quaderno/" + nome + ".webp";
 });
 
 // la base comune delle due scene: la cinepresa scende sul quaderno e si vede la pagina da vicino
@@ -3130,14 +3103,19 @@ function c_disegna_cella() {
         $(this).find(".spiega").text(c_SPIEGA_AZIONI[a]);
         $(this).find(".perche").text(scelta ? perche : "");
     });
-    // dalla busta spuntano i floppy che si hanno davvero, uno per colore
-    $("#azioni .spunta").empty().append(c_COLORI.filter(c_conta).map(function (c) { return c_floppy(c)[0]; }));
+    // dalla busta spuntano i floppy che si hanno davvero, uno per colore, a ventaglio
+    var colori = c_COLORI.filter(c_conta);
+    $("#azioni .spunta").empty().append(colori.map(function (c, i) {
+        return c_floppy(c).attr("style", "--t:" + (i - (colori.length - 1) / 2))[0];
+    }));
 
     // dettagli: stanno sopra l'oggetto scelto
     var passare = scelta && c_s.azione === "passare";
     var ricostruire = scelta && c_s.azione === "ricostruire";
     var obbedire = scelta && c_s.azione === "obbedire";
     $("#corpo-quaderno").attr("data-scelta", scelta && c_s.azione || "nessuna");
+    var nomeScelta = $("#azioni [data-azione='" + (scelta && c_s.azione) + "'] b").text();
+    $("#corpo-quaderno .titolo-scelte").text(nomeScelta ? "Azione scelta: " + nomeScelta : "Scegli l'azione");
     $("#dettagli").prop("hidden", !(obbedire || passare || ricostruire));
     $("#dettagli-passare, #dettagli-biglietto").prop("hidden", !passare);
     $("#dettagli-ricostruire").prop("hidden", !ricostruire);
@@ -3145,9 +3123,11 @@ function c_disegna_cella() {
     // il modulo si compila da solo: nome, colore, cosa si riceve e, a scelta inviata, la firma
     var modulo = $("#dettagli-vuoto").empty().prop("hidden", !obbedire);
     if (obbedire) {
-        modulo.append($("<p class='v-nome'>").text(io.nome),
-            $("<p class='v-colore'>").append(c_pallino(io.colore), $("<span>").text(c_maiuscola(io.colore))),
-            $("<p class='v-riceve'>").append(c_floppy(io.colore), $("<span>").text("Ricevi 1 frammento del tuo colore.")),
+        modulo.append($("<div class='v-dati'>").append(
+                $("<p>").append($("<b>").text("Detenuto:"), $("<span>").text(io.nome)),
+                $("<p>").append($("<b>").text("Colore:"), c_pallino(io.colore), $("<span>").text(c_maiuscola(io.colore))),
+                $("<p class='v-riceve'>").append($("<b>").text("In cambio:"), c_floppy(io.colore),
+                    $("<span>").text("Ricevi 1 frammento del tuo colore."))),
             c_s.inviato || c_s.confermato ? $("<p class='v-firma'>").text(io.nome) : "");
     }
     $("#biglietto").prop("disabled", !attivo);
