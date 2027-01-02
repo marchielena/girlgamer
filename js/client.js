@@ -851,7 +851,7 @@ batur.onChangeReceived("messaggio_chat", function (autore, testo) {
     var lista = $("#o2-chat ul");
     lista.append($("<li>").append(
         $("<b class='autore'>").append(c_pallino(p.colore),
-            $("<span>").text(p.nome + " (" + c_maiuscola(p.colore) + ")")),
+            $("<span>").text(p.nome)),
         $("<span class='msg'>").text(testo)));
     lista.scrollTop(lista[0].scrollHeight);
     // la spia di chi parla lampeggia una volta
@@ -4004,7 +4004,7 @@ function c_pannello_round(corpo, r) {
     if (!v.spie.length) spie.append($("<p>").text("Nessuno."));
     if (v.chat.length || v.voto) {
         var ora = c_sezione(destra, "Linea aperta");
-        v.chat.forEach(function (m) { ora.append(c_messaggio(m.autore, m.testo, true)); });
+        v.chat.forEach(function (m) { ora.append(c_messaggio(m.autore, m.testo)); });
         if (v.voto) {
             var ul = $("<ul class='voti-piccoli'>").appendTo(ora);
             if (v.voto.voti.length) c_elenco_voti(ul, v.voto.voti, true);
@@ -4014,11 +4014,10 @@ function c_pannello_round(corpo, r) {
     return "Round " + r;
 }
 
-// solo_nome: senza il colore scritto (Archivio)
-function c_messaggio(autore, testo, solo_nome) {
+function c_messaggio(autore, testo) {
     var p = c_prigioniero(autore);
     return $("<p class='messaggio'>").append($("<b>").append(c_pallino(p.colore),
-        document.createTextNode(p.nome + (solo_nome ? "" : " (" + c_maiuscola(p.colore) + ")"))), $("<span>").text(testo));
+        document.createTextNode(p.nome)), $("<span>").text(testo));
 }
 
 // sola lettura: il Guardiano ascolta e basta
@@ -4308,8 +4307,8 @@ function c_riapri_o2() {
 
 function c_disegna_voto() {
     var io = c_prigioniero(c_s.numero);
-    $("#o2-voto .domanda").text("Chi lavora per il Partito? Vota un altro prigioniero o “Nessuno”. Tu sei " +
-        io.nome + " (" + c_maiuscola(io.colore) + ").");
+    $("#o2-voto .domanda").text("Chi lavora per il Partito? Vota un altro prigioniero o “Nessuno”. Tu sei ")
+        .append($("<span class='nome-tuo'>").append(c_pallino(io.colore), document.createTextNode(io.nome + ".")));
     var box = $("#o2-voto .schede-voto").empty();
     c_s.partecipanti.filter(function (n) { return n !== c_s.numero; }).concat([null]).forEach(function (n) {
         var scelto = c_s.voto === n;
@@ -4317,7 +4316,7 @@ function c_disegna_voto() {
         $("<button type='button' class='btn'>").attr({ "data-voto": n === null ? "" : n, "aria-pressed": scelto })
             .prop("disabled", c_bloccato())
             .append(p ? c_pallino(p.colore) : "",
-                $("<span>").text(p ? p.nome + " (" + c_maiuscola(p.colore) + ")" : "Nessuno"),
+                $("<span>").text(p ? p.nome : "Nessuno"),
                 $("<small>").text(scelto ? "il tuo voto" : p ? "" : "non accusi nessuno"))
             .appendTo(box);
     });
@@ -4348,7 +4347,7 @@ function c_testo_verdetto(accusato, esito) {
 
 function c_disegna_risultato() {
     var r = c_s.risultato;
-    c_elenco_voti($("#o2-risultato ul"), r.voti);
+    c_elenco_voti($("#o2-risultato ul"), r.voti, true);
     $("#o2-risultato .verdetto").text(c_testo_verdetto(r.accusato, r.esito));
     var mio = r.voti.find(function (v) { return v.da === c_s.numero; });
     var nota = "";

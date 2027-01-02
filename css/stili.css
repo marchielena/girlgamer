@@ -609,6 +609,7 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 .mon-stato, .mon-marchi { flex: none; }
 .mon-stato { margin-right: 4px; font-size: 16px; text-transform: uppercase; letter-spacing: -.3px; }
 .mon-marchi { font-size: 16px; letter-spacing: -.5px; white-space: pre; }
+.nome-tuo { white-space: nowrap; }
 .mon-nascosto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .mon-info .mon-vuoto { margin: auto; padding: 3px 12px; font-size: 24px; text-transform: uppercase; background: rgba(4,11,8,.9); color: var(--testo-tenue); }
 .mon-fascia { margin-top: auto; flex: none; padding: 4px 10px 8px; background: rgba(4,11,8,.9); border-top: 1px solid var(--verde); overflow-wrap: anywhere; }
