@@ -10,7 +10,7 @@
         <script src="js/vendor/batur-2.0.3.js"></script>
 
         <!-- link al foglio di stile (le font sono in fonts/, dichiarate nel CSS) -->
-        <link rel="stylesheet" href="css/stili.css?v=115"/>
+        <link rel="stylesheet" href="css/stili.css?v=119"/>
     </head>
     <body>
     <!-- Tutto il gioco sta in un'area fissa di 1900 x 1000, poi scalata alla finestra -->
@@ -296,6 +296,8 @@
 
             <!-- pannello ingrandito: uno solo alla volta -->
             <div id="velo-cella" hidden>
+                <!-- la scrivania vista dall'alto, solo sotto il quaderno (disegnata da client.js) -->
+                <svg id="scrivania" viewBox="0 0 1900 944" aria-hidden="true"></svg>
                 <div id="finestra-cella" role="dialog" aria-modal="true" aria-labelledby="titolo-cella" tabindex="-1">
                     <header>
                         <h2 id="titolo-cella"></h2>
@@ -304,19 +306,23 @@
 
                     <!-- quaderno aperto: a sinistra l'azione, a destra i dettagli -->
                     <div id="corpo-quaderno" class="corpo-cella">
+                        <svg id="foglio-scelte" viewBox="0 0 1640 900" aria-hidden="true"></svg>
                         <div class="pagina">
                             <p class="etichetta">Scegli l'azione</p>
                             <div id="azioni">
-                                <button type="button" class="btn" data-azione="obbedire" aria-pressed="false"><b>Obbedire</b><span></span></button>
-                                <button type="button" class="btn" data-azione="passare" aria-pressed="false"><b>Passare</b><span></span></button>
-                                <button type="button" class="btn" data-azione="ricostruire" aria-pressed="false"><b>Ricostruire</b><span></span></button>
+                                <button type="button" class="btn" data-azione="obbedire" aria-pressed="false"><b class="solo-voce">Obbedire</b><span></span></button>
+                                <button type="button" class="btn" data-azione="passare" aria-pressed="false"><b class="solo-voce">Passare</b><span></span></button>
+                                <button type="button" class="btn" data-azione="ricostruire" aria-pressed="false"><b class="solo-voce">Ricostruire</b><span></span></button>
                             </div>
                         </div>
                         <div class="pagina">
                             <p id="dettagli-vuoto"></p>
                             <div id="dettagli-passare" hidden>
                                 <p class="etichetta">A chi passi</p>
-                                <div id="anello"><div class="celle"></div></div>
+                                <div id="anello">
+                                    <svg viewBox="0 0 700 270" preserveAspectRatio="none" aria-hidden="true"><path d="M352,30 C520,26 600,78 594,138 C588,206 480,242 346,240 C206,240 104,200 106,132 C108,74 214,28 372,32"/></svg>
+                                    <div class="celle"></div>
+                                </div>
                                 <p id="scelta-destinatario"></p>
                             </div>
                             <div id="dettagli-ricostruire" hidden>
@@ -659,12 +665,12 @@
     </main>
 
         <!-- carica i file javascript -->
-        <script src="js/init.js?v=115"></script>
-        <script src="js/utilities.js?v=115"></script>
-        <script src="js/master.js?v=115"></script>
-        <script src="js/client.js?v=115"></script>
-        <script src="js/connect.js?v=115"></script>
+        <script src="js/init.js?v=119"></script>
+        <script src="js/utilities.js?v=119"></script>
+        <script src="js/master.js?v=119"></script>
+        <script src="js/client.js?v=119"></script>
+        <script src="js/connect.js?v=119"></script>
         <!-- SOLO TEST: togliere prima di pubblicare -->
-        <script src="js/prova.js?v=115"></script>
+        <script src="js/prova.js?v=119"></script>
     </body>
 </html>

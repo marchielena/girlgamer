@@ -366,56 +366,90 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 .corpo-cella { flex: 1; min-height: 0; overflow: auto; }
 #corpo-bigliettini li { padding: 10px; border-bottom: 1px solid var(--linea); overflow-wrap: anywhere; font-size: 22px; }
 #corpo-bigliettini li.nuovo { border-left: 6px solid var(--verde); background: var(--riquadro-alto); }
-.pagina .floppy { display: block; width: 52px; margin: 0 auto 4px; }
 .quadrato { display: inline-block; width: 16px; height: 16px; margin-right: 6px; vertical-align: -2px; }
 
-/* il quaderno aperto: carta chiara, testo scuro */
-#corpo-quaderno { display: flex; background: #ece7d6; color: #14201a; border-radius: 8px; }
-.pagina { min-width: 0; padding: 18px 22px; display: flex; flex-direction: column; gap: 10px; }
-.pagina:first-child { flex: 0 0 420px; border-right: 4px double #8d8670; box-shadow: inset -18px 0 24px -18px rgba(0,0,0,.45); }
-.pagina:last-child { flex: 1; overflow: auto; }
-.pagina .etichetta, .pagina label { color: #2f4a3b; font-size: 18px; }
-.pagina .btn { background: #fffdf4; border-color: #3f5c4b; color: #14201a; }
-.pagina .btn:hover:not(:disabled) { background: #dcead9; border-color: #14201a; }
-.pagina .btn[aria-pressed="true"], .pagina .btn[aria-pressed="true"]:hover:not(:disabled) { background: #14201a; border-color: #14201a; color: #fff; }
-.pagina .btn:disabled { background: transparent; color: #4a5249; border-color: #6d7568; }
-.pagina .btn[aria-pressed="true"]:disabled { background: #3f5c4b; color: #fff; }
-.pagina button:focus-visible, .pagina input:focus-visible { outline-color: #0b5cd6; }
-.pagina input { background: #fff; border-color: #3f5c4b; color: #14201a; }
-.pagina .quadrato { border: 1px solid #14201a; }
-.pagina .pallino { border: 1px solid #14201a; }
-#azioni { display: flex; flex-direction: column; gap: 16px; }
-#azioni .btn { min-height: 130px; text-align: left; padding: 14px 18px; }
-#azioni b { display: block; font-family: var(--font-titoli); font-weight: normal; font-size: 44px; line-height: 1; }
-#azioni span { font-size: 19px; }
-#dettagli-vuoto { text-align: center; margin-top: 180px; font-size: 24px; }
+/* il quaderno delle scelte, aperto sulla scrivania: è lo stesso della scena Obbedire.
+   Le linee a mano libera sono bordi con angoli irregolari (--mano) */
+#scrivania { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; display: none; }
+.p-quaderno #scrivania { display: block; }
+#finestra-cella.p-quaderno { position: relative; width: 1640px; height: 900px; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; }
+.p-quaderno > header { position: absolute; right: 34px; top: 30px; z-index: 2; }
+.p-quaderno > header h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.p-quaderno .chiudi-pannello { width: 54px; height: 54px; min-height: 0; padding: 0; border: 0; background: none; color: #1c2420; font-size: 32px; }
+.p-quaderno .chiudi-pannello:hover { background: rgba(28,36,32,.14); color: #1c2420; }
+#corpo-quaderno { --inchiostro: #1c2420; --rosso-penna: #96291b; --mano: 255px 18px 225px 18px/18px 225px 18px 255px; position: relative; display: flex; overflow: visible; color: var(--inchiostro); }
+#foglio-scelte { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pagina { position: relative; flex: 0 0 820px; min-width: 0; height: 900px; display: flex; flex-direction: column; gap: 10px; }
+.pagina:nth-of-type(1) { padding: 62px 60px 30px 110px; }
+.pagina:nth-of-type(2) { padding: 42px 50px 44px 62px; overflow: auto; }
+.pagina .etichetta, .pagina label { color: #2f4a3b; font-size: 19px; }
+.pagina .btn { min-height: 0; background: none; border: 0; border-radius: 0; color: var(--inchiostro); }
+.pagina button:focus-visible, .pagina input:focus-visible, .p-quaderno .chiudi-pannello:focus-visible { outline: 3px solid #0b5cd6; outline-offset: 2px; }
+.pagina .pallino { border: 1px solid var(--inchiostro); }
+
+/* le tre azioni scritte a penna */
+#azioni { display: flex; flex-direction: column; gap: 22px; margin-top: 14px; }
+#azioni .btn { position: relative; width: 620px; padding: 8px 14px 10px; text-align: left; }
+#azioni svg { display: block; width: 510px; height: 124px; overflow: visible; fill: none; stroke: var(--inchiostro); stroke-width: 4.6; stroke-linecap: round; stroke-linejoin: round; }
+#azioni .btn span { display: block; margin-top: 8px; padding-left: 22px; font-size: 22px; line-height: 1.2; }
+#azioni .btn:hover:not(:disabled) { background: rgba(28,36,32,.09); }
+#azioni .cerchio { display: none; stroke: var(--rosso-penna); stroke-width: 5; stroke-dasharray: 1; }
+#azioni .btn[aria-pressed="true"] .cerchio { display: block; animation: cerchia .45s ease-out; }
+@keyframes cerchia { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+#azioni .barra { display: none; }
+#azioni .spenta .barra { display: block; }
+#azioni .spenta svg { opacity: .5; }
+#azioni .btn:disabled { color: #3c443d; }
+/* la penna appoggiata in fondo alla pagina */
+.pagina:nth-of-type(1)::after { content: ""; position: absolute; left: 190px; top: 578px; width: 480px; height: 480px; background: url("../img/penna.webp") 0 0 / 100%; transform: rotate(-38deg); pointer-events: none; }
+
+#dettagli-vuoto { text-align: center; margin: 250px 0 0; font-size: 26px; }
+#dettagli-vuoto .floppy { width: 150px; margin: -60px auto 26px; }
+.pagina .floppy { display: block; width: 66px; margin: 0 auto 4px; filter: drop-shadow(3px 5px 3px rgba(0,0,0,.45)); }
+
+/* a chi passi: l'anello delle celle schizzato a mano */
 #anello { position: relative; height: 270px; flex: none; }
+#anello svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--inchiostro); stroke-width: 3; opacity: .55; }
 #anello .celle { position: absolute; inset: 0; }
-#anello .cellina { background: #fffdf4; border-color: #3f5c4b; color: #14201a; }
-#anello .cellina.vicino { border: 2px solid #14201a; }
-#anello .cellina.io { border: 4px solid #2f7a52; }
-#anello button.cellina[aria-pressed="true"] { background: #14201a; color: #fff; }
-#anello .occhio { color: #14201a; right: -24px; }
+#anello .cellina { background: #d3cba9; border: 2px solid rgba(28,36,32,.5); border-radius: var(--mano); color: var(--inchiostro); }
+#anello .cellina.vicino { border: 3px solid var(--inchiostro); background: #e9e2c6; }
+#anello .cellina.io { border-style: dashed; border-color: var(--inchiostro); }
+#anello button.cellina:hover:not(:disabled) { background: #f7f2dd; border-color: var(--inchiostro); }
+#anello button.cellina[aria-pressed="true"] { border: 4px solid var(--rosso-penna); background: #f7f2dd; color: var(--inchiostro); }
+#anello .occhio { color: var(--inchiostro); right: -24px; }
 /* nomi lunghi: vanno a capo, non si tagliano */
 #anello .cellina:not(.torre) { width: 220px; }
 #anello .cellina .testi span { max-width: 180px; white-space: normal; overflow-wrap: anywhere; }
-#inventario .lista { display: flex; gap: 6px; margin: 6px 0; }
-.gruppo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.gruppo .btn { padding: 4px; min-height: 56px; font-size: 18px; }
-.gruppo .btn small { display: block; font-size: 16px; }
-.gruppo .btn:disabled { border-style: solid; }
-.gruppo .togli { min-height: 30px; font-size: 16px; padding: 0; }
+
+/* i floppy appoggiati sulla pagina */
+#inventario .lista { display: flex; gap: 8px; margin: 6px 0; }
+.gruppo { flex: 1; max-width: 170px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.gruppo .btn { padding: 6px 0 4px; font-size: 18px; border: 3px solid transparent; border-radius: var(--mano); }
+.gruppo .btn small { display: block; font-size: 17px; color: var(--rosso-penna); }
+.gruppo .aggiungi:hover:not(:disabled) { background: rgba(28,36,32,.09); border-color: rgba(28,36,32,.4); }
+.gruppo .aggiungi[aria-pressed="true"], .gruppo .aggiungi[aria-pressed="true"]:hover:not(:disabled) { background: none; border-color: var(--rosso-penna); color: var(--inchiostro); }
+.gruppo .togli { min-height: 30px; font-size: 17px; padding: 0; text-decoration: underline; text-underline-offset: 3px; }
+.gruppo .togli:hover:not(:disabled) { background: rgba(28,36,32,.09); }
+.spazi { display: flex; gap: 22px; margin: 12px 0; }
+.spazi > * { width: 170px; height: 140px; }
+.spazi .vuoto { border: 3px dashed rgba(28,36,32,.6); border-radius: var(--mano); display: flex; align-items: center; justify-content: center; font-size: 34px; }
+.pagina .spazi .btn { padding: 8px; border: 3px solid var(--inchiostro); border-radius: var(--mano); }
+.pagina .spazi .btn:hover:not(:disabled) { background: rgba(28,36,32,.09); }
+.avviso { font-size: 20px; }
+
+/* il bigliettino: una striscia di carta più chiara */
+.pagina input { height: 50px; background: #f4efdc; border: 0; border-radius: 0; color: var(--inchiostro); box-shadow: 2px 4px 6px rgba(0,0,0,.4); transform: rotate(-.4deg); }
 #conta-parole { white-space: nowrap; font-size: 18px; }
-#conta-parole.troppe { color: #9c1c10; font-weight: bold; }
-.spazi { display: flex; gap: 14px; margin: 10px 0; }
-.spazi > * { width: 150px; height: 104px; }
-.spazi .vuoto { border: 2px dashed #3f5c4b; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 30px; }
-.avviso { font-size: 18px; }
-.fondo-pagina { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
-#corpo-quaderno .errore { position: static; width: auto; background: #fff; border-color: #9c1c10; color: #9c1c10; }
-#blocco { text-align: center; font-size: 22px; border: 3px solid #14201a; padding: 6px; }
-#corpo-quaderno .conferma { position: static; width: 100%; flex: none; }
-#corpo-quaderno .conferma:not(:disabled) { background: #1f6b45; border-color: #1f6b45; color: #fff; }
+#conta-parole.troppe { color: #8a1d10; font-weight: bold; }
+
+/* conferma: un timbro rosso */
+.fondo-pagina { margin-top: auto; padding-top: 6px; display: flex; flex-direction: column; gap: 8px; }
+#corpo-quaderno .errore { position: static; width: auto; background: #f4efdc; border-color: #8a1d10; color: #8a1d10; }
+#blocco { text-align: center; font-size: 22px; }
+#corpo-quaderno .conferma { position: static; align-self: center; width: 420px; height: 68px; flex: none; border: 4px solid #6d1a10; border-radius: 8px; font: 40px/1 var(--font-titoli); text-transform: uppercase; letter-spacing: 3px; transform: rotate(-1.2deg); }
+#corpo-quaderno .conferma:not(:disabled) { background: var(--rosso-penna); color: #fbf5e0; box-shadow: 2px 4px 5px rgba(0,0,0,.4); }
+#corpo-quaderno .conferma:not(:disabled):hover { background: #b23524; }
+#corpo-quaderno .conferma:disabled { background: none; border: 3px dashed #5b5a48; color: #46493c; }
 
 /* ---------------- S3 stanza del Guardiano ---------------- */
 #stanza { position: absolute; inset: 0; background: url("../img/stanza-guardiano.jpg?v=3") 0 0 / 1900px 1000px; }

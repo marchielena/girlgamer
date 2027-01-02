@@ -1736,6 +1736,79 @@ function c_disegna_quaderno(svg) {
     return foglio;
 }
 
+// ---------- Il quaderno delle scelte: lo stesso delle scene, aperto su due pagine ----------
+
+// le altre lettere del corsivo. "be", "so" ed "e" dopo una lettera che finisce in alto hanno un attacco diverso
+var c_ALTRE_LETTERE = {
+    s: "C8,-20 16,-33 20,-42 C21,-30 31,-17 25,-6 C21,2 10,1 7,-4 C16,3 28,-2 36,-10",
+    so: "C8,-28 15,-36 20,-43 C21,-30 31,-17 25,-6 C21,2 10,1 7,-4 C16,3 28,-2 36,-10",
+    c: "C8,-28 20,-41 30,-35 C22,-43 6,-34 5,-17 C4,-2 14,2 22,-2 C28,-4 31,-7 35,-10",
+    u: "C5,-18 10,-29 12,-40 C9,-27 6,-13 9,-5 C13,4 25,-4 31,-20 C33,-28 35,-34 36,-40 C33,-27 29,-12 32,-4 C35,2 43,-3 48,-10",
+    b: "C10,-24 27,-52 26,-68 C24,-82 14,-70 11,-48 C9,-30 7,-10 11,-4 C17,4 31,-3 31,-20 C31,-30 27,-36 23,-33 C25,-26 32,-27 38,-30",
+    bb: "C14,-32 27,-52 26,-68 C24,-82 14,-70 11,-48 C9,-30 7,-10 11,-4 C17,4 31,-3 31,-20 C31,-30 27,-36 23,-33 C25,-26 32,-27 38,-30"
+};
+var c_PAROLE = (function () {
+    var L = c_LETTERE, A = c_ALTRE_LETTERE, punto = "M16,-55 L18,-57", taglio = "M7,-45 C16,-46 25,-47 34,-49";
+    return {
+        obbedire: [318, [[0, "M34,-76 C12,-78 2,-52 4,-30 C6,-4 26,2 40,-8 C57,-21 61,-55 46,-70 C40,-77 29,-77 22,-69"],
+            [66, "M0,-10 " + A.b], [104, A.bb], [142, L.ev], [178, L.d], [224, L.i], [250, L.r], [286, L.e], [224, punto]]],
+        passare: [277, [[0, "M19,-74 C17,-52 13,-23 10,0"], [0, "M3,-62 C13,-81 47,-83 46,-63 C45,-46 29,-39 14,-41"],
+            [48, "M0,-10 " + L.a], [93, A.s], [129, A.s], [165, L.a], [210, L.r], [246, L.e]]],
+        ricostruire: [418, [[0, "M19,-74 C17,-52 13,-23 10,0"], [0, "M3,-62 C13,-81 47,-83 46,-63 C45,-46 29,-39 14,-41 C26,-38 34,-8 50,-3"],
+            [56, "M0,-10 " + L.i], [82, A.c], [117, L.o], [159, A.so], [195, L.t], [229, L.r], [265, A.u], [313, L.i],
+            [339, L.r], [375, L.e], [56, punto], [313, punto], [195, taglio]]]
+    };
+})();
+
+// si disegna una volta sola: scrivania, pagine, spirale e le tre parole a penna
+(function () {
+    var tavolo = $("#scrivania")[0], carta = $("#foglio-scelte")[0];
+    function sfuma(dove, id, cx, cy, r, colori) {
+        var g = c_svg("radialGradient", { id: id, cx: cx, cy: cy, r: r }, c_svg("defs", {}, dove));
+        colori.forEach(function (s) { c_svg("stop", { offset: s[0], "stop-color": s[1] }, g); });
+    }
+    sfuma(tavolo, "scelte-lampada", "26%", "8%", "95%", [[0, "rgba(255,236,180,.16)"], [.5, "rgba(255,236,180,0)"], [1, "rgba(0,0,0,.55)"]]);
+    c_svg("rect", { width: 1900, height: 944, fill: "#2c241a" }, tavolo);
+    [88, 262, 449, 640, 812].forEach(function (y, i) {
+        c_svg("path", { d: "M0," + y + " C420," + (y - 22 + i * 7) + " 1100," + (y + 26 - i * 5) + " 1900," + (y - 8),
+            fill: "none", stroke: "#150f09", "stroke-width": 3, opacity: .7 }, tavolo);
+    });
+    c_svg("rect", { width: 1900, height: 944, fill: "url(#scelte-lampada)" }, tavolo);
+
+    sfuma(carta, "scelte-carta", "28%", "14%", "95%", [[0, "#ddd5b4"], [.6, "#cec5a2"], [1, "#b3aa86"]]);
+    var libro = "M14,16 C300,8 560,18 820,14 C1090,18 1360,8 1628,14 C1632,300 1622,600 1630,880 C1360,888 1080,878 820,882 C540,878 280,888 10,880 C18,600 8,300 14,16Z";
+    c_svg("path", { d: libro, transform: "translate(18,24)", fill: "#000", opacity: .45 }, carta);
+    c_svg("path", { d: libro, transform: "translate(7,9)", fill: "#8a8267", stroke: "#10130f", "stroke-width": 5 }, carta);
+    c_svg("path", { d: libro, fill: "url(#scelte-carta)", stroke: "#10130f", "stroke-width": 6 }, carta);
+    for (var r = 0; r < 18; r++) {
+        var y = 112 + r * 44;
+        c_svg("path", { d: "M22," + y + " C280," + (y - 3) + " 560," + (y + 2) + " 776," + y + "M866," + y + " C1100," + (y + 2) + " 1400," + (y - 3) + " 1618," + y,
+            fill: "none", stroke: "#4f6470", "stroke-width": 2, opacity: .17 }, carta);
+    }
+    c_svg("path", { d: "M84,18 C81,300 87,600 83,878", fill: "none", stroke: "#8a4a38", "stroke-width": 2.5, opacity: .5 }, carta);
+    // la piega e la spirale: due fori e un anello per volta
+    c_svg("path", { d: "M820,17V879", stroke: "#10130f", "stroke-width": 5 }, carta);
+    for (y = 50; y < 870; y += 50) {
+        c_svg("ellipse", { cx: 790, cy: y, rx: 9, ry: 11, fill: "#1b1710" }, carta);
+        c_svg("ellipse", { cx: 850, cy: y, rx: 9, ry: 11, fill: "#1b1710" }, carta);
+        var anello = "M790," + y + " C796," + (y - 20) + " 842," + (y - 22) + " 850," + y;
+        c_svg("path", { d: anello, fill: "none", stroke: "#0c0f0d", "stroke-width": 13, "stroke-linecap": "round" }, carta);
+        c_svg("path", { d: anello, fill: "none", stroke: "#8d948c", "stroke-width": 5, "stroke-linecap": "round" }, carta);
+    }
+
+    $("#azioni button").each(function () {
+        var parola = c_PAROLE[$(this).data("azione")], w = parola[0];
+        var svg = c_svg("svg", { viewBox: "-20 -90 460 112", "aria-hidden": "true" }, this);
+        $(svg).prependTo(this);
+        var penna = c_svg("g", { transform: "skewX(-8)" }, svg);
+        c_tratti_frase(parola[1]).forEach(function (d) { c_svg("path", { d: d }, penna); });
+        // il cerchio rosso della scelta e la riga che cancella un'azione impossibile
+        c_svg("path", { "class": "cerchio", pathLength: 1, d: "M" + w * .62 + ",-88 C" + w * .2 + ",-98 -22,-76 -20,-34 C-18,12 " + w * .3 + ",24 " + w * .6 + ",20 C" +
+            (w + 20) + ",14 " + (w + 34) + ",-14 " + (w + 24) + ",-46 C" + (w + 12) + ",-82 " + w * .7 + ",-96 " + w * .36 + ",-82" }, svg);
+        c_svg("path", { "class": "barra", d: "M-6,-24 C" + w * .3 + ",-34 " + w * .6 + ",-22 " + (w + 12) + ",-34" }, svg);
+    });
+})();
+
 // la base comune delle due scene: la cinepresa scende sul quaderno e si vede la pagina da vicino
 function c_apri_quaderno(scena, camera) {
     var primo = $("<div class='primo-piano'>");
@@ -2871,7 +2944,7 @@ function c_apri_cella(tipo) {
     c_s.pannelloCella = tipo;
     c_ritorno_cella = c_PANNELLI_CELLA[tipo].oggetto;
     $("#s2 .errore").prop("hidden", true);
-    $("#finestra-cella").attr("class", "p-" + tipo);
+    $("#finestra-cella, #velo-cella").attr("class", "p-" + tipo);
     $("#titolo-cella").text(c_PANNELLI_CELLA[tipo].titolo);
     $(".corpo-cella").prop("hidden", true);
     $("#corpo-" + tipo).prop("hidden", false);
@@ -3122,6 +3195,7 @@ function c_disegna_cella() {
         var a = $(this).data("azione");
         var perche = c_perche_spenta(a);
         $(this).prop("disabled", !attivo || perche !== "").attr("aria-pressed", c_s.azione === a)
+            .toggleClass("spenta", scelta && perche !== "")
             .find("span").text(scelta && perche ? perche : c_SPIEGA_AZIONI[a]);
     });
 
@@ -3133,6 +3207,7 @@ function c_disegna_cella() {
     $("#inventario").prop("hidden", !(passare || ricostruire));
     $("#dettagli-vuoto").text(c_s.azione === "obbedire" ? "Obbedire: ricevi 1 frammento del tuo colore."
         : "Scegli un'azione nella pagina a sinistra.").prop("hidden", passare || ricostruire);
+    if (c_s.azione === "obbedire") $("#dettagli-vuoto").prepend(c_floppy(io.colore));
     $("#biglietto").prop("disabled", !attivo);
 
     var lista = c_lista_selezione();
