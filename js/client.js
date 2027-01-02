@@ -4042,7 +4042,12 @@ function c_pannello_log(corpo) {
         var v = c_voce_round(r);
         if (!v.log) continue;
         var celle = $("<td>");
-        v.log.forEach(function (n) { celle.append(c_nome_completo(n)); });
+        v.log.forEach(function (n) {
+            // solo il nome: il colore lo dice il pallino
+            var chi = c_nome_completo(n);
+            chi.children("span").last().text(c_prigioniero(n).nome);
+            celle.append(chi);
+        });
         if (!v.log.length) celle.text("Nessun allarme.");
         righe.append($("<tr>").append($("<th scope='row'>").text("R" + r), celle,
             $("<td class='nota-log'>").text(v.log.length ? "Uno degli allarmi può essere falso." : "—")));
