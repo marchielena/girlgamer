@@ -967,23 +967,75 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 
 /* ---------------- O2 Linea aperta ---------------- */
 .velo { position: absolute; inset: 0; z-index: 20; background: rgba(3,6,5,.75); }
-.riquadro-o2 { position: absolute; left: 250px; top: 60px; width: 1400px; height: 880px; background: var(--pannello); border: 3px solid var(--verde); padding: 24px 32px; display: flex; flex-direction: column; gap: 16px; }
-.riquadro-o2 > header { display: flex; align-items: center; gap: 20px; }
-.riquadro-o2 h2 { font-size: 52px; }
-.riquadro-o2 .timer { margin-left: auto; }
-.ascolta { background: var(--testo); color: var(--nero); padding: 4px 12px; letter-spacing: 2px; font-size: 18px; }
+/* è il terminale appeso in cella visto da vicino: schermo sopra, tastierino sotto */
+.riquadro-o2 {
+    --verde: #52fb92; --testo: #b4ffd1; --testo-tenue: #6fdc9b; --linea: #2f9e62; --allarme: #ff7d6b;
+    position: absolute; left: 210px; top: 35px; width: 1480px; height: 930px; padding: 90px 110px 250px 150px;
+    display: flex; flex-direction: column; gap: 16px; color: var(--testo);
+    font-family: var(--font-titoli); font-size: 32px; line-height: 1.15;
+}
+.o2-scocca { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 24px 40px #000); }
+.riquadro-o2 > header, .riquadro-o2 > div { position: static; z-index: 1; text-shadow: 0 0 7px rgba(82,251,146,.4); }
+/* z-index solo per stare sopra il disegno della scocca */
+.riquadro-o2 > header { position: relative; display: flex; align-items: center; gap: 24px; height: 60px; flex: none; }
+.riquadro-o2 h2 { padding: 3px 14px 0; font-size: 46px; line-height: 1; text-transform: uppercase; letter-spacing: 2px; background: #8dffb9; color: #02140a; text-shadow: none; }
+.riquadro-o2 .momento { flex: 1; color: var(--testo-tenue); }
+#o2 .chiudi-o2 { width: 50px; height: 50px; min-height: 0; padding: 0; font-size: 0; border: 2px solid var(--verde); border-radius: 0; background: #03100a; color: var(--verde); }
+#o2 .chiudi-o2::before { content: "X"; font: 36px/1 var(--font-titoli); }
+#o2 .chiudi-o2:hover { background: var(--verde); color: #021208; text-shadow: none; }
 #o2-attesa, #o2-chat, #o2-voto, #o2-risultato { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
-#o2-attesa { align-items: center; justify-content: center; background: var(--nero); border: 1px solid var(--linea); text-align: center; }
-#o2-attesa .grande { font-size: 56px; }
-#o2-chat ul { flex: 1; overflow: auto; border: 1px solid var(--linea); padding: 16px; background: var(--nero); }
-#o2-chat li { display: flex; gap: 16px; margin-bottom: 10px; }
-#o2-chat li .autore { width: 280px; flex: none; display: flex; align-items: center; align-self: flex-start; overflow: hidden; white-space: nowrap; }
+#o2-attesa { align-items: center; justify-content: center; text-align: center; }
+#o2-attesa p, #o2-voto p, #o2-risultato p { position: relative; }
+#o2-attesa .grande { font-size: 60px; }
+#o2-chat ul { position: relative; flex: 1; overflow: auto; padding: 16px 0; border-top: 2px dashed var(--linea); border-bottom: 2px dashed var(--linea); }
+#o2-chat ul:empty::before { content: "> linea aperta. nessun messaggio"; color: var(--testo-tenue); }
+#o2-chat ul::-webkit-scrollbar { width: 14px; }
+#o2-chat ul::-webkit-scrollbar-track { background: #04150c; border: 1px solid var(--linea); }
+#o2-chat ul::-webkit-scrollbar-thumb { background: var(--linea); border: 2px solid #04150c; }
+#o2-chat li { display: flex; gap: 20px; margin-bottom: 10px; }
+#o2-chat li .autore { width: 290px; flex: none; display: flex; align-items: center; align-self: flex-start; overflow: hidden; white-space: nowrap; font-weight: normal; color: var(--testo-tenue); }
+#o2-chat li .autore span { overflow: hidden; text-overflow: ellipsis; }
 #o2-chat li .msg { overflow-wrap: anywhere; min-width: 0; }
-#o2-chat .btn { width: 160px; }
-.schede-voto { display: flex; gap: 14px; flex: 1; align-items: flex-start; }
-.schede-voto .btn { flex: 1; min-width: 0; height: 200px; font-size: 26px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
-.schede-voto .pallino { width: 40px; height: 40px; margin: 0; }
-#o2 .conferma, #o2 .errore { position: static; width: 100%; flex: none; }
+#o2-chat form { display: flex; align-items: center; gap: 14px; height: 52px; flex: none; }
+#o2-chat label { position: relative; color: var(--verde); font-size: 38px; }
+#o2-chat input { position: relative; flex: 1; min-width: 0; height: 52px; padding: 0; border: 0; border-radius: 0; background: none; color: #fff; font: inherit; caret-color: var(--verde); caret-shape: block; }
+#o2-chat input::placeholder { color: var(--testo-tenue); opacity: 1; }
+#o2-chat input:focus-visible { outline: none; box-shadow: 0 3px 0 var(--verde); }
+/* il voto: un elenco da spuntare */
+.schede-voto { position: relative; display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; }
+#o2 .schede-voto .btn { display: flex; align-items: center; justify-content: flex-start; width: 100%; height: 62px; min-height: 0; padding: 0 18px; border: 2px solid var(--linea); border-radius: 0; background: rgba(1,8,4,.45); color: var(--testo); font: inherit; text-align: left; }
+.schede-voto .btn::before { content: "[ ]"; margin-right: 20px; white-space: pre; }
+.schede-voto .btn[aria-pressed="true"]::before { content: "[X]"; }
+#o2 .schede-voto .btn:hover:not(:disabled) { border-color: var(--verde); }
+#o2 .schede-voto .btn[aria-pressed="true"] { background: #8dffb9; border-color: #8dffb9; color: #02140a; text-shadow: none; }
+.schede-voto small { margin-left: auto; font-size: 26px; }
+#o2 .errore { position: relative; inset: auto; width: 100%; flex: none; }
+#o2-risultato .etichetta { font-size: 24px; letter-spacing: 1px; }
+#o2-risultato ul { position: relative; }
+#o2-risultato li { margin-bottom: 8px; font-size: 32px; }
+#o2-risultato li > span:first-child { min-width: 560px; }
+#o2-risultato li b { font-weight: normal; }
+#o2-risultato .verdetto { margin-top: 6px; padding: 14px 18px; border-width: 2px; font-size: 34px; }
+/* il tastierino */
+.o2-spie { position: absolute; left: 104px; top: 748px; width: 820px; height: 128px; display: flex; gap: 6px; }
+.o2-spie li, .ascolta { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: #1b2621; box-shadow: inset 0 3px 0 rgba(200,225,210,.16); font: 20px/1.1 var(--font-testo); color: #d3e6da; }
+.o2-spie li { flex: 1; min-width: 0; padding: 0 8px; }
+.o2-spie span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.o2-spie i, .ascolta i { --luce: #0c1411; width: 46px; height: 46px; border-radius: 50%; border: 5px solid #050a08; background: radial-gradient(circle at 38% 34%, #fff 0 9%, var(--luce) 38%); box-shadow: 0 0 20px 1px var(--luce); }
+.o2-spie li:not([data-n]) i { background: #0c1411; box-shadow: none; }
+.o2-spie i.parla { animation: o2-parla .9s ease-out; }
+@keyframes o2-parla { from { box-shadow: 0 0 34px 16px var(--luce); } }
+.ascolta { position: absolute; left: 930px; top: 748px; width: 204px; height: 128px; }
+.ascolta i { --luce: #ff3b2e; }
+.ascolta.spenta i { background: #0c1411; box-shadow: none; }
+.ascolta.spenta span { display: none; }
+.tasto-vuoto, #o2 .tasto { position: absolute; left: 1140px; top: 748px; width: 274px; height: 128px; border-radius: 0; }
+.tasto-vuoto { background: #1b2621; box-shadow: inset 0 3px 0 rgba(200,225,210,.16); }
+#o2 .tasto { z-index: 1; left: 1148px; top: 754px; width: 258px; height: 106px; padding: 0 12px; border: 4px solid #050a08; border-radius: 10px; background: linear-gradient(#a9ffcb, #5fdc92); box-shadow: 0 9px 0 #1f6a40, inset 0 4px 0 rgba(255,255,255,.55); color: #02140a; font: 36px/1 var(--font-titoli); text-transform: uppercase; letter-spacing: 1px; text-shadow: none; }
+#o2 .tasto:hover:not(:disabled) { background: linear-gradient(#d0ffe2, #7df0ab); }
+#o2 .tasto:active:not(:disabled) { transform: translateY(7px); box-shadow: 0 2px 0 #1f6a40; }
+#o2 .tasto:disabled { opacity: 1; background: #33423b; box-shadow: 0 9px 0 #111a16, inset 0 3px 0 rgba(200,225,210,.2); color: #b9cbbf; }
+#o2 .btn:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
 .per-te { align-self: flex-start; background: var(--testo); color: var(--nero); padding: 12px 18px; }
 
 /* chi preferisce meno movimento */

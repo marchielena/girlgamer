@@ -10,7 +10,7 @@
         <script src="js/vendor/batur-2.0.3.js"></script>
 
         <!-- link al foglio di stile (le font sono in fonts/, dichiarate nel CSS) -->
-        <link rel="stylesheet" href="css/stili.css?v=110"/>
+        <link rel="stylesheet" href="css/stili.css?v=113"/>
     </head>
     <body>
     <!-- Tutto il gioco sta in un'area fissa di 1900 x 1000, poi scalata alla finestra -->
@@ -597,10 +597,37 @@
 
         <!-- O2: Linea aperta -->
         <div id="o2" class="velo" hidden>
+            <!-- il terminale appeso in cella, visto da vicino -->
             <div class="riquadro-o2" role="dialog" aria-label="Linea aperta">
+                <svg class="o2-scocca" viewBox="0 0 1480 930" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="o2-metallo" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#66786d"/><stop offset=".12" stop-color="#465750"/><stop offset=".6" stop-color="#35443d"/><stop offset="1" stop-color="#4d5f56"/></linearGradient>
+                        <radialGradient id="o2-vetro" cx=".5" cy=".45" r=".75"><stop offset="0" stop-color="#0a2c1c"/><stop offset=".7" stop-color="#051a10"/><stop offset="1" stop-color="#020b07"/></radialGradient>
+                        <pattern id="o2-righe" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="1.6" fill="#000" opacity=".35"/></pattern>
+                        <g id="o2-vite"><circle r="15" fill="#1b2520" stroke="#050a08" stroke-width="4"/><path d="M-9,6L9,-6" stroke="#8ea597" stroke-width="4"/></g>
+                    </defs>
+                    <!-- fianco, frontale, bordo in luce -->
+                    <path d="M52,8L24,26Q8,34 8,56L14,880Q15,908 38,916L60,922Z" fill="#1a2420" stroke="#050a08" stroke-width="6" stroke-linejoin="round"/>
+                    <rect x="46" y="6" width="1426" height="918" rx="34" fill="url(#o2-metallo)" stroke="#050a08" stroke-width="7"/>
+                    <path d="M58,880V46Q58,18 86,18H1400" fill="none" stroke="#cfe3d6" stroke-width="4" stroke-linecap="round" opacity=".75"/>
+                    <path d="M1462,300V880Q1460,912 1430,913H900" fill="none" stroke="#a9c0b2" stroke-width="3" stroke-linecap="round" opacity=".45"/>
+                    <!-- graffi a inchiostro -->
+                    <path d="M1440,210l8,40M500,912l44-6M1180,30l60,4M66,700l10,40" fill="none" stroke="#07100c" stroke-width="4" stroke-linecap="round"/>
+                    <use href="#o2-vite" x="76" y="36"/><use href="#o2-vite" x="1442" y="36"/><use href="#o2-vite" x="76" y="894"/><use href="#o2-vite" x="1442" y="894"/>
+                    <!-- schermo -->
+                    <rect x="98" y="48" width="1322" height="672" rx="26" fill="#060c09" stroke="#050a08" stroke-width="6"/>
+                    <path d="M112,718H1406" stroke="#9fb6a8" stroke-width="3" opacity=".6"/>
+                    <rect x="116" y="66" width="1286" height="636" rx="34" fill="url(#o2-vetro)" stroke="#2f9e62" stroke-width="2"/>
+                    <rect x="116" y="66" width="1286" height="636" rx="34" fill="url(#o2-righe)"/>
+                    <!-- tastierino -->
+                    <rect x="98" y="742" width="1322" height="140" rx="10" fill="#060c09" stroke="#050a08" stroke-width="6"/>
+                </svg>
+                <!-- una spia per chi è in linea, poi la torre -->
+                <ul class="o2-spie" aria-label="In linea"></ul>
+                <p class="ascolta"><i aria-hidden="true"></i><span>La torre ascolta</span></p>
+                <span class="tasto-vuoto" aria-hidden="true"></span>
                 <header>
                     <h2>Linea aperta</h2>
-                    <span class="ascolta">LA TORRE ASCOLTA</span>
                     <span class="momento"></span>
                     <div class="timer"><span class="tempo">--</span></div>
                     <button type="button" class="btn chiudi-o2" aria-label="Chiudi" hidden>✕</button>
@@ -609,18 +636,16 @@
                 <div id="o2-chat" hidden>
                     <ul aria-live="polite"></ul>
                     <form>
-                        <label for="chat-testo">Scrivi un messaggio</label>
-                        <div class="riga">
-                            <input id="chat-testo" type="text" maxlength="200" autocomplete="off" />
-                            <button type="submit" class="btn pieno">Invia</button>
-                        </div>
+                        <label for="chat-testo" aria-label="Scrivi un messaggio">&gt;</label>
+                        <input id="chat-testo" type="text" maxlength="200" autocomplete="off" placeholder="scrivi un messaggio" />
+                        <button type="submit" class="btn tasto">Invia</button>
                     </form>
                 </div>
                 <div id="o2-voto" hidden>
                     <p class="domanda"></p>
                     <div class="schede-voto"></div>
                     <p class="errore" role="alert" hidden></p>
-                    <button type="button" class="btn conferma" id="conferma-voto" disabled>Conferma voto</button>
+                    <button type="button" class="btn tasto" id="conferma-voto" disabled>Conferma voto</button>
                 </div>
                 <div id="o2-risultato" hidden>
                     <p class="etichetta">Risultato pubblico della votazione</p>
@@ -640,12 +665,12 @@
     </main>
 
         <!-- carica i file javascript -->
-        <script src="js/init.js?v=110"></script>
-        <script src="js/utilities.js?v=110"></script>
-        <script src="js/master.js?v=110"></script>
-        <script src="js/client.js?v=110"></script>
-        <script src="js/connect.js?v=110"></script>
+        <script src="js/init.js?v=113"></script>
+        <script src="js/utilities.js?v=113"></script>
+        <script src="js/master.js?v=113"></script>
+        <script src="js/client.js?v=113"></script>
+        <script src="js/connect.js?v=113"></script>
         <!-- SOLO TEST: togliere prima di pubblicare -->
-        <script src="js/prova.js?v=110"></script>
+        <script src="js/prova.js?v=113"></script>
     </body>
 </html>

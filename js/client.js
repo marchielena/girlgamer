@@ -819,6 +819,9 @@ batur.onChangeReceived("messaggio_chat", function (autore, testo) {
             $("<span>").text(p.nome + " (" + c_maiuscola(p.colore) + ")")),
         $("<span class='msg'>").text(testo)));
     lista.scrollTop(lista[0].scrollHeight);
+    // la spia di chi parla lampeggia una volta
+    var spia = $("#o2 .o2-spie li[data-n='" + autore + "'] i").removeClass("parla");
+    if (spia.length) { void spia[0].offsetWidth; spia.addClass("parla"); }
     c_diario(c_s.round).chat.push({ autore: autore, testo: testo });
     c_disegna_torre();
 });
@@ -4034,9 +4037,10 @@ function c_disegna_oraaria() {
     if (!risultato && spia) attesa = ["Gli altri sono in linea", "La Spia non partecipa: niente chat e niente voto. Vedrai il risultato."];
     else if (chat && c_s.silenzio) attesa = ["Il Partito non concede parola.", "Ordine Silenzio: la chat salta, si passa subito al voto."];
 
-    $("#o2 .ascolta").prop("hidden", spia);
+    $("#o2 .ascolta").toggleClass("spenta", spia);
     $("#o2 .momento").text(risultato ? "Risultato" : voto ? (c_s.silenzio ? "Voto · il Partito non concede parola" : "Voto")
         : c_s.silenzio ? "Ordine Silenzio" : "Chat");
+    $("#o2 .timer").prop("hidden", risultato);
     $("#o2-attesa").prop("hidden", !attesa);
     if (attesa) {
         $("#o2-attesa .grande").text(attesa[0]);
@@ -4046,8 +4050,20 @@ function c_disegna_oraaria() {
     $("#o2-voto").prop("hidden", !voto || !!attesa);
     $("#o2-risultato").prop("hidden", !risultato);
 
+    c_disegna_spie();
     if (voto && !attesa) c_disegna_voto();
     if (risultato) c_disegna_risultato();
+}
+
+// il tastierino del terminale: cinque spie, accese quelle di chi è in linea
+function c_disegna_spie() {
+    var box = $("#o2 .o2-spie").empty();
+    for (var k = 0; k < 5; k++) {
+        var n = c_s.partecipanti[k], p = n === undefined ? null : c_prigioniero(n);
+        if (!p) { $("<li aria-hidden='true'><i></i></li>").appendTo(box); continue; }
+        $("<li>").attr("data-n", n).append($("<i aria-hidden='true'>").css("--luce", "var(--" + p.colore + ")"),
+            $("<span>").text(n === c_s.numero ? "Tu" : p.nome)).appendTo(box);
+    }
 }
 
 // il terminale della cella: spento fuori dalla Linea aperta
@@ -4095,7 +4111,7 @@ function c_disegna_voto() {
             .prop("disabled", c_bloccato())
             .append(p ? c_pallino(p.colore) : "",
                 $("<span>").text(p ? p.nome + " (" + c_maiuscola(p.colore) + ")" : "Nessuno"),
-                $("<small>").text(scelto ? "Il tuo voto" : p ? "" : "Non accusi nessuno"))
+                $("<small>").text(scelto ? "il tuo voto" : p ? "" : "non accusi nessuno"))
             .appendTo(box);
     });
     $("#conferma-voto").prop("disabled", c_s.voto === undefined || c_bloccato())
