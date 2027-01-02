@@ -1182,19 +1182,14 @@ function c_occhio_di_caratteri(iride, dx, dy, apertura) {
 
 // un passo ogni 90 millisecondi: l'occhio si muove
 function c_avvia_terminale() {
-    var occhio = $("#comunicato .com-occhio"), caso = c_generatore(1984), passo = 0;
+    var occhio = $("#comunicato .com-occhio").removeData("posa"), passo = 0;
     function guarda() {
         if (!c_occhi) return;
         var t = passo % 78; // circa 7 secondi
         var posa = t < 14 ? "centro" : t === 14 || t === 16 ? "meta" : t === 15 ? "chiuso" : t < 38 ? "alto" : t < 60 ? "basso"
             : t === 60 || t === 62 ? "meta" : t === 61 ? "chiuso" : "centro";
-        // qualche carattere cambia sempre: il segnale è vivo
-        var lettere = c_occhi[posa].split("");
-        for (var i = 0; i < 40; i++) {
-            var k = Math.floor(caso() * lettere.length);
-            if (lettere[k] !== " " && lettere[k] !== "\n") lettere[k] = caso() < .5 ? "0" : "1";
-        }
-        occhio.text(lettere.join(""));
+        if (occhio.data("posa") === posa) return; // si ridisegna solo quando lo sguardo cambia
+        occhio.data("posa", posa).text(c_occhi[posa]);
     }
     guarda();
     if (c_senza_movimento()) return;
