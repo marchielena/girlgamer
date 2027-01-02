@@ -24,10 +24,12 @@
 
     --font-titoli: "VT323", monospace;
     --font-testo: "Share Tech Mono", monospace;
+    --font-macchina: "Special Elite", "Courier New", monospace;   /* i documenti di carta */
 }
 
 @font-face { font-family: "VT323"; src: url("../fonts/VT323-Regular.ttf"); }
 @font-face { font-family: "Share Tech Mono"; src: url("../fonts/ShareTechMono-Regular.ttf"); }
+@font-face { font-family: "Special Elite"; src: url("../fonts/SpecialElite-Regular.ttf"); }
 
 /* ---------------- BASE ---------------- */
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -368,88 +370,202 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 #corpo-bigliettini li.nuovo { border-left: 6px solid var(--verde); background: var(--riquadro-alto); }
 .quadrato { display: inline-block; width: 16px; height: 16px; margin-right: 6px; vertical-align: -2px; }
 
-/* il quaderno delle scelte, aperto sulla scrivania: è lo stesso della scena Obbedire.
-   Le linee a mano libera sono bordi con angoli irregolari (--mano) */
-#scrivania { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; display: none; }
+/* il quaderno delle scelte: un dossier sulla scrivania. Tre oggetti di carta appoggiati sul
+   quaderno; quello scelto va sulla pagina destra e i suoi campi (#dettagli) gli stanno sopra.
+   Le texture sono in img/quaderno/. Le linee a mano libera sono bordi irregolari (--mano) */
+#scrivania { position: absolute; inset: 0; pointer-events: none; display: none; background: url("../img/quaderno/scrivania.webp") 0 0 / 100% 100%; }
 .p-quaderno #scrivania { display: block; }
 #finestra-cella.p-quaderno { position: relative; width: 1640px; height: 900px; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; }
-.p-quaderno > header { position: absolute; right: 34px; top: 30px; z-index: 2; }
+.p-quaderno > header { position: absolute; right: 30px; top: 28px; z-index: 6; }
 .p-quaderno > header h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.p-quaderno .chiudi-pannello { width: 54px; height: 54px; min-height: 0; padding: 0; border: 0; background: none; color: #1c2420; font-size: 32px; }
+.p-quaderno .chiudi-pannello { width: 54px; height: 54px; min-height: 0; padding: 0; border: 0; background: none; color: #1c2420; font: 38px/1 var(--font-macchina); }
 .p-quaderno .chiudi-pannello:hover { background: rgba(28,36,32,.14); color: #1c2420; }
-#corpo-quaderno { --inchiostro: #1c2420; --rosso-penna: #96291b; --mano: 255px 18px 225px 18px/18px 225px 18px 255px; position: relative; display: flex; overflow: visible; color: var(--inchiostro); }
-#foglio-scelte { position: absolute; inset: 0; width: 100%; height: 100%; }
-.pagina { position: relative; flex: 0 0 820px; min-width: 0; height: 900px; display: flex; flex-direction: column; gap: 10px; }
-.pagina:nth-of-type(1) { padding: 62px 60px 30px 110px; }
-.pagina:nth-of-type(2) { padding: 42px 50px 44px 62px; overflow: auto; }
-.pagina .etichetta, .pagina label { color: #2f4a3b; font-size: 19px; }
-.pagina .btn { min-height: 0; background: none; border: 0; border-radius: 0; color: var(--inchiostro); }
-.pagina button:focus-visible, .pagina input:focus-visible, .p-quaderno .chiudi-pannello:focus-visible { outline: 3px solid #0b5cd6; outline-offset: 2px; }
-.pagina .pallino { border: 1px solid var(--inchiostro); }
+#corpo-quaderno { --inchiostro: #1c2420; --rosso-penna: #8f2216; --mano: 255px 18px 225px 18px/18px 225px 18px 255px; position: relative; flex: none; width: 1640px; height: 900px; color: var(--inchiostro); font-family: var(--font-macchina); }
+#foglio-scelte { position: absolute; left: -40px; top: -40px; width: 1720px; height: 980px; background: url("../img/quaderno/quaderno.webp?v=2") 0 0 / 100% 100%; pointer-events: none; }
+/* la penna dimenticata sul quaderno */
+#corpo-quaderno::after { content: ""; position: absolute; left: 30px; top: 612px; width: 480px; height: 480px; background: url("../img/penna.webp") 0 0 / 100%; transform: rotate(-34deg); pointer-events: none; z-index: 1; }
+.titolo-scelte { position: absolute; left: 112px; top: 36px; font-size: 28px; color: #33271a; }
+#corpo-quaderno button:focus-visible, #corpo-quaderno input:focus-visible, .p-quaderno .chiudi-pannello:focus-visible { outline: 4px solid #0b5cd6; outline-offset: 3px; }
+#corpo-quaderno .pallino { border: 1px solid var(--inchiostro); }
+#corpo-quaderno .btn { min-height: 0; background: none; border: 0; border-radius: 0; color: var(--inchiostro); }
 
-/* le tre azioni scritte a penna */
-#azioni { display: flex; flex-direction: column; gap: 22px; margin-top: 14px; }
-#azioni .btn { position: relative; width: 620px; padding: 8px 14px 10px; text-align: left; }
-#azioni svg { display: block; width: 510px; height: 124px; overflow: visible; fill: none; stroke: var(--inchiostro); stroke-width: 4.6; stroke-linecap: round; stroke-linejoin: round; }
-#azioni .btn span { display: block; margin-top: 8px; padding-left: 22px; font-size: 22px; line-height: 1.2; }
-#azioni .btn:hover:not(:disabled) { background: rgba(28,36,32,.09); }
-#azioni .cerchio { display: none; stroke: var(--rosso-penna); stroke-width: 5; stroke-dasharray: 1; }
-#azioni .btn[aria-pressed="true"] .cerchio { display: block; animation: cerchia .45s ease-out; }
-@keyframes cerchia { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-#azioni .barra { display: none; }
-#azioni .spenta .barra { display: block; }
-#azioni .spenta svg { opacity: .5; }
-#azioni .btn:disabled { color: #3c443d; }
-/* la penna appoggiata in fondo alla pagina */
-.pagina:nth-of-type(1)::after { content: ""; position: absolute; left: 190px; top: 578px; width: 480px; height: 480px; background: url("../img/penna.webp") 0 0 / 100%; transform: rotate(-38deg); pointer-events: none; }
+/* ---- i tre oggetti ----
+   --l e --a: misura piena; --x e --y: centro; --s: scala; --r: rotazione */
+.reperto { --su: 1; --drizza: 1; position: absolute; left: 0; top: 0; z-index: 2; width: var(--l); height: var(--a); padding: 0; border: 0; background: none; color: var(--inchiostro); font-family: var(--font-macchina); text-align: left; cursor: pointer;
+    transform: translate(calc(var(--x) - var(--l) / 2), calc(var(--y) - var(--a) / 2)) rotate(calc(var(--r) * var(--drizza))) scale(calc(var(--s) * var(--su)));
+    transition: transform .4s cubic-bezier(.3,.7,.3,1); }
+.reperto[data-azione="obbedire"] { --l: 600px; --a: 690px; --x: 455px; --y: 468px; --s: .94; --r: -4deg; }
+.reperto[data-azione="passare"] { --l: 730px; --a: 710px; --x: 1068px; --y: 302px; --s: .63; --r: 3.5deg; }
+.reperto[data-azione="ricostruire"] { --l: 720px; --a: 500px; --x: 1236px; --y: 592px; --s: .74; --r: -3.5deg; }
+/* uno è scelto: gli altri due si raccolgono a sinistra (in alto e in basso) */
+#corpo-quaderno[data-scelta="passare"] [data-azione="obbedire"],
+#corpo-quaderno[data-scelta="ricostruire"] [data-azione="obbedire"] { --x: 415px; --y: 268px; --s: .52; --r: -4deg; }
+#corpo-quaderno[data-scelta="obbedire"] [data-azione="passare"] { --x: 430px; --y: 270px; --s: .53; --r: 3deg; }
+#corpo-quaderno[data-scelta="ricostruire"] [data-azione="passare"] { --x: 468px; --y: 654px; --s: .53; --r: 3deg; }
+#corpo-quaderno[data-scelta="obbedire"] [data-azione="ricostruire"],
+#corpo-quaderno[data-scelta="passare"] [data-azione="ricostruire"] { --x: 462px; --y: 650px; --s: .62; --r: -3deg; }
+#corpo-quaderno .reperto[aria-pressed="true"] { --x: 1225px; --y: 425px; --s: 1; --r: -1deg; z-index: 3; cursor: default; }
+#corpo-quaderno [data-azione="ricostruire"][aria-pressed="true"] { --y: 330px; }
+.reperto:disabled { cursor: default; }
+.reperto.spenta { cursor: not-allowed; }
+/* sollevato: un poco più grande e più dritto, con l'ombra lunga */
+.reperto[aria-pressed="false"]:enabled:hover, .reperto[aria-pressed="false"]:focus-visible { --su: 1.045; --drizza: .35; z-index: 4; }
+#corpo-quaderno .reperto:focus-visible { outline-width: calc(4px / var(--s)); }
 
-#dettagli-vuoto { text-align: center; margin: 250px 0 0; font-size: 26px; }
-#dettagli-vuoto .floppy { width: 150px; margin: -60px auto 26px; }
-.pagina .floppy { display: block; width: 66px; margin: 0 auto 4px; filter: drop-shadow(3px 5px 3px rgba(0,0,0,.45)); }
+.arte { position: absolute; inset: 0; display: block; }
+.reperto.spenta .arte { filter: brightness(.56) saturate(.45); }
+.arte > * { position: absolute; display: block; }
+.arte .fondo-reperto { left: 0; top: 0; width: 100%; height: 100%; filter: drop-shadow(4px 8px 7px rgba(0,0,0,.55)); }
+.reperto[aria-pressed="false"]:enabled:hover .fondo-reperto, .reperto[aria-pressed="false"]:focus-visible .fondo-reperto { filter: drop-shadow(14px 26px 18px rgba(0,0,0,.5)) brightness(1.04); }
+.scrittura svg { display: block; height: 100%; width: auto; overflow: visible; fill: none; stroke: #172230; stroke-width: 4.8; stroke-linecap: round; stroke-linejoin: round; }
 
-/* a chi passi: l'anello delle celle schizzato a mano */
-#anello { position: relative; height: 270px; flex: none; }
+/* il modulo del Partito: stampa rossa e nera */
+.mod-testa { left: 30px; right: 30px; top: 26px; padding-bottom: 6px; border-bottom: 3px double #2a2418; text-align: center; font-size: 22px; text-transform: uppercase; }
+.mod-titolo { left: 20px; right: 20px; top: 72px; text-align: center; font-size: 46px; line-height: 1.08; text-transform: uppercase; color: var(--rosso-penna); }
+.mod-numero { left: 40px; top: 186px; padding: 2px 12px; border: 3px solid var(--rosso-penna); color: var(--rosso-penna); font-size: 24px; transform: rotate(-5deg); opacity: .88; }
+.casella { border: 2px solid rgba(42,36,24,.75); padding: 4px 10px; font-size: 18px; text-transform: uppercase; color: #3d3322; }
+.cas-detenuto { left: 30px; top: 240px; width: 364px; height: 92px; }
+.cas-colore { left: 392px; top: 240px; width: 178px; height: 92px; }
+.cas-scelta { left: 30px; top: 330px; width: 540px; height: 130px; }
+.cas-scelta .scrittura { display: block; height: 82px; margin: 8px 0 0 70px; }
+.cas-riceve { left: 30px; top: 458px; width: 540px; height: 104px; }
+.cas-detenuto::after, .cas-colore::after, .cas-riceve::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 14px; border-bottom: 2px dotted rgba(42,36,24,.6); }
+.cas-firma { left: 30px; top: 586px; width: 340px; height: 74px; border-width: 0 0 2px; }
+.sigillo { left: 398px; top: 530px; width: 158px; height: 158px; fill: none; stroke: var(--rosso-penna); stroke-width: 4; transform: rotate(-14deg); opacity: .8; mix-blend-mode: multiply; }
+.sigillo .muto { stroke: none; }
+.sigillo text { font: 15px var(--font-macchina); fill: var(--rosso-penna); stroke: none; }
+.sigillo .pieno { fill: var(--rosso-penna); }
+.graffetta { left: 518px; top: -22px; width: 40px; height: 112px; fill: none; stroke: #6d736c; stroke-width: 4.5; stroke-linecap: round; transform: rotate(9deg); filter: drop-shadow(2px 3px 1px rgba(0,0,0,.5)); }
+[aria-pressed="true"] .cas-detenuto::after, [aria-pressed="true"] .cas-colore::after, [aria-pressed="true"] .cas-riceve::after { display: none; }
+
+/* la busta: lembo aperto, i floppy che spuntano, indirizzo e francobollo */
+.spunta { left: 24px; right: 24px; top: 62px; height: 140px; }
+.spunta .floppy { position: absolute; width: 104px; top: 0; filter: drop-shadow(2px 3px 2px rgba(0,0,0,.5)); }
+.spunta .floppy:nth-child(1) { left: 26px; top: 12px; transform: rotate(-14deg); }
+.spunta .floppy:nth-child(2) { right: 30px; top: 6px; transform: rotate(12deg); }
+.spunta .floppy:nth-child(3) { left: 108px; top: 30px; transform: rotate(5deg); }
+.spunta .floppy:nth-child(4) { right: 118px; top: 34px; transform: rotate(-7deg); }
+.spunta .floppy:nth-child(5) { left: 300px; top: 40px; transform: rotate(3deg); }
+.reperto[data-azione="passare"] .scrittura { left: 0; right: 0; top: 220px; height: 128px; display: flex; justify-content: center; }
+.indirizzo { left: 190px; top: 390px; width: 430px; }
+.indirizzo i { display: block; height: 62px; padding-top: 24px; border-bottom: 3px dotted rgba(40,26,10,.6); font-style: normal; font-size: 30px; color: #2b1c0c; }
+.francobollo { right: 30px; top: 184px; width: 190px; height: 134px; fill: none; stroke: #5a1a10; stroke-width: 3; transform: rotate(4deg); }
+.francobollo .bollo { fill: #e2d5ac; stroke: #b39d6c; stroke-width: 5; stroke-dasharray: 3 5; }
+.francobollo text { font: 16px var(--font-macchina); fill: #5a1a10; stroke: none; text-anchor: middle; }
+.francobollo .posta { stroke: #23201a; stroke-width: 2.5; opacity: .6; }
+/* sul lembo ci sta il nome: i floppy al centro scendono nella busta */
+[aria-pressed="true"] .spunta .floppy:nth-child(4) { right: 100px; top: 72px; }
+[aria-pressed="true"] .spunta .floppy:nth-child(5) { display: none; }
+/* scelta: il nome sale sul lembo e lascia il posto all'indirizzo vero */
+[aria-pressed="true"] .indirizzo, [aria-pressed="true"] .francobollo { display: none; }
+#corpo-quaderno [data-azione="passare"][aria-pressed="true"] .scrittura { top: 34px; height: 104px; }
+
+/* la foto strappata: il nome è la didascalia scritta a penna */
+.reperto[data-azione="ricostruire"] .scrittura { left: 28px; top: 418px; height: 66px; }
+.scotch { width: 170px; height: 52px; }
+.scotch.primo { left: -42px; top: 6px; transform: rotate(-38deg); }
+.scotch.secondo { right: -46px; bottom: 22px; transform: rotate(-44deg); }
+
+/* targhetta in stile gioco: compare sollevando l'oggetto. Resta dritta e della stessa misura */
+.targhetta, .cartellino { position: absolute; left: 50%; display: block; transform-origin: 50% 100%; pointer-events: none; }
+.targhetta { bottom: 14px; width: 390px; padding: 10px 16px 12px; background: rgba(4,11,8,.95); border: 2px solid var(--verde); box-shadow: 0 8px 18px rgba(0,0,0,.6); color: var(--testo); text-align: center; opacity: 0;
+    transform: translateX(-50%) rotate(calc(-1 * var(--r) * var(--drizza))) scale(calc(1 / (var(--s) * var(--su)))); }
+.reperto[data-azione="ricostruire"] .targhetta { bottom: 130px; }   /* lascia leggere il nome sotto la foto */
+.targhetta em { display: block; font: 30px/1.1 var(--font-titoli); color: var(--verde); text-transform: uppercase; }
+.targhetta .spiega { display: block; margin-top: 4px; font: 20px/1.2 var(--font-testo); }
+.reperto[aria-pressed="false"]:enabled:hover .targhetta, .reperto[aria-pressed="false"]:focus-visible .targhetta { opacity: 1; }
+
+/* il cartellino legato con lo spago: dice perché l'oggetto è spento */
+.cartellino { display: none; top: 40%; width: 310px; transform: translateX(-50%) rotate(calc(-6deg - var(--r))) scale(calc(1 / var(--s))); filter: drop-shadow(3px 7px 5px rgba(0,0,0,.6)); }
+.cartellino::before { content: ""; position: absolute; left: -46px; top: -30px; width: 78px; height: 60px; border: solid #8f2216; border-width: 0 0 3px 0; border-radius: 0 0 20px 70%; transform: rotate(24deg); z-index: 1; }
+.cartellino::after { content: ""; position: absolute; left: 20px; top: 50%; width: 18px; height: 18px; margin-top: -9px; border-radius: 50%; background: #2a2016; box-shadow: 0 0 0 4px #b08c5a; }
+.perche { display: block; padding: 16px 16px 16px 52px; background: #dcc89a url("../img/quaderno/striscia.webp") 50% 50% / 130% 160%; clip-path: polygon(11% 0, 100% 0, 100% 100%, 11% 100%, 0 72%, 0 28%); font: 22px/1.25 var(--font-macchina); color: #23180b; }
+.reperto.spenta .cartellino { display: block; }
+.reperto[data-azione="passare"] .cartellino { top: 62%; }   /* sotto il nome scritto sulla busta */
+
+/* ---- i campi sopra l'oggetto scelto (stesso posto e stessa inclinazione) ---- */
+#dettagli { position: absolute; z-index: 5; transform: rotate(-1deg); }
+[data-scelta="obbedire"] #dettagli { left: 925px; top: 80px; width: 600px; height: 690px; }
+[data-scelta="passare"] #dettagli { left: 860px; top: 70px; width: 730px; height: 710px; }
+[data-scelta="ricostruire"] #dettagli { left: 865px; top: 80px; width: 720px; height: 712px; transform-origin: 360px 250px; }
+@keyframes appoggia { from { opacity: 0; } to { opacity: 1; } }
+
+#dettagli-vuoto p { position: absolute; animation: appoggia .2s .3s both; }
+#dettagli-vuoto .v-nome { left: 44px; top: 268px; width: 338px; font-size: 27px; line-height: 1.05; overflow-wrap: anywhere; }
+#dettagli-vuoto .v-colore { left: 404px; top: 272px; width: 160px; display: flex; align-items: center; font-size: 22px; }
+#dettagli-vuoto .v-riceve { left: 44px; top: 482px; width: 370px; display: flex; align-items: center; gap: 16px; font-size: 24px; line-height: 1.2; }
+#dettagli-vuoto .floppy { width: 68px; flex: none; filter: drop-shadow(2px 4px 3px rgba(0,0,0,.45)); }
+#dettagli-vuoto .v-firma { left: 62px; top: 614px; width: 300px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 30px; font-style: italic; color: #172230; transform: rotate(-3deg); }
+
+/* a chi passi: l'etichetta incollata sulla busta con l'anello schizzato a mano */
+#dettagli-passare { position: absolute; left: 35px; top: 172px; width: 660px; height: 306px; padding: 6px 0 0; background: url("../img/quaderno/striscia.webp") 0 0 / 100% 100%; filter: drop-shadow(2px 4px 4px rgba(0,0,0,.45)); animation: appoggia .2s .3s both; }
+#dettagli-passare > .etichetta { position: absolute; left: 20px; top: 8px; font-size: 22px; color: var(--rosso-penna); }
+#anello { position: relative; height: 250px; margin-top: 20px; }
 #anello svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--inchiostro); stroke-width: 3; opacity: .55; }
 #anello .celle { position: absolute; inset: 0; }
-#anello .cellina { background: #d3cba9; border: 2px solid rgba(28,36,32,.5); border-radius: var(--mano); color: var(--inchiostro); }
-#anello .cellina.vicino { border: 3px solid var(--inchiostro); background: #e9e2c6; }
+#anello .cellina { min-height: 0; padding-top: 2px; padding-bottom: 2px; background: #d6caa2; border: 2px solid rgba(28,36,32,.5); border-radius: var(--mano); color: var(--inchiostro); font-size: 20px; line-height: 1.1; }
+#anello .cellina.vicino { border: 3px solid var(--inchiostro); background: #efe6c6; }
 #anello .cellina.io { border-style: dashed; border-color: var(--inchiostro); }
-#anello button.cellina:hover:not(:disabled) { background: #f7f2dd; border-color: var(--inchiostro); }
-#anello button.cellina[aria-pressed="true"] { border: 4px solid var(--rosso-penna); background: #f7f2dd; color: var(--inchiostro); }
+#anello button.cellina:hover:not(:disabled) { background: #fbf5de; border-color: var(--inchiostro); }
+#anello button.cellina[aria-pressed="true"] { border: 5px solid var(--rosso-penna); background: #fbf5de; color: var(--inchiostro); }
 #anello .occhio { color: var(--inchiostro); right: -24px; }
 /* nomi lunghi: vanno a capo, non si tagliano */
-#anello .cellina:not(.torre) { width: 220px; }
-#anello .cellina .testi span { max-width: 180px; white-space: normal; overflow-wrap: anywhere; }
+#anello .cellina:not(.torre) { width: 224px; }
+#anello .cellina .testi span { max-width: 184px; white-space: normal; overflow-wrap: anywhere; }
+#scelta-destinatario { position: absolute; left: 12px; right: 12px; bottom: 7px; text-align: center; font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* i floppy appoggiati sulla pagina */
-#inventario .lista { display: flex; gap: 8px; margin: 6px 0; }
-.gruppo { flex: 1; max-width: 170px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.gruppo .btn { padding: 6px 0 4px; font-size: 18px; border: 3px solid transparent; border-radius: var(--mano); }
-.gruppo .btn small { display: block; font-size: 17px; color: var(--rosso-penna); }
-.gruppo .aggiungi:hover:not(:disabled) { background: rgba(28,36,32,.09); border-color: rgba(28,36,32,.4); }
-.gruppo .aggiungi[aria-pressed="true"], .gruppo .aggiungi[aria-pressed="true"]:hover:not(:disabled) { background: none; border-color: var(--rosso-penna); color: var(--inchiostro); }
-.gruppo .togli { min-height: 30px; font-size: 17px; padding: 0; text-decoration: underline; text-underline-offset: 3px; }
-.gruppo .togli:hover:not(:disabled) { background: rgba(28,36,32,.09); }
-.spazi { display: flex; gap: 22px; margin: 12px 0; }
-.spazi > * { width: 170px; height: 140px; }
-.spazi .vuoto { border: 3px dashed rgba(28,36,32,.6); border-radius: var(--mano); display: flex; align-items: center; justify-content: center; font-size: 34px; }
-.pagina .spazi .btn { padding: 8px; border: 3px solid var(--inchiostro); border-radius: var(--mano); }
-.pagina .spazi .btn:hover:not(:disabled) { background: rgba(28,36,32,.09); }
-.avviso { font-size: 20px; }
+/* i floppy da infilare */
+#inventario { position: absolute; animation: appoggia .2s .3s both; }
+#inventario > .etichetta { width: max-content; color: var(--inchiostro); margin: 0 auto; padding: 0 12px; background: #e6dab2; font-size: 20px; box-shadow: 1px 2px 3px rgba(0,0,0,.35); }
+#inventario .lista { display: flex; justify-content: center; align-items: flex-start; gap: 8px; margin-top: 4px; }
+#inventario .lista > p { font-size: 22px; padding: 2px 12px; background: #e6dab2; }
+.gruppo { flex: 1; max-width: 150px; min-width: 0; display: flex; flex-direction: column; align-items: center; }
+#corpo-quaderno .gruppo .btn { position: relative; font-size: 20px; line-height: 1.15; }
+#corpo-quaderno .gruppo .aggiungi { width: 100%; padding: 3px 0; border: 3px solid transparent; border-radius: var(--mano); }
+#corpo-quaderno .gruppo .aggiungi > span { display: inline-block; padding: 0 4px; background: #e9deb8; font-size: 18px; white-space: nowrap; box-shadow: 1px 2px 2px rgba(0,0,0,.35); }
+#corpo-quaderno .gruppo .aggiungi:hover:not(:disabled) { background: rgba(255,244,205,.35); border-color: var(--inchiostro); }
+#corpo-quaderno .gruppo .aggiungi[aria-pressed="true"] { background: rgba(255,244,205,.4); border-color: var(--rosso-penna); }
+.gruppo .btn small { position: absolute; right: -6px; top: -8px; z-index: 1; padding: 1px 6px; background: var(--rosso-penna); color: #fbf1d4; font-size: 16px; transform: rotate(5deg); }
+.gruppo .floppy { display: block; width: 54px; margin: 0 auto 2px; filter: drop-shadow(2px 4px 3px rgba(0,0,0,.45)); }
+#corpo-quaderno .gruppo .togli { margin-top: 3px; padding: 1px 8px; background: #e9deb8; font-size: 18px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+#corpo-quaderno .gruppo .togli:hover { background: #fbf5de; }
+[data-scelta="passare"] #inventario { left: 35px; top: 484px; width: 660px; }
+[data-scelta="passare"] .gruppo .floppy { width: 44px; }
+[data-scelta="passare"] #inventario .lista { margin-top: 2px; }
+#corpo-quaderno[data-scelta="passare"] .gruppo .aggiungi { padding: 1px 0; }
 
-/* il bigliettino: una striscia di carta più chiara */
-.pagina input { height: 50px; background: #f4efdc; border: 0; border-radius: 0; color: var(--inchiostro); box-shadow: 2px 4px 6px rgba(0,0,0,.4); transform: rotate(-.4deg); }
-#conta-parole { white-space: nowrap; font-size: 18px; }
-#conta-parole.troppe { color: #8a1d10; font-weight: bold; }
+/* i tre pezzi strappati della foto, e sotto la striscia con i floppy */
+/* la comparsa sta sul contenitore: i floppy si ridisegnano a ogni click e lampeggerebbero */
+.spazi { animation: appoggia .2s .35s both; }
+.spazi > * { position: absolute; width: 170px; height: 140px; }
+.spazi > :nth-child(1) { left: 10px; top: 110px; }
+.spazi > :nth-child(2) { left: 540px; top: 60px; }
+.spazi > :nth-child(3) { left: 340px; top: 350px; }
+.spazi .vuoto { display: flex; align-items: center; justify-content: center; border: 3px dashed #33271a; border-radius: var(--mano); background: rgba(255,245,210,.25); font-size: 46px; }
+#corpo-quaderno .spazi .btn { display: flex; flex-direction: column; align-items: center; justify-content: center; border: 3px solid var(--inchiostro); border-radius: var(--mano); background: rgba(255,245,210,.4); font-size: 20px; }
+#corpo-quaderno .spazi .btn:hover:not(:disabled) { background: rgba(255,245,210,.8); }
+.spazi .floppy { width: 88px; filter: drop-shadow(3px 5px 3px rgba(0,0,0,.45)); }
+[data-scelta="ricostruire"] #inventario { left: 20px; top: 506px; width: 680px; height: 204px; padding-top: 10px; background: url("../img/quaderno/striscia.webp") 0 0 / 100% 100%; filter: drop-shadow(2px 5px 4px rgba(0,0,0,.45)); }
+[data-scelta="ricostruire"] #inventario > .etichetta { box-shadow: none; background: none; }
+.avviso { position: absolute; left: 30px; right: 30px; top: 678px; z-index: 1; text-align: center; font-size: 20px; color: var(--rosso-penna); animation: appoggia .2s .3s both; }
 
-/* conferma: un timbro rosso */
-.fondo-pagina { margin-top: auto; padding-top: 6px; display: flex; flex-direction: column; gap: 8px; }
-#corpo-quaderno .errore { position: static; width: auto; background: #f4efdc; border-color: #8a1d10; color: #8a1d10; }
-#blocco { text-align: center; font-size: 22px; }
-#corpo-quaderno .conferma { position: static; align-self: center; width: 420px; height: 68px; flex: none; border: 4px solid #6d1a10; border-radius: 8px; font: 40px/1 var(--font-titoli); text-transform: uppercase; letter-spacing: 3px; transform: rotate(-1.2deg); }
-#corpo-quaderno .conferma:not(:disabled) { background: var(--rosso-penna); color: #fbf5e0; box-shadow: 2px 4px 5px rgba(0,0,0,.4); }
-#corpo-quaderno .conferma:not(:disabled):hover { background: #b23524; }
-#corpo-quaderno .conferma:disabled { background: none; border: 3px dashed #5b5a48; color: #46493c; }
+/* il bigliettino: una striscia di carta */
+#dettagli-biglietto { position: absolute; left: 35px; top: 630px; width: 660px; height: 74px; padding: 3px 16px; background: url("../img/quaderno/striscia.webp") 0 0 / 100% 100%; filter: drop-shadow(2px 4px 4px rgba(0,0,0,.45)); animation: appoggia .2s .3s both; }
+#dettagli-biglietto label { display: block; font-size: 20px; line-height: 1.2; }
+#dettagli-biglietto .riga { display: flex; align-items: center; gap: 10px; }
+#dettagli-biglietto input { flex: 1; min-width: 0; height: 40px; padding: 0 8px; background: rgba(255,250,228,.75); border: 0; border-bottom: 2px solid var(--inchiostro); border-radius: 0; color: var(--inchiostro); font: 24px var(--font-macchina); }
+#conta-parole { white-space: nowrap; font-size: 20px; }
+#conta-parole.troppe { color: #8a1d10; text-decoration: underline; }
+
+/* conferma: un timbro rosso, con i messaggi accanto */
+.fondo-pagina { position: absolute; left: 866px; top: 798px; width: 728px; height: 76px; z-index: 6; display: flex; align-items: center; justify-content: flex-end; gap: 16px; }
+#corpo-quaderno .errore, #blocco { flex: 1; min-width: 0; padding: 6px 12px; background: #eee4c2; box-shadow: 2px 4px 6px rgba(0,0,0,.4); font-size: 20px; line-height: 1.2; text-align: center; }
+#corpo-quaderno .errore { position: static; width: auto; border: 3px solid #8a1d10; color: #8a1d10; }
+#corpo-quaderno .conferma { position: static; width: 340px; height: 72px; flex: none; padding: 0; border: 6px double var(--rosso-penna); border-radius: 9px 12px 8px 13px; font: 34px/1 var(--font-macchina); text-transform: uppercase; letter-spacing: 2px; transform: rotate(-2.2deg); }
+#corpo-quaderno .conferma:not(:disabled) { background: url("../img/quaderno/grana.webp"), var(--rosso-penna); border-color: #eddfb4; outline-color: #0b5cd6; color: #fbf1d4; box-shadow: 0 0 0 4px var(--rosso-penna), 3px 7px 9px rgba(0,0,0,.5); cursor: pointer; }
+#corpo-quaderno .conferma:not(:disabled):hover { background-color: #b02d1d; }
+#corpo-quaderno .conferma:disabled { background: rgba(238,228,194,.72); border: 4px dashed #6b3a2a; color: #5a3325; }
+#corpo-quaderno .conferma.inviata:disabled { border: 6px double var(--rosso-penna); color: var(--rosso-penna); }   /* il timbro è stato battuto */
 
 /* ---------------- S3 stanza del Guardiano ---------------- */
 #stanza { position: absolute; inset: 0; background: url("../img/stanza-guardiano.jpg?v=3") 0 0 / 1900px 1000px; }

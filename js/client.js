@@ -1736,7 +1736,7 @@ function c_disegna_quaderno(svg) {
     return foglio;
 }
 
-// ---------- Il quaderno delle scelte: lo stesso delle scene, aperto su due pagine ----------
+// ---------- Il quaderno delle scelte: i nomi delle azioni scritti a penna sugli oggetti ----------
 
 // le altre lettere del corsivo. "be", "so" ed "e" dopo una lettera che finisce in alto hanno un attacco diverso
 var c_ALTRE_LETTERE = {
@@ -1760,54 +1760,13 @@ var c_PAROLE = (function () {
     };
 })();
 
-// si disegna una volta sola: scrivania, pagine, spirale e le tre parole a penna
-(function () {
-    var tavolo = $("#scrivania")[0], carta = $("#foglio-scelte")[0];
-    function sfuma(dove, id, cx, cy, r, colori) {
-        var g = c_svg("radialGradient", { id: id, cx: cx, cy: cy, r: r }, c_svg("defs", {}, dove));
-        colori.forEach(function (s) { c_svg("stop", { offset: s[0], "stop-color": s[1] }, g); });
-    }
-    sfuma(tavolo, "scelte-lampada", "26%", "8%", "95%", [[0, "rgba(255,236,180,.16)"], [.5, "rgba(255,236,180,0)"], [1, "rgba(0,0,0,.55)"]]);
-    c_svg("rect", { width: 1900, height: 944, fill: "#2c241a" }, tavolo);
-    [88, 262, 449, 640, 812].forEach(function (y, i) {
-        c_svg("path", { d: "M0," + y + " C420," + (y - 22 + i * 7) + " 1100," + (y + 26 - i * 5) + " 1900," + (y - 8),
-            fill: "none", stroke: "#150f09", "stroke-width": 3, opacity: .7 }, tavolo);
-    });
-    c_svg("rect", { width: 1900, height: 944, fill: "url(#scelte-lampada)" }, tavolo);
-
-    sfuma(carta, "scelte-carta", "28%", "14%", "95%", [[0, "#ddd5b4"], [.6, "#cec5a2"], [1, "#b3aa86"]]);
-    var libro = "M14,16 C300,8 560,18 820,14 C1090,18 1360,8 1628,14 C1632,300 1622,600 1630,880 C1360,888 1080,878 820,882 C540,878 280,888 10,880 C18,600 8,300 14,16Z";
-    c_svg("path", { d: libro, transform: "translate(18,24)", fill: "#000", opacity: .45 }, carta);
-    c_svg("path", { d: libro, transform: "translate(7,9)", fill: "#8a8267", stroke: "#10130f", "stroke-width": 5 }, carta);
-    c_svg("path", { d: libro, fill: "url(#scelte-carta)", stroke: "#10130f", "stroke-width": 6 }, carta);
-    for (var r = 0; r < 18; r++) {
-        var y = 112 + r * 44;
-        c_svg("path", { d: "M22," + y + " C280," + (y - 3) + " 560," + (y + 2) + " 776," + y + "M866," + y + " C1100," + (y + 2) + " 1400," + (y - 3) + " 1618," + y,
-            fill: "none", stroke: "#4f6470", "stroke-width": 2, opacity: .17 }, carta);
-    }
-    c_svg("path", { d: "M84,18 C81,300 87,600 83,878", fill: "none", stroke: "#8a4a38", "stroke-width": 2.5, opacity: .5 }, carta);
-    // la piega e la spirale: due fori e un anello per volta
-    c_svg("path", { d: "M820,17V879", stroke: "#10130f", "stroke-width": 5 }, carta);
-    for (y = 50; y < 870; y += 50) {
-        c_svg("ellipse", { cx: 790, cy: y, rx: 9, ry: 11, fill: "#1b1710" }, carta);
-        c_svg("ellipse", { cx: 850, cy: y, rx: 9, ry: 11, fill: "#1b1710" }, carta);
-        var anello = "M790," + y + " C796," + (y - 20) + " 842," + (y - 22) + " 850," + y;
-        c_svg("path", { d: anello, fill: "none", stroke: "#0c0f0d", "stroke-width": 13, "stroke-linecap": "round" }, carta);
-        c_svg("path", { d: anello, fill: "none", stroke: "#8d948c", "stroke-width": 5, "stroke-linecap": "round" }, carta);
-    }
-
-    $("#azioni button").each(function () {
-        var parola = c_PAROLE[$(this).data("azione")], w = parola[0];
-        var svg = c_svg("svg", { viewBox: "-20 -90 460 112", "aria-hidden": "true" }, this);
-        $(svg).prependTo(this);
-        var penna = c_svg("g", { transform: "skewX(-8)" }, svg);
-        c_tratti_frase(parola[1]).forEach(function (d) { c_svg("path", { d: d }, penna); });
-        // il cerchio rosso della scelta e la riga che cancella un'azione impossibile
-        c_svg("path", { "class": "cerchio", pathLength: 1, d: "M" + w * .62 + ",-88 C" + w * .2 + ",-98 -22,-76 -20,-34 C-18,12 " + w * .3 + ",24 " + w * .6 + ",20 C" +
-            (w + 20) + ",14 " + (w + 34) + ",-14 " + (w + 24) + ",-46 C" + (w + 12) + ",-82 " + w * .7 + ",-96 " + w * .36 + ",-82" }, svg);
-        c_svg("path", { "class": "barra", d: "M-6,-24 C" + w * .3 + ",-34 " + w * .6 + ",-22 " + (w + 12) + ",-34" }, svg);
-    });
-})();
+// si scrivono una volta sola, ognuno sul suo oggetto (il resto del dossier è in index.html e css)
+$("#azioni button").each(function () {
+    var parola = c_PAROLE[$(this).data("azione")], w = parola[0];
+    var svg = c_svg("svg", { viewBox: "-20 -90 " + (w + 50) + " 112", "aria-hidden": "true" }, $(this).find(".scrittura")[0]);
+    var penna = c_svg("g", { transform: "skewX(-8)" }, svg);
+    c_tratti_frase(parola[1]).forEach(function (d) { c_svg("path", { d: d }, penna); });
+});
 
 // la base comune delle due scene: la cinepresa scende sul quaderno e si vede la pagina da vicino
 function c_apri_quaderno(scena, camera) {
@@ -2498,7 +2457,7 @@ function c_azione_valida() {
 function c_disegna_conferma_prigioniero() {
     var parole = conta_parole($("#biglietto").val());
     $("#conta-parole").text(parole + "/5 parole").toggleClass("troppe", parole > 5);
-    $("#conferma-prigioniero").prop("disabled", !c_azione_valida())
+    $("#conferma-prigioniero").prop("disabled", !c_azione_valida()).toggleClass("inviata", c_s.confermato || c_s.inviato)
         .text(c_s.confermato ? "Scelta inviata" : c_s.inviato ? "Invio…" : "Conferma");
 }
 
@@ -3135,12 +3094,12 @@ function c_disegna_cella() {
     // mini-anello
     var box = $("#anello .celle").empty();
     var vicini = c_vicini();
-    $("<div>").text("Torre").addClass("cellina torre").css({ left: "50%", top: "135px", width: "74px" }).appendTo(box);
+    $("<div>").text("Torre").addClass("cellina torre").css({ left: "50%", top: "125px", width: "74px" }).appendTo(box);
     c_posizioni_anello(c_s.anello, c_s.numero).forEach(function (pos) {
         var p = c_prigioniero(pos.numero);
         var vicino = vicini.indexOf(pos.numero) !== -1;
         var el = $(vicino ? "<button type='button'>" : "<div>").addClass("cellina")
-            .css({ left: (50 + pos.x * 35) + "%", top: (135 + pos.y * 105) + "px" })
+            .css({ left: (50 + pos.x * 35) + "%", top: (125 + pos.y * 94) + "px" })
             .attr("data-numero", pos.numero);
         var nome = p.nome, sotto = c_maiuscola(p.colore);
         if (pos.numero === c_s.numero) {
@@ -3190,24 +3149,35 @@ function c_disegna_cella() {
     $("#log-lasciapassare .chi").text(io.nome + " (" + c_maiuscola(io.colore) + ")");
     $("#log-lasciapassare .durata").text("solo round " + c_s.round);
 
-    // azioni: ognuna con la sua spiegazione, o il perché è spenta
+    // gli oggetti: ognuno con la sua spiegazione, o il perché è spento (sul cartellino)
     $("#azioni button").each(function () {
         var a = $(this).data("azione");
         var perche = c_perche_spenta(a);
         $(this).prop("disabled", !attivo || perche !== "").attr("aria-pressed", c_s.azione === a)
-            .toggleClass("spenta", scelta && perche !== "")
-            .find("span").text(scelta && perche ? perche : c_SPIEGA_AZIONI[a]);
+            .toggleClass("spenta", scelta && perche !== "");
+        $(this).find(".spiega").text(c_SPIEGA_AZIONI[a]);
+        $(this).find(".perche").text(scelta ? perche : "");
     });
+    // dalla busta spuntano i floppy che si hanno davvero, uno per colore
+    $("#azioni .spunta").empty().append(c_COLORI.filter(c_conta).map(function (c) { return c_floppy(c)[0]; }));
 
-    // dettagli
+    // dettagli: stanno sopra l'oggetto scelto
     var passare = scelta && c_s.azione === "passare";
     var ricostruire = scelta && c_s.azione === "ricostruire";
+    var obbedire = scelta && c_s.azione === "obbedire";
+    $("#corpo-quaderno").attr("data-scelta", scelta && c_s.azione || "nessuna");
+    $("#dettagli").prop("hidden", !(obbedire || passare || ricostruire));
     $("#dettagli-passare, #dettagli-biglietto").prop("hidden", !passare);
     $("#dettagli-ricostruire").prop("hidden", !ricostruire);
     $("#inventario").prop("hidden", !(passare || ricostruire));
-    $("#dettagli-vuoto").text(c_s.azione === "obbedire" ? "Obbedire: ricevi 1 frammento del tuo colore."
-        : "Scegli un'azione nella pagina a sinistra.").prop("hidden", passare || ricostruire);
-    if (c_s.azione === "obbedire") $("#dettagli-vuoto").prepend(c_floppy(io.colore));
+    // il modulo si compila da solo: nome, colore, cosa si riceve e, a scelta inviata, la firma
+    var modulo = $("#dettagli-vuoto").empty().prop("hidden", !obbedire);
+    if (obbedire) {
+        modulo.append($("<p class='v-nome'>").text(io.nome),
+            $("<p class='v-colore'>").append(c_pallino(io.colore), $("<span>").text(c_maiuscola(io.colore))),
+            $("<p class='v-riceve'>").append(c_floppy(io.colore), $("<span>").text("Ricevi 1 frammento del tuo colore.")),
+            c_s.inviato || c_s.confermato ? $("<p class='v-firma'>").text(io.nome) : "");
+    }
     $("#biglietto").prop("disabled", !attivo);
 
     var lista = c_lista_selezione();
