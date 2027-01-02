@@ -981,35 +981,27 @@ function c_chiudi_eventi() {
 
 //----------------------------------------------------------------------------------
 // FUNZIONI: il comunicato del round concluso (schermata "comunicato")
-// Il Prigioniero riceve un avviso del Partito, Guardiano e Spia una nota di servizio.
+// Il Prigioniero riceve un avviso del Partito, Guardiano e Spia una nota di servizio. Il terminale è lo stesso.
 // Leale e Informatore leggono lo stesso avviso, tranne la voce Condotta: il Partito ringrazia l'Informatore.
-
-// il Guardiano e la Spia usano lo stesso monitor del terminale: se ne fa una copia,
-// con nomi diversi per sfumature e ritagli (quelli di S3 valgono solo quando S3 si vede)
-$(".com-monitor").prepend(c_copia_monitor(".crt-scocca")).append(c_copia_monitor(".crt-vetro"));
-
-function c_copia_monitor(parte) {
-    return $("#finestra-torre " + parte)[0].outerHTML.replace(/(id="|url\(#|href="#)crt-/g, "$1com-crt-");
-}
 
 function c_ferma_comunicato() {
     clearInterval(c_intervallo_comunicato);
     c_intervallo_comunicato = null;
     clearInterval(c_intervallo_terminale);
     $("#com-uscita, #comunicato .com-disturbo").remove();
-    $("#comunicato .com-partito")[0].getAnimations().forEach(function (a) { a.cancel(); });
+    $("#comunicato .com-schermo")[0].getAnimations().forEach(function (a) { a.cancel(); });
     $("#comunicato").removeData("chiave");
-    $("#comunicato .com-righe, #comunicato .com-tabella, #com-voce").empty();
+    $("#comunicato .com-righe, #comunicato .com-nomi, #com-voce").empty();
 }
 
-// comincia un'altra fase: la trasmissione del Partito salta e sotto si rivede la cella.
+// comincia un'altra fase: la trasmissione salta e sotto si rivede la stanza.
 // Si anima una copia, che non ferma il gioco e non prende i click
 function c_chiudi_comunicato() {
     if (!$("#comunicato").data("chiave")) return;
     var uscita = null;
-    if (!$("#comunicato .com-partito").prop("hidden") && !c_senza_movimento()) {
+    if (!c_senza_movimento()) {
         uscita = $("<div id='com-uscita' aria-hidden='true'>")
-            .html($("#comunicato .com-partito")[0].outerHTML);
+            .html($("#comunicato .com-schermo")[0].outerHTML);
     }
     c_ferma_comunicato();
     if (!uscita) return;
@@ -1021,7 +1013,7 @@ function c_chiudi_comunicato() {
 // modo: "entra" (il segnale si aggancia) o "esce" (si perde)
 function c_interferenza(box, modo, durata) {
     var PASSI = Math.round(durata * 14), STRISCE = 12, caso = c_generatore(modo === "esce" ? 7 : 19);
-    var schermo = box.children(".com-partito"), disturbo = $("<div class='com-disturbo'>").appendTo(box);
+    var schermo = box.children(".com-schermo"), disturbo = $("<div class='com-disturbo'>").appendTo(box);
     // quanto segnale c'è a ogni passo, da 0 a 1
     function segnale(k) {
         var q = k / (PASSI - 1);
@@ -1088,70 +1080,41 @@ function c_trama_neve() {
 function c_disegna_comunicato() {
     var d = c_s.comunicato || {};
     var partito = c_s.ruolo !== "guardiano" && c_s.ruolo !== "spia";
-    var titolo = partito ? "COMUNICATO DEL PARTITO"
-        : (c_s.ruolo === "spia" ? "NOTA DI SERVIZIO" : "RAPPORTO DI TURNO") + " // ROUND " + (c_s.round - 1);
-    var righe = partito ? c_righe_partito(d) : c_s.ruolo === "spia" ? c_righe_spia(d) : c_righe_guardiano(d);
-    var chiave = JSON.stringify([partito, c_s.ruolo === "spia", titolo, righe]);
+    var spia = c_s.ruolo === "spia", round = c_s.round - 1;
+    var titolo = partito ? "COMUNICATO DEL PARTITO" : spia ? "NOTA DI SERVIZIO" : "RAPPORTO DI TURNO";
+    var righe = partito ? c_righe_partito(d) : (spia ? c_righe_spia(d) : c_righe_guardiano(d)).map(c_riga_servizio);
+    var chiave = JSON.stringify([partito, spia, round, righe]);
     if ($("#comunicato").data("chiave") === chiave) return;
     c_ferma_comunicato();
     $("#comunicato").data("chiave", chiave);
-    $("#comunicato .com-partito").prop("hidden", !partito);
-    $("#comunicato .com-cella").prop("hidden", !partito);
-    $("#comunicato .com-servizio").prop("hidden", partito);
+    $("#comunicato").find(".com-schermo, .com-stanza").toggleClass("servizio", !partito);
     $("#comunicato .com-titolo").text(titolo);
-    $("#comunicato .com-postazione").text(c_s.ruolo === "spia" ? "- postazione della Spia -" : "- terminale del Guardiano -");
-    if (partito) {
-        var destinatario = "Destinatario: " + c_prigioniero(c_s.numero).nome + ", cella " + c_nome_colore(c_s.numero) + ". Round " + (c_s.round - 1);
-        $("#comunicato .com-identita").text("> identità: " + c_prigioniero(c_s.numero).nome + ", cella " + c_nome_colore(c_s.numero));
-        $("#comunicato .com-lettura").text("> lettura condotta, round " + (c_s.round - 1));
-        c_avvia_terminale();
-        c_scrivi_partito(righe);
-        $("#com-voce").text(titolo + ". " + destinatario + ". " + righe.map(function (x) {
-            return (x.voce ? x.voce + ": " : "") + x.testo;
-        }).join(" ") + " Il Partito vede.");
-        if (c_senza_movimento()) return;
-        c_interferenza($("#comunicato"), "entra", .6);
-        return;
-    }
-    righe.forEach(function (r, i) {
-        var valore = $("<span class='com-valore'>");
-        if (r.celle.length) {
-            r.celle.forEach(function (n) {
-                var p = c_prigioniero(n);
-                valore.append($("<span class='com-nome'>").append(c_pallino(p.colore), $("<span>").text(p.nome)));
-            });
-        }
-        else valore.text(r.testo || "nessuno");
-        $("<li>").css("animation-delay", (0.15 + i * 0.15) + "s")
-            .append($("<span class='com-voce-nome'>").text(r.nome), "<i aria-hidden='true'></i>", valore)
-            .appendTo("#comunicato .com-tabella");
-    });
-    $("#com-voce").text(titolo + ". " + righe.map(function (r) {
-        return r.nome + ": " + (r.celle.map(function (n) { return c_prigioniero(n).nome; }).join(", ") || r.testo || "nessuno");
-    }).join(". ") + ".");
+    var chi = partito ? c_prigioniero(c_s.numero).nome + ", cella " + c_nome_colore(c_s.numero)
+        : spia ? "postazione della Spia" : "terminale del Guardiano";
+    $("#comunicato .com-connessione").text(partito ? "> connessione forzata" : "> Ministero, canale riservato");
+    $("#comunicato .com-identita").text((partito ? "> identità: " : "> accesso: ") + chi);
+    $("#comunicato .com-lettura").text((partito ? "> lettura condotta, round " : "> lettura turno, round ") + round);
+    if (partito) c_avvia_terminale();
+    else c_disegna_pianta(spia ? (d.spiata ? [d.spiata.cella] : []) : d.osservate || []);
+    c_scrivi_partito(righe);
+    $("#com-voce").text(titolo + ". " + (partito ? "Destinatario: " : "") + chi + ". Round " + round + ". " + righe.map(function (x) {
+        return (x.voce ? x.voce + ": " : "") + x.testo;
+    }).join(" ") + (partito ? " Il Partito vede." : ""));
+    if (!c_senza_movimento()) c_interferenza($("#comunicato"), "entra", .6);
 }
 
 // ---------- il terminale del Partito: l'occhio fatto di caratteri ----------
 
 var c_occhi = null; // l'occhio già trasformato in caratteri, in ogni posizione
 
-// disegna l'occhio in piccolo e sceglie per ogni quadratino un carattere più o meno fitto.
-// dx, dy: dove guarda; apertura: 1 aperto, 0 chiuso
-function c_occhio_di_caratteri(iride, dx, dy, apertura) {
+// fa disegnare qualcosa in piccolo (da -75 a 75, centro 0) e lo trasforma in caratteri:
+// per ogni quadratino ne sceglie uno più o meno fitto
+function c_in_caratteri(disegna) {
     var COLONNE = 104, RIGHE = 52, FITTI = " .:-=+*#%@";
     var tela = $("<canvas>").attr({ width: COLONNE * 4, height: RIGHE * 8 })[0], g = tela.getContext("2d");
     g.scale(tela.width / 150, tela.width / 150);
     g.translate(75, 75);
-    var sagoma = new Path2D("M-70,0 Q0," + -84 * apertura + " 70,0 Q0," + 84 * apertura + " -70,0 Z");
-    g.fillStyle = "#8a8a8a";
-    g.fill(sagoma);
-    g.save();
-    g.clip(sagoma);
-    g.drawImage(iride, dx - 36, dy - 36, 72, 72);
-    g.restore();
-    g.lineWidth = 5;
-    g.strokeStyle = "#fff";
-    g.stroke(sagoma);
+    disegna(g);
     var punti = g.getImageData(0, 0, tela.width, tela.height).data, testo = "";
     for (var r = 0; r < RIGHE; r++) {
         for (var c = 0; c < COLONNE; c++) {
@@ -1167,6 +1130,66 @@ function c_occhio_di_caratteri(iride, dx, dy, apertura) {
     return testo;
 }
 
+// dx, dy: dove guarda; apertura: 1 aperto, 0 chiuso
+function c_occhio_di_caratteri(iride, dx, dy, apertura) {
+    return c_in_caratteri(function (g) {
+        var sagoma = new Path2D("M-70,0 Q0," + -84 * apertura + " 70,0 Q0," + 84 * apertura + " -70,0 Z");
+        g.fillStyle = "#8a8a8a";
+        g.fill(sagoma);
+        g.save();
+        g.clip(sagoma);
+        g.drawImage(iride, dx - 36, dy - 36, 72, 72);
+        g.restore();
+        g.lineWidth = 5;
+        g.strokeStyle = "#fff";
+        g.stroke(sagoma);
+    });
+}
+
+// per Guardiano e Spia: il Panopticon dall'alto. Le celle guardate sono piene, e la torre le illumina
+function c_disegna_pianta(guardate) {
+    var celle = c_s.prigionieri, fetta = Math.PI * 2 / Math.max(1, celle.length), nomi = $("#comunicato .com-nomi").empty();
+    function inizio(k) { return -Math.PI / 2 + (k - .5) * fetta; }
+    $("#comunicato .com-occhio").text(c_in_caratteri(function (g) {
+        celle.forEach(function (p, k) {
+            var accesa = guardate.indexOf(p.numero) !== -1, da = inizio(k) + .05, a = inizio(k + 1) - .05;
+            g.beginPath();
+            g.arc(0, 0, 71, da, a);
+            g.arc(0, 0, 41, a, da, true);
+            g.closePath();
+            g.fillStyle = accesa ? "#d8d8d8" : "#242424";
+            g.fill();
+            g.lineWidth = 3;
+            g.strokeStyle = accesa ? "#fff" : "#8a8a8a";
+            g.stroke();
+            if (!accesa) return;
+            g.beginPath(); // il fascio di luce
+            g.moveTo(0, 0);
+            g.arc(0, 0, 37, da + .12, a - .12);
+            g.closePath();
+            g.fillStyle = "#5a5a5a";
+            g.fill();
+        });
+        g.beginPath(); // la torre
+        g.arc(0, 0, 15, 0, Math.PI * 2);
+        g.fillStyle = "#000";
+        g.fill();
+        g.lineWidth = 5;
+        g.strokeStyle = "#fff";
+        g.stroke();
+        g.beginPath();
+        g.arc(0, 0, 5, 0, Math.PI * 2);
+        g.fillStyle = "#fff";
+        g.fill();
+    }));
+    // i nomi stanno al centro di ogni cella: la griglia di caratteri è larga 618 e alta 572
+    celle.forEach(function (p, k) {
+        var ang = inizio(k + .5);
+        $("<span>").toggleClass("guardata", guardate.indexOf(p.numero) !== -1).append(c_pallino(p.colore), $("<b>").text(p.nome))
+            .css({ left: 161 + (75 + Math.cos(ang) * 56) / 150 * 618, top: 216 + (75 + Math.sin(ang) * 56) / 150 * 572 }).appendTo(nomi);
+    });
+}
+
 (function () {
     var iride = new Image();
     iride.onload = function () {
@@ -1175,7 +1198,7 @@ function c_occhio_di_caratteri(iride, dx, dy, apertura) {
             basso: c_occhio_di_caratteri(iride, 17, 7, 1), meta: c_occhio_di_caratteri(iride, 8, 3, .45),
             chiuso: c_occhio_di_caratteri(iride, 0, 0, .03)
         };
-        if (c_s.fase === "comunicato") $("#comunicato .com-occhio").text(c_occhi.centro);
+        if (c_s.fase === "comunicato" && c_e_prigioniero()) $("#comunicato .com-occhio").text(c_occhi.centro);
     };
     iride.src = "img/iride.png";
 })();
@@ -1199,8 +1222,8 @@ function c_avvia_terminale() {
 // le righe compaiono lettera dopo lettera, appena il segnale si è agganciato; in 4,5 secondi è tutto scritto.
 // La parte ancora da scrivere c'è già, invisibile: così le righe non si spostano
 function c_scrivi_partito(righe) {
-    // senza Linea aperta e senza Ordine c'è più spazio: caratteri più grandi
-    $("#comunicato .com-terminale").toggleClass("poche", !righe.some(function (x) { return x.voce === "Linea aperta" || x.voce === "Ordine"; }));
+    // con poche voci c'è più spazio: caratteri più grandi
+    $("#comunicato .com-terminale").toggleClass("poche", righe.length <= 5 || !righe.some(function (x) { return x.voce === "Linea aperta" || x.voce === "Ordine"; }));
     var pezzi = righe.map(function (x) {
         var testo = (x.segno ? x.segno + " " : "") + x.testo;
         var p = $("<p class='attesa'>").toggleClass("apertura", !x.voce)
@@ -1262,7 +1285,7 @@ function c_righe_partito(d) {
     if (typeof d.marchi === "number") riga("Marchi", d.marchi > 0 ? d.marchi + " a tuo carico." : "Nessuno a tuo carico.",
         "[X]".repeat(d.marchi) + "[ ]".repeat(Math.max(0, 2 - d.marchi)));
     if (d.memoria) riga("Memoria proibita", c_testo_parti(d.memoria),
-        "[" + "#".repeat(d.memoria.dopo) + ".".repeat(Math.max(0, d.memoria.totale - d.memoria.dopo)) + "]");
+        c_barra(d.memoria.dopo, d.memoria.totale));
     if (d.linea) {
         var chi = typeof d.linea.accusato === "number" ? c_prigioniero(d.linea.accusato).nome : null;
         riga("Linea aperta", chi === null || d.linea.esito === "nessuno" ? "Nessuna accusa. Il Partito ha ascoltato."
@@ -1307,8 +1330,17 @@ function c_testo_ordine(o) {
     return c_NOMI_ORDINI[o.tipo] + (typeof o.cella === "number" ? " sulla cella " + c_nome_colore(o.cella) : "");
 }
 
-// riga della tabella di servizio: un testo oppure una lista di celle (nomi col pallino)
-function c_voce_tabella(nome, testo, celle) { return { nome: nome, testo: testo || "", celle: celle || [] }; }
+// riga del rapporto di servizio: un testo oppure una lista di celle; segno: un disegno fatto di caratteri
+function c_voce_tabella(nome, testo, celle, segno) { return { nome: nome, testo: testo || "", celle: celle || [], segno: segno }; }
+
+// la stessa riga, pronta per il terminale
+function c_riga_servizio(r) {
+    var testo = r.celle.map(function (n) { return c_prigioniero(n).nome; }).join(", ") || r.testo || (/^(Cell|Azione)/.test(r.nome) ? "nessuna" : "nessuno");
+    return { voce: r.nome, testo: c_maiuscola(testo) + ".", segno: r.segno };
+}
+
+// una barra fatta di caratteri: [###...]
+function c_barra(pieni, totale) { return "[" + "#".repeat(pieni) + ".".repeat(Math.max(0, totale - pieni)) + "]"; }
 
 // le righe comuni a Guardiano e Spia
 function c_voce_linea(linea) {
@@ -1324,8 +1356,9 @@ function c_righe_guardiano(d) {
         c_voce_tabella("Celle osservate", "", d.osservate),
         c_voce_tabella("Movimenti dai sensori", "", d.sensori),
         c_voce_tabella("Vigilanza", v ? v.dopo + (v.dopo === 1 ? " punto" : " punti") +
-            (diff ? " (" + (diff > 0 ? "+" : "−") + Math.abs(diff) + ")" : "") : ""),
-        c_voce_tabella("Memoria", d.memoria ? c_testo_memoria(d.memoria) : ""),
+            (diff ? " (" + (diff > 0 ? "+" : "−") + Math.abs(diff) + ")" : "") : "", [],
+            v && c_s.vigilanzaIniziale <= 16 ? c_barra(v.dopo, c_s.vigilanzaIniziale || v.dopo) : ""),
+        c_voce_tabella("Memoria", d.memoria ? c_testo_memoria(d.memoria) : "", [], d.memoria && c_barra(d.memoria.dopo, d.memoria.totale)),
         c_voce_tabella("Messaggi spie", d.messaggi > 0 ? d.messaggi + ", da decifrare" : ""),
         c_voce_linea(d.linea),
         c_voce_tabella("Ordine emesso", d.ordine ? c_testo_ordine(d.ordine) : "")
@@ -1337,7 +1370,7 @@ function c_righe_spia(d) {
     return [
         c_voce_tabella("Cella spiata", "", s && typeof s.cella === "number" ? [s.cella] : []),
         c_voce_tabella("Azione vista", s ? c_NOMI_AZIONI[s.azione] : ""),
-        c_voce_tabella("Memoria", d.memoria ? c_testo_memoria(d.memoria) : ""),
+        c_voce_tabella("Memoria", d.memoria ? c_testo_memoria(d.memoria) : "", [], d.memoria && c_barra(d.memoria.dopo, d.memoria.totale)),
         c_voce_linea(d.linea),
         c_voce_tabella("Ordine in vigore", d.ordine ? c_testo_ordine(d.ordine) : "")
     ];

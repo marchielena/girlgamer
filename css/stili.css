@@ -993,17 +993,18 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 
 /* il terminale del Partito: a tutto palco, sopra la cella che si vede mentre il segnale si aggancia.
    È tutto fatto di caratteri, anche l'occhio */
-.com-cella { position: absolute; inset: 0; background: url("../img/stanza-prigioniero.jpg?v=2") 0 0 / 100% 100%; }
-.com-partito { position: absolute; inset: 0; background: radial-gradient(ellipse at 45% 50%, #06180f, #010603 75%); color: #8dffb9; }
+.com-stanza { position: absolute; inset: 0; background: url("../img/stanza-prigioniero.jpg?v=2") 0 0 / 100% 100%; }
+.com-schermo { position: absolute; inset: 0; background: radial-gradient(ellipse at 45% 50%, #06180f, #010603 75%); color: #8dffb9; }
 .com-occhio { position: absolute; left: 161px; top: 216px; font: 11px/11px var(--font-testo); color: #4dff90; text-shadow: 0 0 7px #19d765; }
 .com-terminale { position: absolute; left: 950px; top: 74px; width: 870px; height: 860px; display: flex; flex-direction: column; justify-content: center; font-family: var(--font-titoli); font-size: 36px; line-height: 1.06; text-shadow: 0 0 12px rgba(40,255,120,.6); }
+@keyframes com-riga { from { visibility: hidden; } }
 /* l'avvio: tre righe che compaiono una alla volta */
 .com-avvio { color: #43c87a; font-size: 30px; line-height: 1.15; }
 .com-avvio p { display: flex; gap: 12px; animation: com-riga .2s steps(1) backwards; }
 .com-avvio p:nth-child(2) { animation-duration: .45s; }
 .com-avvio p:nth-child(3) { animation-duration: .7s; }
 .com-avvio i { flex: 1; min-width: 30px; height: 24px; border-bottom: 3px dotted currentColor; opacity: .7; }
-.com-partito .com-titolo { align-self: flex-start; margin: 24px 0 20px; padding: 2px 14px 0; font-size: 56px; line-height: 1; letter-spacing: 2px; background: #8dffb9; color: #02140a; text-shadow: none; }
+.com-schermo .com-titolo { align-self: flex-start; margin: 24px 0 20px; padding: 2px 14px 0; font-size: 56px; line-height: 1; letter-spacing: 2px; background: #8dffb9; color: #02140a; text-shadow: none; }
 .com-righe { display: flex; flex-direction: column; gap: 10px; }
 .com-righe p { display: flex; gap: 20px; }
 .com-righe p.attesa { visibility: hidden; }
@@ -1012,6 +1013,13 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 /* round tranquillo: meno voci, caratteri più grandi */
 .poche .com-righe { gap: 22px; font-size: 44px; }
 .poche .com-righe b { width: 290px; }
+/* Guardiano e Spia: voci più lunghe, e i nomi sopra le celle del Panopticon */
+.servizio .com-righe b { width: 310px; }
+.com-stanza.servizio { background-image: url("../img/stanza-guardiano.jpg?v=3"); }
+.com-nomi span { position: absolute; display: flex; align-items: center; gap: 8px; max-width: 210px; padding: 3px 10px; transform: translate(-50%, -50%); font-size: 20px; line-height: 1.2; background: #010603; border: 2px solid #2b7f4e; }
+.com-nomi b { font-weight: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.com-nomi .pallino { flex: none; width: 14px; height: 14px; margin: 0; }
+.com-nomi .guardata { background: #8dffb9; border-color: #8dffb9; color: #02140a; }
 .com-resto { visibility: hidden; }
 /* il cursore non occupa posto: le righe non vanno a capo diversamente mentre si scrive */
 .com-righe .cursore { width: 16px; height: 28px; margin: 0 -18px 0 2px; vertical-align: -3px; background: #8dffb9; }
@@ -1022,37 +1030,13 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 .com-disturbo { position: absolute; inset: 0; pointer-events: none; }
 .com-copia { mix-blend-mode: screen; opacity: .3; background: none; }
 /* il titolo pieno e il vetro restano fuori: sdoppiati diventerebbero un lampo colorato */
-.com-copia :is(.com-titolo, .com-vetro) { visibility: hidden; }
+.com-copia :is(.com-titolo, .com-vetro, .com-nomi) { visibility: hidden; }
 /* nelle copie l'avvio è già finito */
 :is(.com-copia, #com-uscita) .com-avvio p { animation: none; }
 .com-copia.rossa { filter: url(#com-solo-rosso); }
 .com-copia.azzurra { filter: url(#com-solo-azzurro); }
 .com-neve { position: absolute; inset: 0; background-size: 960px 520px; image-rendering: pixelated; mix-blend-mode: screen; }
 
-/* la nota di servizio: il monitor del terminale, stessa palette */
-.com-monitor {
-    --verde: #52fb92; --testo: #a9ffca; --testo-tenue: #6fdc9b; --linea: #2f9e62;
-    position: absolute; left: 250px; top: 100px; width: 1400px; height: 880px;
-    font-family: var(--font-titoli); line-height: 1.15; letter-spacing: .5px; color: var(--testo); text-shadow: 0 0 6px rgba(82,251,146,.45);
-}
-.com-monitor > svg { position: absolute; left: 0; top: 0; }
-.com-monitor > .crt-vetro { z-index: 2; pointer-events: none; }
-.com-testata { position: absolute; left: 200px; top: 76px; width: 1000px; text-align: center; font-size: 34px; line-height: 1; letter-spacing: 3px; color: var(--verde); }
-.com-testata b { display: block; font-weight: normal; }
-.com-testata span { display: block; margin-top: 4px; font-size: 22px; color: var(--testo-tenue); }
-.com-monitor h2 { position: absolute; left: 112px; top: 154px; width: 1176px; display: flex; align-items: center; gap: 14px; font-size: 34px; line-height: 1; color: var(--verde); }
-.com-monitor h2::before, .com-monitor h2::after { content: ""; height: 2px; background: var(--linea); }
-.com-monitor h2::before { width: 22px; }
-.com-monitor h2::after { flex: 1; }
-.com-tabella { position: absolute; left: 136px; top: 204px; width: 1128px; height: 540px; display: flex; flex-direction: column; justify-content: center; gap: 18px; font-size: 32px; }
-.com-tabella li { display: flex; align-items: flex-start; gap: 14px; animation: com-riga .01s backwards; }
-@keyframes com-riga { from { visibility: hidden; } }
-.com-voce-nome { flex: none; text-transform: uppercase; color: var(--testo-tenue); }
-.com-tabella li > i { flex: 1; min-width: 40px; height: 28px; border-bottom: 3px dotted var(--linea); }
-.com-valore { max-width: 720px; display: flex; flex-wrap: wrap; justify-content: flex-end; column-gap: 24px; text-align: right; overflow-wrap: anywhere; }
-.com-nome { white-space: nowrap; }
-.com-valore .pallino { text-shadow: none; }
-.com-piede { position: absolute; left: 136px; top: 758px; font-size: 22px; color: var(--testo-tenue); }
 
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }

@@ -10,7 +10,7 @@
         <script src="js/vendor/batur-2.0.3.js"></script>
 
         <!-- link al foglio di stile (le font sono in fonts/, dichiarate nel CSS) -->
-        <link rel="stylesheet" href="css/stili.css?v=103"/>
+        <link rel="stylesheet" href="css/stili.css?v=105"/>
     </head>
     <body>
     <!-- Tutto il gioco sta in un'area fissa di 1900 x 1000, poi scalata alla finestra -->
@@ -47,13 +47,14 @@
         <!-- Comunicato: il riassunto del round concluso, prima della scelta (client.js) -->
         <section id="comunicato" class="schermata" aria-label="Comunicato del round concluso">
             <p id="com-voce" class="solo-voce" role="status"></p>
-            <!-- Prigioniero: la trasmissione del Partito, che irrompe nella cella -->
-            <div class="com-cella" aria-hidden="true"></div>
-            <div class="com-partito" aria-hidden="true">
+            <!-- un terminale per tutti. Prigioniero: l'occhio del Partito; Guardiano e Spia: il Panopticon con le celle guardate -->
+            <div class="com-stanza" aria-hidden="true"></div>
+            <div class="com-schermo" aria-hidden="true">
                 <pre class="com-occhio"></pre>
+                <div class="com-nomi"></div>
                 <div class="com-terminale">
                     <div class="com-avvio">
-                        <p><span>&gt; connessione forzata</span><i></i>ok</p>
+                        <p><span class="com-connessione"></span><i></i>ok</p>
                         <p><span class="com-identita"></span><i></i>ok</p>
                         <p><span class="com-lettura"></span><i></i>ok</p>
                     </div>
@@ -61,15 +62,6 @@
                     <div class="com-righe"></div>
                 </div>
                 <div class="com-vetro"></div>
-            </div>
-            <!-- Guardiano e Spia: comunicazione di servizio sul monitor del terminale -->
-            <div class="com-servizio" aria-hidden="true">
-                <div class="com-monitor">
-                    <p class="com-testata"><b>MINISTERO // SERVIZIO INTERNO</b><span class="com-postazione"></span></p>
-                    <h2 class="com-titolo"></h2>
-                    <ul class="com-tabella"></ul>
-                    <p class="com-piede">&gt; in attesa del nuovo turno<i class="cursore"></i></p>
-                </div>
             </div>
         </section>
 
@@ -646,12 +638,12 @@
     </main>
 
         <!-- carica i file javascript -->
-        <script src="js/init.js?v=103"></script>
-        <script src="js/utilities.js?v=103"></script>
-        <script src="js/master.js?v=103"></script>
-        <script src="js/client.js?v=103"></script>
-        <script src="js/connect.js?v=103"></script>
+        <script src="js/init.js?v=105"></script>
+        <script src="js/utilities.js?v=105"></script>
+        <script src="js/master.js?v=105"></script>
+        <script src="js/client.js?v=105"></script>
+        <script src="js/connect.js?v=105"></script>
         <!-- SOLO TEST: togliere prima di pubblicare -->
-        <script src="js/prova.js?v=103"></script>
+        <script src="js/prova.js?v=105"></script>
     </body>
 </html>
