@@ -3986,7 +3986,7 @@ function c_disegna_conferma_guardiano() {
     }
     $("#conferma-guardiano").attr({ "aria-disabled": String(!pronta), "aria-label": "Pulsante rosso: " + (comando || "in attesa") })
         .toggleClass("richiamo", pronta && scelto)
-        .find(".comando").prop("hidden", !comando).find("b").text(comando);
+        .find(".comando").prop("hidden", !comando).find("b").text(comando.replace(": ", ":\n")); // su due righe: resta stretta sopra il pulsante
     $("#conferma-guardiano .cursore").prop("hidden", !pronta);
     var log = $("#log-conferma");
     log.find(".stato").text(pronta ? "pronto" : comando || "in attesa");
