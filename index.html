@@ -10,7 +10,7 @@
         <script src="js/vendor/batur-2.0.3.js"></script>
 
         <!-- link al foglio di stile (le font sono in fonts/, dichiarate nel CSS) -->
-        <link rel="stylesheet" href="css/stili.css?v=138"/>
+        <link rel="stylesheet" href="css/stili.css?v=139"/>
     </head>
     <body>
     <!-- Tutto il gioco sta in un'area fissa di 1900 x 1000, poi scalata alla finestra -->
@@ -370,8 +370,12 @@
                     </div>
                     <!-- il pavimento visto da vicino: l'ultimo foglietto al centro, i precedenti sparsi attorno -->
                     <div id="corpo-bigliettini" class="corpo-cella" hidden>
-                        <div id="bg-centro" aria-live="polite"></div>
-                        <div id="bg-sparsi"></div>
+                        <div id="bg-pila" aria-live="polite"></div>
+                        <div id="bg-frecce" hidden>
+                            <button type="button" id="bg-indietro" aria-label="Bigliettino precedente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3 5 12l12 9z"/></svg></button>
+                            <span id="bg-conta"></span>
+                            <button type="button" id="bg-avanti" aria-label="Bigliettino successivo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 3 12 9-12 9z"/></svg></button>
+                        </div>
                         <p id="bg-nessuno" hidden>Nessun bigliettino.</p>
                     </div>
                 </div>
@@ -689,12 +693,12 @@
     </main>
 
         <!-- carica i file javascript -->
-        <script src="js/init.js?v=138"></script>
-        <script src="js/utilities.js?v=138"></script>
-        <script src="js/master.js?v=138"></script>
-        <script src="js/client.js?v=138"></script>
-        <script src="js/connect.js?v=138"></script>
+        <script src="js/init.js?v=139"></script>
+        <script src="js/utilities.js?v=139"></script>
+        <script src="js/master.js?v=139"></script>
+        <script src="js/client.js?v=139"></script>
+        <script src="js/connect.js?v=139"></script>
         <!-- SOLO TEST: togliere prima di pubblicare -->
-        <script src="js/prova.js?v=138"></script>
+        <script src="js/prova.js?v=139"></script>
     </body>
 </html>

@@ -87,8 +87,8 @@ function c_stato_iniziale() {
         anello: [], ordineCelle: [], spie: [], memoria: 0, memoriaPrima: 0, ordine: null,
         // prigioniero
         inventario: [], marchi: 0, lasciapassare: false, bigliettini: [], nonLetti: 0,
-        // foglietti sul pavimento: indice di quello al centro, indici dei precedenti per posto, pagina
-        bigliettinoCentro: null, bigliettiniPosti: [], paginaBigliettini: 0,
+        // la pila dei foglietti: indice di quello in cima
+        bigliettinoCentro: null,
         azione: null, destinatario: null, selezione: {}, esitoTesto: "", occhi: null,
         // floppy usati in questo round, per le scene {colori, biglietto, destinatario, prima}
         usati: null,
@@ -200,11 +200,13 @@ $("#finestra-cella").on("click", ".chiudi-pannello", function () { c_chiudi_cell
 $("#finestra-cella").on("click", function (e) {
     if (e.target === this && c_s.pannelloCella === "bigliettini") c_chiudi_cella();
 });
-$("#bg-sparsi").on("click", ".bg-sparso", function () { c_scambia_bigliettino(Number($(this).data("posto"))); });
-$("#bg-sparsi").on("click", ".bg-altri", function () {
-    c_s.paginaBigliettini++;
-    c_disegna_bigliettini();
-    $("#bg-sparsi .bg-altri").focus();
+// la pila: le frecce (anche da tastiera) portano in cima il foglietto precedente o il successivo
+$("#bg-indietro").on("click", function () { c_sfoglia_bigliettini(-1); });
+$("#bg-avanti").on("click", function () { c_sfoglia_bigliettini(1); });
+$(document).on("keydown", function (e) {
+    if (c_s.pannelloCella !== "bigliettini" || !$("#o2").prop("hidden")) return;
+    if (e.key === "ArrowLeft") c_sfoglia_bigliettini(-1);
+    if (e.key === "ArrowRight") c_sfoglia_bigliettini(1);
 });
 
 // il terminale riapre la Linea aperta, la X di O2 la chiude
@@ -662,11 +664,10 @@ batur.onChangeReceived("aggiorna_lasciapassare", function (vero) {
 batur.onChangeReceived("ricevi_bigliettino", function (round, mittente, testo) {
     c_s.bigliettini.push({ round: round, mittente: mittente, testo: testo });
     c_s.nonLetti++;
-    // se il foglio è già aperto, il nuovo messaggio è subito letto e va al centro
+    // se il foglio è già aperto, il nuovo messaggio è subito letto e va in cima
     if (c_s.pannelloCella === "bigliettini") {
         c_s.daLeggere++;
         c_s.nonLetti = 0;
-        if (c_s.bigliettinoCentro !== null) c_s.bigliettiniPosti.push(c_s.bigliettinoCentro);
         c_s.bigliettinoCentro = c_s.bigliettini.length - 1;
     }
     else c_s.bigliettinoCentro = null;
@@ -2745,86 +2746,52 @@ function c_disegna_bigliettini() {
 
 // ---------- i foglietti sul pavimento ----------
 
-// posti fissi dei precedenti (centro x, centro y, rotazione), in ordine di riempimento:
-// attorno al foglio centrale, lontano dalla X
-var c_POSTI_BIGLIETTINI = [
-    [252, 140, 8], [1642, 585, -8], [1628, 144, 4], [250, 580, -6],
-    [268, 360, -3], [1650, 362, 3], [240, 802, 5], [1645, 804, -4],
-    [600, 116, -4], [1295, 834, 5], [1278, 114, 3], [605, 836, -5],
-    [940, 112, -2], [950, 838, 2]
-];
-var c_CENTRO_BIGLIETTINO = [950, 472, -2];
+// come sono appoggiati i foglietti sotto il primo (spostamento x, y, rotazione): si vedono solo i bordi
+var c_POSE_BIGLIETTINI = [[-30, -16, -6], [34, -22, 4], [-22, 14, 3], [26, 4, -5], [-44, 2, 1], [12, -34, -1]];
+var c_CIMA_BIGLIETTINO = [0, 0, -2];
 
+// la pila vista dall'alto: in cima quello scelto, sotto i precedenti in ordine, fino a cinque
 function c_disegna_pavimento() {
     if (c_s.pannelloCella !== "bigliettini") return;
     var n = c_s.bigliettini.length;
-    if (c_s.bigliettinoCentro === null && n) {
-        c_s.bigliettinoCentro = n - 1;
-        c_s.bigliettiniPosti = [];
-        for (var i = n - 2; i >= 0; i--) c_s.bigliettiniPosti.push(i);
-        c_s.paginaBigliettini = 0;
-    }
-    // se non è cambiato niente non si ridisegna: focus e lettore di schermo restano fermi
-    var firma = JSON.stringify([n, c_s.bigliettinoCentro, c_s.bigliettiniPosti, c_s.paginaBigliettini,
-        c_s.daLeggere, c_s.prigionieri]);
+    if (c_s.bigliettinoCentro === null && n) c_s.bigliettinoCentro = n - 1;
+    // se non è cambiato niente non si ridisegna
+    var firma = JSON.stringify([n, c_s.bigliettinoCentro, c_s.daLeggere, c_s.prigionieri]);
     var corpo = $("#corpo-bigliettini");
     if (corpo.data("firma") === firma) return;
     corpo.data("firma", firma);
 
-    var fuoco = corpo[0].contains(document.activeElement) && $(document.activeElement).attr("data-fuoco");
-    var centro = $("#bg-centro").empty(), sparsi = $("#bg-sparsi").empty();
+    var pila = $("#bg-pila").empty();
     $("#bg-nessuno").prop("hidden", n > 0);
+    $("#bg-frecce").prop("hidden", n < 2);
     if (!n) return;
-
-    var grande = c_foglietto_pavimento(c_s.bigliettinoCentro, true);
-    centro.append(grande);
-    c_adatta_bigliettino(grande);
-
-    // se sono più dei posti, l'ultimo posto diventa il mucchietto che li fa girare
-    var posti = c_s.bigliettiniPosti, quanti = c_POSTI_BIGLIETTINI.length;
-    var aPagine = posti.length > quanti;
-    var perPagina = aPagine ? quanti - 1 : quanti;
-    var pagine = Math.max(1, Math.ceil(posti.length / perPagina));
-    c_s.paginaBigliettini %= pagine;
-    var primo = c_s.paginaBigliettini * perPagina;
-    posti.slice(primo, primo + perPagina).forEach(function (indice, i) {
-        sparsi.append(c_foglietto_pavimento(indice, false, c_POSTI_BIGLIETTINI[i])
-            .attr({ "data-posto": primo + i, "data-fuoco": "foglio-" + i }));
-    });
-    if (aPagine) {
-        var p = c_POSTI_BIGLIETTINI[quanti - 1];
-        sparsi.append($("<button type='button' class='bg-altri' data-fuoco='altri'>")
-            .css({ left: p[0], top: p[1] })
-            .text("Altri foglietti · " + (c_s.paginaBigliettini + 1) + " di " + pagine));
+    for (var sotto = Math.min(n - 1, c_POSE_BIGLIETTINI.length - 1); sotto >= 0; sotto--) {
+        var foglio = c_foglietto_pavimento((c_s.bigliettinoCentro - sotto + n) % n, sotto);
+        pila.append(foglio);
+        c_adatta_bigliettino(foglio);
     }
-    if (fuoco) sparsi.find('[data-fuoco="' + fuoco + '"]').focus();
+    $("#bg-conta").text((c_s.bigliettinoCentro + 1) + " di " + n);
 }
 
-// un foglietto: quello grande al centro, o un pulsante piccolo in uno dei posti
-function c_foglietto_pavimento(indice, grande, posto) {
+function c_posa_bigliettino(posa) {
+    return "translate(-50%, -50%) translate(" + posa[0] + "px, " + posa[1] + "px) rotate(" + posa[2] + "deg)";
+}
+
+// un foglietto della pila: "sotto" dice quanti ne ha sopra
+function c_foglietto_pavimento(indice, sotto) {
     var m = c_s.bigliettini[indice];
     var p = c_prigioniero(m.mittente);
-    var colore = c_maiuscola(p.colore);
-    var nuovo = indice >= c_s.bigliettini.length - c_s.daLeggere;
-    var dove = posto || c_CENTRO_BIGLIETTINO;
-    var el = $(grande ? "<div>" : "<button type='button'>")
-        .addClass(grande ? "bg-grande" : "bg-sparso")
-        .addClass("carta-" + (indice % 3 + 1))
-        .css({ left: dove[0], top: dove[1] }).css("--r", dove[2] + "deg");
-    var testo = $("<span class='bg-testo'>").text(m.testo || "(nessuna parola)").toggleClass("vuoto", !m.testo);
-    var piede = $("<span class='bg-piede'>").append(c_pallino(p.colore));
-    if (grande) {
-        piede.append($("<span class='bg-nome'>").text("Da " + p.nome).attr("title", p.nome),
-            $("<span>").text("· " + colore),
-            $("<span class='bg-round'>").text("Round " + m.round));
-    } else {
-        piede.append($("<span>").text(colore + " · Round " + m.round));
-        el.attr("title", "Da " + p.nome + " (" + colore + ")");
-        el.attr("aria-label", (nuovo ? "Nuovo. " : "") + "Bigliettino da " + p.nome + " (" + colore + "), round " +
-            m.round + ": " + (m.testo || "nessuna parola"));
-    }
-    el.append($("<span class='bg-carta' aria-hidden='true'>"), testo, piede);
-    if (nuovo) el.append($("<span class='bg-nuovo'>").text("nuovo"));
+    var posa = sotto ? c_POSE_BIGLIETTINI[indice % c_POSE_BIGLIETTINI.length] : c_CIMA_BIGLIETTINO;
+    var el = $("<div class='bg-foglio'>").addClass("carta-" + (indice % 3 + 1))
+        .attr({ "data-indice": indice, "aria-hidden": sotto ? "true" : null })
+        .css({ transform: c_posa_bigliettino(posa), zIndex: 10 - sotto });
+    el.append($("<span class='bg-carta' aria-hidden='true'>"),
+        $("<span class='bg-testo'>").text(m.testo || "(nessuna parola)").toggleClass("vuoto", !m.testo),
+        $("<span class='bg-piede'>").append(c_pallino(p.colore),
+            $("<span class='bg-nome'>").text("Da " + p.nome).attr("title", p.nome),
+            $("<span>").text("· " + c_maiuscola(p.colore)),
+            $("<span class='bg-round'>").text("Round " + m.round)));
+    if (!sotto && indice >= c_s.bigliettini.length - c_s.daLeggere) el.append($("<span class='bg-nuovo'>").text("nuovo"));
     return el;
 }
 
@@ -2846,32 +2813,39 @@ function c_adatta_bigliettino(foglio) {
     testo.css("top", Math.round(prima - passo / 2 - corpo / 4));
 }
 
-// il foglietto cliccato va al centro e quello centrale prende il suo posto
-function c_scambia_bigliettino(posto) {
-    var scelto = c_s.bigliettiniPosti[posto];
-    var bottone = $('#bg-sparsi [data-posto="' + posto + '"]');
-    var i = Number(String(bottone.attr("data-fuoco")).split("-")[1]);
-    c_s.bigliettiniPosti[posto] = c_s.bigliettinoCentro;
-    c_s.bigliettinoCentro = scelto;
+// verso -1: quello in cima si sfila e finisce in fondo; verso 1: dal fondo torna in cima.
+// Dopo il più vecchio si ricomincia dall'ultimo arrivato
+function c_sfoglia_bigliettini(verso) {
+    var n = c_s.bigliettini.length;
+    if (n < 2) return;
+    var prima = c_s.bigliettinoCentro, dopo = (prima + verso + n) % n;
+    c_s.bigliettinoCentro = dopo;
     c_disegna_pavimento();
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    var p = c_POSTI_BIGLIETTINI[i], c = c_CENTRO_BIGLIETTINO;
-    c_vola_bigliettino($("#bg-centro .bg-grande"), p, c, 340 / 860);
-    c_vola_bigliettino($('#bg-sparsi [data-posto="' + posto + '"]'), c, p, 860 / 340);
-}
-
-function c_vola_bigliettino(el, da, a, scala) {
-    if (!el[0] || !el[0].animate) return;
-    el[0].animate([
-        { transform: "translate(-50%, -50%) translate(" + (da[0] - a[0]) + "px, " + (da[1] - a[1]) +
-            "px) rotate(" + da[2] + "deg) scale(" + scala + ")" },
-        { transform: "translate(-50%, -50%) translate(0px, 0px) rotate(" + a[2] + "deg) scale(1)" }
-    ], { duration: 250, easing: "ease-out" });
+    if (!document.body.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var mosso = verso < 0 ? prima : dopo;
+    var el = $('#bg-pila [data-indice="' + mosso + '"]');
+    // con tante carte quella sfilata non è più tra le visibili: la si disegna solo per il movimento
+    var passeggera = !el.length;
+    if (passeggera) {
+        el = c_foglietto_pavimento(mosso, c_POSE_BIGLIETTINI.length).appendTo("#bg-pila");
+        c_adatta_bigliettino(el);
+    }
+    var cima = c_posa_bigliettino(c_CIMA_BIGLIETTINO), fuori = c_posa_bigliettino([-620, 10, -9]);
+    var fondo = c_posa_bigliettino(c_POSE_BIGLIETTINI[mosso % c_POSE_BIGLIETTINI.length]);
+    var passi = [{ transform: cima, zIndex: 20 }, { transform: fuori, zIndex: 20, offset: .5 },
+        { transform: fuori, zIndex: 1, offset: .5 }, { transform: fondo, zIndex: 1 }];
+    var moto = el[0].animate(passi, { duration: 420, easing: "ease-in-out", direction: verso < 0 ? "normal" : "reverse" });
+    if (passeggera) moto.onfinish = function () { el.remove(); };
+    // l'altro foglietto si raddrizza in cima, o torna storto sotto
+    var altro = verso < 0 ? dopo : prima;
+    var storto = c_posa_bigliettino(c_POSE_BIGLIETTINI[altro % c_POSE_BIGLIETTINI.length]);
+    $('#bg-pila [data-indice="' + altro + '"]')[0].animate([{ transform: storto }, { transform: cima }],
+        { duration: 420, easing: "ease-in-out", direction: verso < 0 ? "normal" : "reverse" });
 }
 
 // immagini e carattere pronti prima di aprire, per non far tremare la finestra
 ["pavimento", "foglio-1", "foglio-2", "foglio-3"].forEach(function (nome) {
-    new Image().src = "img/bigliettini/" + nome + ".webp";
+    new Image().src = "img/bigliettini/" + nome + ".webp" + (nome === "pavimento" ? "?v=2" : "");
 });
 if (document.fonts) {
     document.fonts.load('92px "Reenie Beanie"').then(function () {
@@ -3018,7 +2992,7 @@ function c_apri_cella(tipo) {
     clearTimeout(c_timeout_quaderno);
     c_chiudi_mappa(false);
     c_s.pannelloCella = tipo;
-    // i bigliettini si riaprono con l'ultimo al centro
+    // i bigliettini si riaprono con l'ultimo in cima
     if (tipo === "bigliettini") {
         c_s.bigliettinoCentro = null;
         $("#corpo-bigliettini").removeData("firma");
