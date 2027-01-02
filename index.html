@@ -10,7 +10,7 @@
         <script src="js/vendor/batur-2.0.3.js"></script>
 
         <!-- link al foglio di stile (le font sono in fonts/, dichiarate nel CSS) -->
-        <link rel="stylesheet" href="css/stili.css?v=141"/>
+        <link rel="stylesheet" href="css/stili.css?v=142"/>
     </head>
     <body>
     <!-- Tutto il gioco sta in un'area fissa di 1900 x 1000, poi scalata alla finestra -->
@@ -271,8 +271,16 @@
                 </button>
                 <!-- solo Informatore -->
                 <div id="osservati" hidden></div>
-                <p id="esito-cella" role="status" hidden></p>
-                <p id="attesa-torre" hidden>La Torre sta decidendo</p>
+                <!-- gli avvisi del Partito: una finestra di posta in alto a destra (c_disegna_avviso) -->
+                <div id="avviso-partito" role="status" hidden>
+                    <p class="testata">POSTA INTERNA // PARTITO</p>
+                    <div class="corpo">
+                        <p><b class="oggetto-avviso"></b> <span class="da"></span></p>
+                        <p class="testo-avviso"></p>
+                        <p class="nota" hidden></p>
+                    </div>
+                    <div class="piede"><span class="quando"></span><button type="button">Chiudi</button></div>
+                </div>
                 <button id="riservata" type="button" class="btn" hidden>Tieni premuto</button>
             </div>
 
@@ -693,12 +701,12 @@
     </main>
 
         <!-- carica i file javascript -->
-        <script src="js/init.js?v=141"></script>
-        <script src="js/utilities.js?v=141"></script>
-        <script src="js/master.js?v=141"></script>
-        <script src="js/client.js?v=141"></script>
-        <script src="js/connect.js?v=141"></script>
+        <script src="js/init.js?v=142"></script>
+        <script src="js/utilities.js?v=142"></script>
+        <script src="js/master.js?v=142"></script>
+        <script src="js/client.js?v=142"></script>
+        <script src="js/connect.js?v=142"></script>
         <!-- SOLO TEST: togliere prima di pubblicare -->
-        <script src="js/prova.js?v=141"></script>
+        <script src="js/prova.js?v=142"></script>
     </body>
 </html>

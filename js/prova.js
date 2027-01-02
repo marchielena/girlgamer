@@ -307,6 +307,14 @@
             "S1 guardiano": function () { guardiano(); t("cambia_fase", "ruolo", 1, 8); },
             "S2 scelta": function () { prigioniero(); t("cambia_fase", "scelta", 4, 18); },
             "S2 attesa (Fase 3)": function () { prigioniero(); t("cambia_fase", "ordine", 4, null); },
+            "S2 attesa con esito": function () {
+                prigioniero(); t("cambia_fase", "ordine", 4, null);
+                c_s.esitoTesto = "Passaggio riuscito: 2 frammenti a Arancione"; c_disegna_cella();
+            },
+            "S2 esito": function () {
+                prigioniero(); t("cambia_fase", "risoluzione", 4, null);
+                c_s.esitoTesto = "+1 frammento rosso"; c_disegna_cella();
+            },
             "S2 inviata": function () { prigioniero(); t("cambia_fase", "scelta", 4, 18); t("scelta_ricevuta"); },
             "S2-I informatore": function () { prigioniero("informatore"); t("cambia_fase", "scelta", 5, 22); },
             "S2 quaderno Passare": function () { quaderno("passare"); },

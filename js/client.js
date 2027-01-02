@@ -90,6 +90,7 @@ function c_stato_iniziale() {
         // la pila dei foglietti: indice di quello in cima
         bigliettinoCentro: null,
         azione: null, destinatario: null, selezione: {}, esitoTesto: "", occhi: null,
+        ordineAvviso: null, avvisoChiuso: "", // finestra degli avvisi: ordine appena arrivato, avviso già chiuso
         // floppy usati in questo round, per le scene {colori, biglietto, destinatario, prima}
         usati: null,
         // pannello della cella aperto, bigliettini da evidenziare, O2 chiusa dal prigioniero
@@ -199,6 +200,11 @@ $("#finestra-cella").on("click", ".chiudi-pannello", function () { c_chiudi_cell
 // i bigliettini coprono tutto il velo: chiude un click sul pavimento, fuori dai foglietti
 $("#finestra-cella").on("click", function (e) {
     if (e.target === this && c_s.pannelloCella === "bigliettini") c_chiudi_cella();
+});
+$("#avviso-partito button").on("click", function () {
+    c_s.avvisoChiuso = $("#avviso-partito").data("firma");
+    c_s.ordineAvviso = null;
+    c_disegna_avviso();
 });
 // la pila: le frecce (anche da tastiera) portano in cima il foglietto precedente o il successivo
 $("#bg-indietro").on("click", function () { c_sfoglia_bigliettini(-1); });
@@ -493,6 +499,7 @@ batur.onChangeReceived("cambia_fase", function (fase, round, secondi) {
     if (fase === "comunicato") {
         c_chiudi_eventi();
         clearTimeout(c_timeout_banner);
+        c_s.ordineAvviso = null;
         $("#banner-ordine, .banner-piccolo").prop("hidden", true);
         if (document.activeElement) document.activeElement.blur();
     }
@@ -576,6 +583,14 @@ batur.onChangeReceived("annuncia_ordine", function (ordine, cella) {
     var testo = c_NOMI_ORDINI[ordine] + (cella !== null ? " sulla cella " + c_nome_colore(cella) : "");
     if (c_s.fase === "comunicato") return; // l'ordine è già scritto nel comunicato
     $(".banner-piccolo").text("Ordine: " + testo).prop("hidden", false);
+    // nella cella l'Ordine arriva come avviso, e resta un po' di più
+    if (c_e_prigioniero() && $("#s2").hasClass("attiva") && $("#o2").prop("hidden")) {
+        c_s.ordineAvviso = testo + ".";
+        c_disegna_avviso();
+        clearTimeout(c_timeout_banner);
+        c_timeout_banner = setTimeout(function () { c_s.ordineAvviso = null; c_disegna_avviso(); }, 10000);
+        return;
+    }
     $("#banner-ordine").text((c_s.ruolo === "guardiano" ? "Hai emanato: " : "Ordine del Partito: ") + testo)
         .prop("hidden", false);
     clearTimeout(c_timeout_banner);
@@ -3165,6 +3180,26 @@ function c_disegna_marchi() {
     log.find(".pass").prop("hidden", !c_s.lasciapassare);
 }
 
+// Gli avvisi al prigioniero, uno alla volta: l'Ordine appena emanato, l'attesa della Torre, l'esito dell'azione.
+// Chiuso con il pulsante non torna, finché non ce n'è uno diverso
+function c_disegna_avviso() {
+    var a = null, esito = c_s.fase === "scelta" ? "" : c_s.esitoTesto;
+    if (c_s.ordineAvviso) a = { oggetto: "Nuovo Ordine", da: "dalla Torre", testo: c_s.ordineAvviso };
+    else if (c_s.fase === "ordine") a = { oggetto: "Avviso", da: "dalla Torre", testo: "La Torre sta decidendo. Resta in cella.", nota: esito };
+    else if (esito) a = { oggetto: "Esito dell'azione", da: "dal Ministero", testo: esito };
+    var box = $("#avviso-partito"), firma = a ? JSON.stringify([c_s.round, a]) : "";
+    if (!a || firma === c_s.avvisoChiuso) return box.prop("hidden", true).removeData("firma");
+    if (box.data("firma") === firma) return;
+    box.prop("hidden", true).data("firma", firma);
+    box.find(".oggetto-avviso").text(a.oggetto);
+    box.find(".da").text(a.da);
+    box.find(".testo-avviso").text(a.testo);
+    box.find(".nota").text(a.nota || "").prop("hidden", !a.nota);
+    box.find(".quando").text("Round " + c_s.round + ", " + (c_NOMI_FASI[c_s.fase] || "").replace(/^.*, /, "").toLowerCase());
+    box[0].offsetWidth; // fa ripartire la comparsa
+    box.prop("hidden", false);
+}
+
 function c_disegna_cella() {
     var informatore = c_s.ruolo === "informatore";
     var scelta = c_s.fase === "scelta";
@@ -3177,8 +3212,7 @@ function c_disegna_cella() {
     else c_muovi_occhio();
     $("#riservata").prop("hidden", !(informatore && c_MODALITA_RISERVATA));
     $("#s2").toggleClass("informatore", informatore);
-    $("#attesa-torre").prop("hidden", c_s.fase !== "ordine");
-    $("#esito-cella").text(c_s.esitoTesto).prop("hidden", scelta || !c_s.esitoTesto);
+    c_disegna_avviso();
 
     // il quaderno sulla scrivania
     var quaderno = !scelta ? "in attesa" : c_s.confermato ? "scelta inviata" : c_s.inviato ? "invio…" : "scegli l'azione";
