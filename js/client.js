@@ -37,17 +37,14 @@ var c_NUMERO_SCHEDA = { rosso: 1, blu: 2, arancione: 3, giallo: 4, rosa: 5 };
 // le scene animate a fine scelta durano tutte uguali (millisecondi)
 var c_DURATA_SCENA = 5000;
 
-// pannelli mostrati dentro il monitor a tubo (classe "crt")
+// pannelli mostrati dentro il monitor grande (classe "crt")
 var c_TIPI_CRT = ["detenuto", "round", "chat", "log", "ordini"];
 
-// il "programma" scritto in testa al monitor
-var c_PROGRAMMI = { detenuto: "ARCHIVIO CENTRALE", round: "ARCHIVIO CENTRALE", chat: "UFFICIO ASCOLTO",
-    log: "RETE SENSORI", ordini: "SALA COMANDI" };
-
-// icone a pixel dei gruppi dell'elenco (quadrato 16x16)
+// icone a pixel dei gruppi dell'elenco e della barra del monitor (quadrato 16x16)
 var c_ICONE = {
     cassetto: "M1 2h14v12H1z M3 4v3h10V4z M3 9v3h10V9z M6 5h4v1H6z M6 10h4v1H6z",
     cartella: "M1 3h6v2h8v9H1z M3 7v5h10V7z",
+    foglio: "M2 1h12v14H2z M4 4v2h8V4z M4 7v2h8V7z M4 10v2h5v-2z",
     onda: "M1 7h2v2H1z M4 4h2v8H4z M7 1h2v14H7z M10 4h2v8h-2z M13 7h2v2h-2z",
     sirena: "M5 5h6v1h1v5H4V6h1z M2 12h12v3H2z M7 0h2v3H7z M1 3h2v2H1z M13 3h2v2h-2z M0 8h2v2H0z M14 8h2v2h-2z"
 };
@@ -3689,10 +3686,11 @@ function c_disegna_monitor() {
 var c_DURATA_ZOOM = 500;
 var c_zoom = { numero: null, anim: [], quando: 0, fine: null };
 
-// rettangolo finale della cella ingrandita: stesse proporzioni del monitor
+// rettangolo finale della cella ingrandita (il vetro): stesse proporzioni del monitor.
+// Attorno c'è la cornice (#zoom-finestra::before: 76px sopra, 113 sotto, 72 ai lati): tutto sta tra y 60 e y 996
 function c_posto_zoom(m) {
-    var w = Math.min(1320, 870 * m[2] / m[3]), h = w * m[3] / m[2];
-    return [(1900 - w) / 2, 56 + (944 - h) / 2, w, h];
+    var w = Math.min(1210, 747 * m[2] / m[3]), h = w * m[3] / m[2];
+    return [(1900 - w) / 2, 136 + (747 - h) / 2, w, h];
 }
 
 function c_apri_zoom(numero) {
@@ -4045,8 +4043,7 @@ function c_disegna_pannello() {
     var nav = finestra.find("nav").empty().prop("hidden", p.tipo !== "detenuto" && p.tipo !== "round");
     if (!nav.prop("hidden")) c_disegna_linguette(nav, p);
     else if (crt) finestra.addClass("senza-elenco");
-    finestra.find(".crt-testata b").text("MINISTERO // " + (c_PROGRAMMI[p.tipo] || ""));
-    var icona = { chat: "onda", log: "sirena" }[p.tipo];
+    var icona = { detenuto: "cassetto", round: "cartella", chat: "onda", log: "sirena", ordini: "foglio" }[p.tipo];
     finestra.find(".crt-icona").html(icona ? c_icona(icona) : "");
     finestra.find(".crt-conta").text("");
     // riga di stato; per il detenuto la prima voce la scrive la scheda

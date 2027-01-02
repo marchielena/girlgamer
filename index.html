@@ -10,7 +10,7 @@
         <script src="js/vendor/batur-2.0.3.js"></script>
 
         <!-- link al foglio di stile (le font sono in fonts/, dichiarate nel CSS) -->
-        <link rel="stylesheet" href="css/stili.css?v=157"/>
+        <link rel="stylesheet" href="css/stili.css?v=158"/>
     </head>
     <body>
     <!-- Tutto il gioco sta in un'area fissa di 1900 x 1000, poi scalata alla finestra -->
@@ -544,56 +544,18 @@
             <!-- pannello ingrandito: uno solo alla volta -->
             <div id="velo-torre" hidden>
                 <div id="finestra-torre" role="dialog" aria-modal="true" aria-labelledby="titolo-finestra" tabindex="-1">
-                    <!-- monitor a tubo (solo classe crt) -->
-                    <svg class="crt-solo crt-scocca" viewBox="0 0 1400 880" width="1400" height="880" aria-hidden="true">
-                        <defs>
-                            <path id="crt-forma" d="M150,60 Q700,44 1250,60 C1306,62 1332,84 1334,130 Q1352,442 1334,754 C1332,800 1306,824 1250,826 Q700,844 150,826 C94,824 68,800 66,754 Q48,442 66,130 C68,84 94,62 150,60Z"/>
-                            <clipPath id="crt-taglio"><use href="#crt-forma"/></clipPath>
-                            <linearGradient id="crt-metallo" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#52645a"/><stop offset=".08" stop-color="#2b3831"/><stop offset=".55" stop-color="#18211c"/><stop offset=".93" stop-color="#232e28"/><stop offset="1" stop-color="#465249"/></linearGradient>
-                            <linearGradient id="crt-smusso" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070c09"/><stop offset=".7" stop-color="#1b251f"/><stop offset="1" stop-color="#718679"/></linearGradient>
-                            <linearGradient id="crt-labbro" x1="0" y1="0" x2=".15" y2="1"><stop offset="0" stop-color="#3f4f46"/><stop offset=".1" stop-color="#202b25"/><stop offset=".9" stop-color="#26322b"/><stop offset="1" stop-color="#56655b"/></linearGradient>
-                            <pattern id="crt-righe" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="1.6" fill="#000" opacity=".45"/></pattern>
-                            <filter id="crt-grana" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="3" seed="7"/><feColorMatrix values="0 0 0 0 .55  0 0 0 0 .65  0 0 0 0 .58  1.6 0 0 0 -.7"/><feComposite in2="SourceGraphic" operator="in"/></filter>
-                        </defs>
-                        <!-- involucro -->
-                        <rect x="4" y="4" width="1392" height="872" rx="74" fill="#030605"/>
-                        <rect x="10" y="10" width="1380" height="860" rx="68" fill="url(#crt-metallo)"/>
-                        <rect x="10" y="10" width="1380" height="860" rx="68" filter="url(#crt-grana)" opacity=".35"/>
-                        <rect x="14" y="13" width="1372" height="852" rx="65" fill="none" stroke="#8ea597" stroke-width="2.5" opacity=".55"/>
-                        <!-- gradino, labbro in rilievo e smusso verso il vetro -->
-                        <rect x="24" y="23" width="1352" height="836" rx="62" fill="#040806"/>
-                        <rect x="29" y="29" width="1342" height="824" rx="58" fill="url(#crt-labbro)"/>
-                        <rect x="31" y="31" width="1338" height="820" rx="56" fill="none" stroke="#9fb6a8" stroke-width="2" opacity=".5"/>
-                        <rect x="31" y="31" width="1338" height="820" rx="56" filter="url(#crt-grana)" opacity=".22"/>
-                        <rect x="42" y="40" width="1316" height="804" rx="86" fill="#040806"/>
-                        <rect x="46" y="44" width="1308" height="797" rx="84" fill="url(#crt-smusso)"/>
-                        <!-- vetro -->
-                        <use href="#crt-forma" fill="none" stroke="#6b8275" stroke-width="18"/>
-                        <use href="#crt-forma" fill="none" stroke="#020503" stroke-width="12"/>
-                        <use href="#crt-forma" fill="#08271a"/>
-                        <g clip-path="url(#crt-taglio)">
-                            <rect x="30" y="30" width="1340" height="820" fill="url(#crt-righe)"/>
-                        </g>
-                    </svg>
+                    <!-- vetro del monitor (solo classe crt): la cornice è lo sfondo di #finestra-torre -->
+                    <div class="crt-solo crt-fondo" aria-hidden="true"></div>
                     <header>
                         <span class="crt-solo crt-icona" aria-hidden="true"></span>
                         <h2 id="titolo-finestra"></h2>
                         <span class="crt-solo crt-conta" aria-hidden="true"></span>
                         <button type="button" class="btn chiudi-pannello" aria-label="Chiudi">✕</button>
                     </header>
-                    <p class="crt-solo crt-testata" aria-hidden="true"><b>MINISTERO // ARCHIVIO CENTRALE</b><span>- terminale del Guardiano -</span></p>
-                    <div class="crt-solo crt-filo" aria-hidden="true"></div>
                     <nav hidden></nav>
                     <div class="corpo"></div>
                     <!-- riga di stato dello schermo (non c'è nel cifrario) -->
                     <p class="riga-stato"><span class="stato-info"></span><span>ESC chiude</span><span class="stato-round"></span></p>
-                    <!-- righe sopra il testo -->
-                    <svg class="crt-solo crt-vetro" viewBox="0 0 1400 880" width="1400" height="880" aria-hidden="true">
-                        <g clip-path="url(#crt-taglio)">
-                            <rect x="30" y="30" width="1340" height="820" fill="url(#crt-righe)" opacity=".4"/>
-                        </g>
-                        <use href="#crt-forma" fill="none" stroke="#9fd8b8" stroke-width="1.5" opacity=".25"/>
-                    </svg>
                 </div>
             </div>
         </section>
@@ -717,12 +679,12 @@
     </main>
 
         <!-- carica i file javascript -->
-        <script src="js/init.js?v=157"></script>
-        <script src="js/utilities.js?v=157"></script>
-        <script src="js/master.js?v=157"></script>
-        <script src="js/client.js?v=157"></script>
-        <script src="js/connect.js?v=157"></script>
+        <script src="js/init.js?v=158"></script>
+        <script src="js/utilities.js?v=158"></script>
+        <script src="js/master.js?v=158"></script>
+        <script src="js/client.js?v=158"></script>
+        <script src="js/connect.js?v=158"></script>
         <!-- SOLO TEST: togliere prima di pubblicare -->
-        <script src="js/prova.js?v=157"></script>
+        <script src="js/prova.js?v=158"></script>
     </body>
 </html>
