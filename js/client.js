@@ -1748,14 +1748,15 @@ function c_apri_quaderno(scena, camera) {
 }
 
 // una riga della frase copiata: più si va giù, più è storta, stretta e calcata (riga da 0 a 7).
-// "stretta" rimpicciolisce le lettere, per le frasi più lunghe. Restituisce i tratti di penna
-function c_riga_copiata(foglio, tratti, caso, riga, stretta) {
+// Le lettere hanno la stessa misura nelle due scene: la frase più lunga deve fermarsi prima del floppy.
+// Restituisce i tratti di penna
+function c_riga_copiata(foglio, tratti, caso, riga) {
     var k = riga / 7;
     var g = c_svg("g", { fill: "none", stroke: "#1c2420", "stroke-width": 3.9 + 1.1 * k + caso() * .5,
         "stroke-linecap": "round", "stroke-linejoin": "round", opacity: .93,
         transform: "translate(" + (522 + (caso() - .5) * 26 + k * 8) + "," + (216 + riga * 82 + (caso() - .5) * 5) +
-            ") rotate(" + ((caso() - .5) * .8 + k * .25) + ") scale(" + 1.16 * (1 - .09 * k) * (stretta || 1) + "," +
-            (.95 - .04 * k) * (stretta ? .9 : 1) + ") skewX(" +
+            ") rotate(" + ((caso() - .5) * .8 + k * .25) + ") scale(" + .81 * (1 - .09 * k) + "," +
+            (.855 - .036 * k) + ") skewX(" +
             (-9 - 7 * k + (caso() - .5) * 3) + ")" }, foglio);
     return tratti.map(function (d) {
         var mosso = d.replace(/(-?\d+),(-?\d+)/g, function (tutto, a, b) {
@@ -1932,7 +1933,7 @@ function c_scena_convincersi() {
         var caso = c_generatore(1984);
         var tratti = c_tratti_frase(c_frase_nuova());
         var righe = [0, 1, 2, 3, 4, 5, 6, 7].map(function (riga) {
-            return c_riga_copiata(q.foglio, tratti, caso, riga, .68);
+            return c_riga_copiata(q.foglio, tratti, caso, riga);
         });
 
         c_posa_floppy(q.primo, colore, 2.42);
