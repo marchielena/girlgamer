@@ -583,8 +583,9 @@ batur.onChangeReceived("annuncia_ordine", function (ordine, cella) {
     var testo = c_NOMI_ORDINI[ordine] + (cella !== null ? " sulla cella " + c_nome_colore(cella) : "");
     if (c_s.fase === "comunicato") return; // l'ordine è già scritto nel comunicato
     $(".banner-piccolo").text("Ordine: " + testo).prop("hidden", false);
-    // nella cella l'Ordine arriva come avviso, e resta un po' di più
-    if (c_e_prigioniero() && $("#s2").hasClass("attiva") && $("#o2").prop("hidden")) {
+    // nella cella e nella torre l'Ordine arriva come avviso, e resta un po' di più
+    if ((c_e_prigioniero() && $("#s2").hasClass("attiva") || c_s.ruolo === "guardiano" && $("#s3").hasClass("attiva")) &&
+        $("#o2").prop("hidden")) {
         c_s.ordineAvviso = testo + ".";
         c_disegna_avviso();
         clearTimeout(c_timeout_banner);
@@ -895,6 +896,7 @@ function c_azzera_vista() {
     clearTimeout(c_timeout_titolo);
     c_imposta_timer(null);
     c_s = c_stato_iniziale();
+    $("#avviso-partito").prop("hidden", true).removeData("firma");
     $("#banner-ordine, .banner-piccolo, .errore, #o2, #finale, #titolone").prop("hidden", true);
     $("#o2-chat ul, #replay, #linea-tempo").empty();
     $("#biglietto, #chat-testo").val("");
@@ -3180,17 +3182,22 @@ function c_disegna_marchi() {
     log.find(".pass").prop("hidden", !c_s.lasciapassare);
 }
 
-// Gli avvisi al prigioniero, uno alla volta: l'Ordine appena emanato, l'attesa della Torre, l'esito dell'azione.
+// Gli avvisi, uno alla volta. Prigioniero: l'Ordine appena emanato, l'attesa della Torre, l'esito dell'azione.
+// Guardiano: solo la conferma dell'Ordine. La finestra è la stessa, appesa nella stanza di chi guarda.
 // Chiuso con il pulsante non torna, finché non ce n'è uno diverso
 function c_disegna_avviso() {
     var a = null, esito = c_s.fase === "scelta" ? "" : c_s.esitoTesto;
-    if (c_s.ordineAvviso) a = { oggetto: "Nuovo Ordine", da: "dalla Torre", testo: c_s.ordineAvviso };
+    var guardiano = c_s.ruolo === "guardiano";
+    if (guardiano) a = c_s.ordineAvviso && { oggetto: "Ordine trasmesso", da: "a tutte le celle", testo: c_s.ordineAvviso };
+    else if (c_s.ordineAvviso) a = { oggetto: "Nuovo Ordine", da: "dalla Torre", testo: c_s.ordineAvviso };
     else if (c_s.fase === "ordine") a = { oggetto: "Avviso", da: "dalla Torre", testo: "La Torre sta decidendo. Resta in cella.", nota: esito };
     else if (esito) a = { oggetto: "Esito dell'azione", da: "dal Ministero", testo: esito };
     var box = $("#avviso-partito"), firma = a ? JSON.stringify([c_s.round, a]) : "";
     if (!a || firma === c_s.avvisoChiuso) return box.prop("hidden", true).removeData("firma");
     if (box.data("firma") === firma) return;
     box.prop("hidden", true).data("firma", firma);
+    var stanza = $(guardiano ? "#stanza" : "#cella");
+    if (!box.parent().is(stanza)) box.appendTo(stanza);
     box.find(".oggetto-avviso").text(a.oggetto);
     box.find(".da").text(a.da);
     box.find(".testo-avviso").text(a.testo);
@@ -3443,6 +3450,7 @@ function c_disegna_torre() {
     c_disegna_schermo_ordini();
     c_disegna_cifrario();
     c_disegna_conferma_guardiano();
+    c_disegna_avviso();
     c_disegna_pannello();
 }
 
