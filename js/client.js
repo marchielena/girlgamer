@@ -245,20 +245,27 @@ $("#riservata")
 
 // --- Guardiano ---
 $("#monitor").on("click", ".seleziona", function () {
-    var numero = Number($(this).attr("data-numero"));
-    if (c_bloccato()) return;
-    $("#s3 .errore").prop("hidden", true);
+    c_apri_zoom(Number($(this).attr("data-numero")));
+});
+// si chiude con la X o con un click fuori (il secondo click di un doppio click non conta)
+$("#zoom-cella").on("click", function (e) {
+    if (c_zoom.numero === null || (e.originalEvent && e.originalEvent.detail > 1)) return;
+    if (e.target === this || $(e.target).is(".zoom-buio")) c_chiudi_zoom();
+});
+$("#zoom-finestra .zoom-chiudi").on("click", function () { c_chiudi_zoom(); });
+// il pulsante dentro la cella: osserva (fase 1) o sorveglia (fase 3)
+$("#zoom-finestra .zoom-osserva").on("click", function () {
+    var numero = c_zoom.numero;
+    // durante lo zoom non si sceglie: un doppio click non deve finire sul pulsante
+    if (numero === null || c_bloccato() || $(this).attr("aria-disabled") === "true" ||
+        Date.now() - c_zoom.quando < c_DURATA_ZOOM) return;
     if (c_s.fase === "scelta") {
         var i = c_s.celle.indexOf(numero);
         if (i !== -1) c_s.celle.splice(i, 1);
         else if (c_s.celle.length < c_max_celle()) c_s.celle.push(numero);
-        else {
-            c_errore_torre(c_max_celle() < 2 ? "Vigilanza insufficiente."
-                : "Al massimo 2 celle: clicca una scelta per toglierla.");
-        }
     }
     else if (c_s.fase === "ordine" && c_s.sceltaOrdine === "sorveglianza") {
-        c_s.cellaOrdine = numero;
+        c_s.cellaOrdine = c_s.cellaOrdine === numero ? null : numero;
     }
     c_disegna_torre();
 });
@@ -281,10 +288,12 @@ $("#finestra-torre").on("click", ".chiudi-pannello", c_chiudi_pannello);
 $(document).on("keydown", function (e) {
     if (c_s.fase === null || c_s.ruolo !== "guardiano") return;
     if (e.key === "Escape") {
-        if (c_s.pannello) c_chiudi_pannello();
+        if (c_zoom.numero !== null) c_chiudi_zoom();
+        else if (c_s.pannello) c_chiudi_pannello();
         else if (c_s.sceltaOrdine === "sorveglianza" && !c_bloccato()) $("#istruzione button").click();
     }
     // Tab resta dentro il pannello aperto
+    else if (e.key === "Tab" && c_zoom.numero !== null) c_tieni_tab($("#zoom-finestra"), e);
     else if (e.key === "Tab" && c_s.pannello) c_tieni_tab($("#finestra-torre"), e);
 });
 
@@ -597,6 +606,7 @@ batur.onChangeReceived("risultato_voto", function (voti, accusato, esito) {
     c_s.risultato = { voti: voti, accusato: accusato, esito: esito };
     c_diario(c_s.round).voto = c_s.risultato;
     if (c_s.ruolo === "guardiano") {
+        c_chiudi_zoom(true);
         c_chiudi_pannello();
         c_disegna_torre();
     }
@@ -878,6 +888,7 @@ function c_scala() {
 function c_azzera_vista() {
     c_ritorno_fuoco = null;
     c_s.bozze = {};
+    c_chiudi_zoom(true);
     c_chiudi_pannello();
     c_ritorno_cella = null;
     c_chiudi_cella();
@@ -957,7 +968,10 @@ function c_disegna_tutto() {
     else if (c_s.fase === "fine") id = "s5";
     else if (c_s.fase === "comunicato") id = "comunicato";
     else if (c_s.fase !== null) id = c_s.ruolo === "guardiano" ? "s3" : c_s.ruolo === "spia" ? "s4" : "s2";
-    if (id !== "s3") c_chiudi_pannello();
+    if (id !== "s3") {
+        c_chiudi_zoom(true);
+        c_chiudi_pannello();
+    }
     if (id !== "s2") {
         c_chiudi_cella();
         c_chiudi_mappa(false);
@@ -3186,7 +3200,7 @@ function c_disegna_avviso() {
     if (!a || firma === c_s.avvisoChiuso) return box.prop("hidden", true).removeData("firma");
     if (box.data("firma") === firma) return;
     box.prop("hidden", true).data("firma", firma);
-    var stanza = $(guardiano ? "#stanza" : spia ? "#s4" : "#cella");
+    var stanza = $(guardiano ? "#s3" : spia ? "#s4" : "#cella");
     if (!box.parent().is(stanza)) box.appendTo(stanza);
     box.find(".oggetto-avviso").text(a.oggetto);
     box.find(".da").text(a.da);
@@ -3377,9 +3391,6 @@ c_MONITOR.forEach(function (m, k) {
         $("<div class='mon-info' id='mon-info-" + k + "'>"));
     $("#monitor").append(el);
 });
-// il log del monitor si apre passando sopra (anche se il pulsante è spento) o con il fuoco da tastiera
-$("#monitor").on("mouseenter mouseleave focusin", ".monitor", function () { c_disegna_log_monitor(); })
-    .on("focusout", ".monitor", function () { setTimeout(c_disegna_log_monitor, 0); });
 // le 13 righe della colonna dell'archivio
 for (var c_i = 0; c_i < 13; c_i++) {
     $("<button type='button' class='riga-archivio'>").attr("data-riga", c_i)
@@ -3436,6 +3447,7 @@ function c_disegna_torre() {
     if (c_s.ruolo !== "guardiano") return;
     c_disegna_vigilanza();
     c_disegna_monitor();
+    c_disegna_zoom();
     c_disegna_colonna();
     c_disegna_schermo_chat();
     c_disegna_schermo_log();
@@ -3580,74 +3592,60 @@ function c_floppy_in_fila(conteggio) {
     });
 }
 
-// il log del monitor sotto il mouse, oppure di quello con il fuoco da tastiera
-function c_disegna_log_monitor() {
-    var log = $("#log-monitor"), sopra = $("#monitor .monitor:hover");
-    var fuoco = $("#monitor .seleziona:enabled").filter(function () { return this.matches(":focus-visible"); }).parent();
-    var el = sopra.length ? sopra : fuoco;
-    var dati = el.length ? el.data("log") : null;
-    if (!dati) {
-        log.removeClass("aperto da-fuoco").removeData("scritto");
-        return;
-    }
-    var nuovo = $("<div>").append($("<p class='testata'>").text("CELLA // " + dati.nome),
-        dati.righe.map(function (r) { return r.clone()[0]; }));
-    nuovo.find(".log-dato").last().append("<span class='cursore' aria-hidden='true'></span>");
-    // si riscrive solo se cambia qualcosa, così le righe non ripartono da capo
-    var scritto = el.index() + nuovo.html();
-    if (log.data("scritto") !== scritto) log.data("scritto", scritto).empty().append(nuovo.contents());
-    log.addClass("aperto").toggleClass("da-fuoco", !sopra.length);
-    // di fianco al monitor, verso il centro dello schermo: lontano dal pulsante rosso
-    var m = c_MONITOR[el.index()];
-    var sinistra = m[0] + m[2] / 2 < 950 ? m[0] + m[2] + 12 : m[0] - log.outerWidth() - 12;
-    log.css({ left: sinistra, top: Math.max(64, Math.min(m[1], 988 - log.outerHeight())) });
+// tutto ciò che si sa di una cella in questo momento: lo usano il monitor e lo zoom
+function c_dati_cella(p) {
+    var n = p.numero, scelta = c_s.fase === "scelta", ordine = c_s.fase === "ordine";
+    var stato = c_s.stato[n] || { marchi: 0, ruolo: "leale" };
+    var nota = c_s.note[n] || { testo: "", etichetta: null };
+    var spia = c_s.spie.indexOf(n) !== -1;
+    var gratis = !spia && c_cella_sorvegliata() === n;
+    var scelto = (scelta && c_s.celle.indexOf(n) !== -1) || (ordine && c_s.cellaOrdine === n);
+    var rapporto = !spia && c_s.rapporti && c_s.rapporti.round === c_s.round &&
+        c_s.rapporti.lista.find(function (r) { return r.cella === n; });
+    var voce = c_voce_round(c_s.round);
+    var osservata = c_s.osservate.indexOf(n) !== -1;
+
+    // un solo stato breve, il più importante
+    var segno = "";
+    if (c_s.visti.indexOf(n) !== -1) segno = "Scoperto";
+    else if (gratis) segno = "Sorvegliata";
+    else if (ordine && scelto) segno = "Bersaglio";
+    else if (scelta && scelto) segno = c_bloccato() ? "Osservata" : "Da osservare";
+    else if (!rapporto && osservata) segno = "Osservata";
+
+    return {
+        numero: n, spia: spia, gratis: gratis, scelto: scelto, rapporto: rapporto, osservata: osservata,
+        segno: segno, marchi: spia ? null : stato.marchi,
+        attiva: scelto || gratis || (!spia && (osservata || !!rapporto)),
+        informatore: stato.ruolo === "informatore",
+        allarme: !spia && !!c_s.log && c_s.log.round >= c_s.round - 1 && c_s.log.celle.indexOf(n) !== -1,
+        ispezionata: !spia && voce.ispezione && voce.ispezione.find(function (v) { return v.cella === n; }),
+        nota: nota.testo, etichetta: nota.etichetta ? c_NOMI_ETICHETTE[nota.etichetta] : ""
+    };
 }
 
 function c_disegna_monitor() {
-    var scelta = c_s.fase === "scelta", ordine = c_s.fase === "ordine", bloccato = c_bloccato();
-    var puntando = ordine && !bloccato && c_s.sceltaOrdine === "sorveglianza";
+    var puntando = c_s.fase === "ordine" && !c_bloccato() && c_s.sceltaOrdine === "sorveglianza";
     $("#monitor .monitor").each(function (k) {
         var el = $(this), p = c_s.prigionieri[k];
         var info = el.find(".mon-info").empty();
         var sel = el.find(".seleziona");
         if (!p) {
-            el.attr("class", "monitor spento").removeAttr("data-numero").removeData("log");
-            sel.prop("disabled", true).attr("aria-label", "Cella vuota").removeAttr("data-numero");
+            el.attr("class", "monitor spento").removeAttr("data-numero");
+            sel.prop("disabled", true).attr("aria-label", "Cella vuota").removeAttr("data-numero aria-describedby");
             info.append($("<p class='mon-vuoto'>").text("Cella vuota"));
             return;
         }
-        var n = p.numero;
-        var stato = c_s.stato[n] || { marchi: 0, ruolo: "leale" };
-        var nota = c_s.note[n] || { testo: "", etichetta: null };
-        var spia = c_s.spie.indexOf(n) !== -1;
-        var gratis = !spia && c_cella_sorvegliata() === n;
-        var scelto = (scelta && c_s.celle.indexOf(n) !== -1) || (ordine && c_s.cellaOrdine === n);
-        var rapporto = !spia && c_s.rapporti && c_s.rapporti.round === c_s.round &&
-            c_s.rapporti.lista.find(function (r) { return r.cella === n; });
-        var voce = c_voce_round(c_s.round);
-        var allarme = !spia && c_s.log && c_s.log.round >= c_s.round - 1 && c_s.log.celle.indexOf(n) !== -1;
-        var ispezionata = !spia && voce.ispezione && voce.ispezione.find(function (v) { return v.cella === n; });
-        var informatore = stato.ruolo === "informatore";
-        var selezionabile = !spia && !bloccato && ((scelta && !gratis) || puntando);
-        var osservata = c_s.osservate.indexOf(n) !== -1;
+        var d = c_dati_cella(p), spia = d.spia, rapporto = d.rapporto, informatore = d.informatore;
 
-        el.attr({ "class": "monitor", "data-numero": n })
-            .toggleClass("spia", spia).toggleClass("scelta", scelto)
+        el.attr({ "class": "monitor", "data-numero": d.numero })
+            .toggleClass("spia", spia).toggleClass("scelta", d.scelto)
             .toggleClass("chiaro", !!rapporto)
-            .toggleClass("sorvegliata", gratis).toggleClass("puntabile", puntando && !spia);
-        sel.attr({ "data-numero": n, "aria-pressed": scelto, "aria-describedby": "mon-info-" + k,
-            "aria-label": "Cella " + p.colore + " di " + p.nome })
-            .prop("disabled", !selezionabile);
-
-        // un solo stato breve, il più importante
-        var segno = "";
-        if (c_s.visti.indexOf(n) !== -1) segno = "Scoperto";
-        else if (gratis) segno = "Sorvegliata";
-        else if (ordine && scelto) segno = "Bersaglio";
-        else if (scelta && scelto) segno = bloccato ? "Osservata" : "Da osservare";
-        else if (!rapporto && osservata) segno = "Osservata";
-        info.append(c_barra_monitor(p, segno, spia ? null : stato.marchi,
-            scelto || gratis || (!spia && (osservata || !!rapporto))));
+            .toggleClass("sorvegliata", d.gratis).toggleClass("puntabile", puntando && !spia);
+        // tutte le celle occupate si aprono, in ogni fase; lo stato scelto lo dice la barra
+        sel.attr({ "data-numero": d.numero, "aria-describedby": "mon-info-" + k, "aria-haspopup": "dialog",
+            "aria-label": "Apri la cella di " + p.nome }).prop("disabled", false);
+        info.append(c_barra_monitor(p, d.segno, d.marchi, d.attiva));
 
         var corpo = $("<div class='mon-corpo'>").appendTo(info);
         var sinistra = $("<div class='mon-sinistra'>").appendTo(corpo);
@@ -3655,15 +3653,14 @@ function c_disegna_monitor() {
         var nascosto = function (testo) { sinistra.append($("<span class='mon-nascosto'>").text(testo)); };
         if (spia) sinistra.append($("<p class='mon-vuoto'>").text("Fuori dall'anello"));
 
-        var etichetta = nota.etichetta ? c_NOMI_ETICHETTE[nota.etichetta] : "";
         if (rapporto && rapporto.bigliettino) {
             icone.append(c_icona_monitor("busta", "ha mandato un bigliettino: “" + rapporto.bigliettino + "”"));
         }
         if (informatore) icone.append(c_icona_monitor("occhio", "informatore, lo sai solo tu"));
-        if (allarme) icone.append(c_icona_monitor("sirena", "allarme sensori"));
-        if (ispezionata && !rapporto) {
-            icone.append(c_icona_monitor("floppy", "ispezione: " + c_testo_frammenti(ispezionata.quanti))
-                .append($("<b aria-hidden='true'>").text(ispezionata.quanti)));
+        if (d.allarme) icone.append(c_icona_monitor("sirena", "allarme sensori"));
+        if (d.ispezionata && !rapporto) {
+            icone.append(c_icona_monitor("floppy", "ispezione: " + c_testo_frammenti(d.ispezionata.quanti))
+                .append($("<b aria-hidden='true'>").text(d.ispezionata.quanti)));
         }
 
         if (rapporto) {
@@ -3676,38 +3673,149 @@ function c_disegna_monitor() {
         }
         else {
             // "Informatore" è già detto dall'occhio: non si ripete
-            var aVista = informatore && nota.etichetta === "informatore" ? "" : etichetta;
+            var aVista = informatore && d.etichetta === "Informatore" ? "" : d.etichetta;
             if (aVista) {
                 sinistra.append($("<p class='mon-riquadro mon-etichetta'>").text(aVista));
-                if (nota.testo) nascosto("nota: " + nota.testo);
+                if (d.nota) nascosto("nota: " + d.nota);
             }
-            else if (nota.testo) icone.append(c_icona_monitor("foglietto", "nota: " + nota.testo));
+            else if (d.nota) icone.append(c_icona_monitor("foglietto", "nota: " + d.nota));
         }
-
-        // il log del monitor: solo le righe che hanno un dato
-        var righe = [];
-        var riga = function (voce, valore, icona) { righe.push(c_riga_log(voce, valore, icona)); };
-        if (spia) riga("fuori dall'anello");
-        if (rapporto) {
-            var azione = [document.createTextNode(c_VERBI_AZIONI[rapporto.azione] + " ")];
-            if (rapporto.azione === "passare" && c_ha_destinatario(rapporto)) {
-                azione.push(c_destinatario(rapporto.destinatario)[0]);
-            }
-            riga("azione", azione);
-            var usati = c_floppy_in_fila(c_conta_lista(rapporto.frammenti));
-            if (usati.length) riga("frammenti usati", usati);
-            if (rapporto.bigliettino) riga("bigliettino", "“" + rapporto.bigliettino + "”", "busta");
-        }
-        if (allarme) riga("sensori", "allarme, può essere falso", "sirena");
-        if (informatore && !spia) riga("informatore", "lo sai solo tu", "occhio");
-        // con la cella osservata i frammenti si leggono già nella colonna
-        if (ispezionata && !rapporto) riga("ispezione", c_testo_frammenti(ispezionata.quanti), "floppy");
-        if (etichetta) riga("etichetta", etichetta);
-        if (nota.testo) riga("nota", nota.testo, "foglietto");
-        if (!righe.length) riga(osservata ? "nessun dato" : "nessun dato, non osservata");
-        el.data("log", { nome: p.nome, righe: righe });
     });
-    c_disegna_log_monitor();
+}
+
+//----------------------------------------------------------------------------------
+// FUNZIONI: lo zoom su un monitor (una cella alla volta)
+
+var c_DURATA_ZOOM = 500;
+var c_zoom = { numero: null, anim: [], quando: 0, fine: null };
+
+// rettangolo finale della cella ingrandita: stesse proporzioni del monitor
+function c_posto_zoom(m) {
+    var w = Math.min(1320, 870 * m[2] / m[3]), h = w * m[3] / m[2];
+    return [(1900 - w) / 2, 56 + (944 - h) / 2, w, h];
+}
+
+function c_apri_zoom(numero) {
+    var k = c_s.prigionieri.findIndex(function (p) { return p.numero === numero; });
+    if (k === -1 || c_s.ruolo !== "guardiano" || c_s.pannello || c_zoom.numero !== null) return;
+    c_ferma_zoom(); // se stava ancora tornando indietro si riparte da capo
+    c_zoom.numero = numero;
+    c_zoom.quando = Date.now();
+    $("#s3 .errore").prop("hidden", true);
+
+    var m = c_MONITOR[k], f = c_posto_zoom(m), s = f[2] / m[2];
+    var lastra = $("#zoom-finestra").css({ left: f[0], top: f[1], width: f[2], height: f[3] });
+    $("#zoom-cella").prop("hidden", false);
+    $("#s3").addClass("zoom-aperto");
+    c_disegna_zoom();
+    lastra[0].focus({ preventScroll: true });
+
+    // la stanza e la cella ingrandita fanno lo stesso movimento: restano sovrapposte a ogni istante
+    var fermo = "translate(0px, 0px) scale(1)";
+    var opzioni = { duration: c_senza_movimento() ? 0 : c_DURATA_ZOOM, easing: "cubic-bezier(.45,0,.25,1)", fill: "both" };
+    var lineare = { duration: opzioni.duration, fill: "both" };
+    c_zoom.anim = [
+        $("#stanza")[0].animate([{ transform: fermo },
+            { transform: "translate(" + (f[0] - m[0] * s) + "px, " + (f[1] - m[1] * s) + "px) scale(" + s + ")" }], opzioni),
+        lastra[0].animate([{ transform: "translate(" + (m[0] - f[0]) + "px, " + (m[1] - f[1]) + "px) scale(" + 1 / s + ")" },
+            { transform: fermo }], opzioni),
+        // all'inizio la cella ingrandita sfuma sopra il monitor vero, senza scatti
+        lastra[0].animate([{ opacity: 0 }, { opacity: 1, offset: .1 }, { opacity: 1 }], lineare),
+        $("#zoom-cella .zoom-buio")[0].animate([{ opacity: 0 }, { opacity: 1 }], lineare)
+    ];
+}
+
+// toglie di mezzo lo zoom: stanza ferma, cella ingrandita nascosta
+function c_ferma_zoom() {
+    clearTimeout(c_zoom.fine);
+    c_zoom.anim.forEach(function (a) { a.cancel(); });
+    c_zoom.anim = [];
+    $("#zoom-cella").prop("hidden", true);
+    $("#s3").removeClass("zoom-aperto");
+}
+
+// "subito": senza movimento e senza riportare il fuoco (cambio schermata, altro pannello)
+function c_chiudi_zoom(subito) {
+    if ($("#zoom-cella").prop("hidden")) return;
+    var numero = c_zoom.numero;
+    c_zoom.numero = null;
+    if (subito) return c_ferma_zoom();
+    if (numero === null) return; // sta già tornando indietro
+    if (c_senza_movimento()) c_ferma_zoom();
+    else {
+        c_zoom.anim.forEach(function (a) { a.reverse(); });
+        // un timer, non l'evento di fine animazione: arriva anche se la pagina non si sta ridisegnando
+        c_zoom.fine = setTimeout(c_ferma_zoom, c_DURATA_ZOOM + 40);
+    }
+    var monitor = $('#monitor .seleziona[data-numero="' + numero + '"]')[0];
+    if (monitor) monitor.focus({ preventScroll: true });
+}
+
+// il pulsante in basso: [testo, perché è spento] oppure null se in questa fase non c'è
+function c_comando_zoom(d) {
+    if (d.spia) return null;
+    var inviata = c_bloccato() ? "Scelta già inviata" : "";
+    if (c_s.fase === "scelta") {
+        var perche = inviata;
+        if (!perche && d.gratis) perche = "Già sotto Sorveglianza speciale";
+        else if (!perche && !d.scelto && c_s.celle.length >= c_max_celle()) {
+            perche = c_max_celle() < 2 ? "Vigilanza insufficiente" : "Hai già scelto 2 celle";
+        }
+        return [d.scelto ? "Non osservare" : "Osserva questa cella", perche];
+    }
+    if (c_s.fase === "ordine" && c_s.sceltaOrdine === "sorveglianza") {
+        return [d.scelto ? "Non sorvegliare" : "Sorveglia questa cella", inviata];
+    }
+    return null;
+}
+
+function c_disegna_zoom() {
+    if (c_zoom.numero === null) return;
+    var k = c_s.prigionieri.findIndex(function (p) { return p.numero === c_zoom.numero; });
+    if (k === -1) return c_chiudi_zoom(true);
+    var p = c_s.prigionieri[k], d = c_dati_cella(p), r = d.rapporto;
+    var lastra = $("#zoom-finestra").attr("aria-label", "Cella di " + p.nome)
+        .toggleClass("spia", d.spia).toggleClass("chiaro", !!r)
+        .toggleClass("scelta", d.scelto).toggleClass("sorvegliata", d.gratis);
+    lastra.find(".zoom-testa").empty().append(c_barra_monitor(p, d.segno, d.marchi, d.attiva));
+
+    // le icone del monitor, ognuna con la sua spiegazione
+    var dati = lastra.find(".zoom-dati").empty();
+    var riga = function (voce, valore, icona) { dati.append(c_riga_log(voce, valore, icona)); };
+    if (d.allarme) riga("allarme, può essere falso", "", "sirena");
+    if (d.informatore && !d.spia) riga("informatore, lo sai solo tu", "", "occhio");
+    // con la cella osservata i frammenti si leggono già nella colonna
+    if (d.ispezionata && !r) riga("ispezione", c_testo_frammenti(d.ispezionata.quanti), "floppy");
+    if (d.nota) riga("nota", d.nota, "foglietto");
+    // "Informatore" è già detto dall'occhio: non si ripete
+    if (d.etichetta && !(d.informatore && d.etichetta === "Informatore")) riga("etichetta", d.etichetta);
+    if (!dati.children().length && !r && !d.spia) riga(d.osservata ? "nessun dato" : "nessun dato, non osservata");
+
+    lastra.find(".zoom-vuoto").prop("hidden", !d.spia);
+    var rapporto = lastra.find(".zoom-rapporto").empty().prop("hidden", !r);
+    lastra.find(".mon-colonna").remove();
+    if (r) {
+        var azione = $("<p class='zoom-azione'>").text(c_VERBI_AZIONI[r.azione]);
+        if (r.azione === "passare" && c_ha_destinatario(r)) azione.append(" ", c_destinatario(r.destinatario));
+        rapporto.append(azione);
+        var usati = c_floppy_in_fila(c_conta_lista(r.frammenti));
+        if (usati.length) rapporto.append($("<p class='zoom-usati'>").append($("<span>").text("frammenti usati"), usati));
+        if (r.bigliettino) {
+            rapporto.append(c_riga_log("bigliettino", "“" + r.bigliettino + "”", "busta"));
+        }
+        lastra.find(".zoom-corpo").append(c_colonna_frammenti(r.inventario || {}));
+    }
+
+    var comando = c_comando_zoom(d), box = lastra.find(".zoom-comando");
+    var pulsante = box.find(".zoom-osserva");
+    var aveva = document.activeElement === pulsante[0];
+    box.prop("hidden", !comando);
+    if (!comando) {
+        if (aveva) lastra[0].focus({ preventScroll: true });
+        return;
+    }
+    pulsante.text(comando[0]).attr("aria-disabled", String(!!comando[1])).toggleClass("pieno", !d.scelto && !comando[1]);
+    box.find(".zoom-perche").text(comando[1]);
 }
 
 function c_disegna_colonna() {
@@ -3869,7 +3977,7 @@ function c_disegna_conferma_guardiano() {
     }
     else if (ordine && o === "sorveglianza" && c_s.cellaOrdine === null) {
         comando = "manca la cella";
-        istruzione = "Clicca la cella da sorvegliare";
+        istruzione = "Apri la cella da sorvegliare";
     }
     else if (ordine) {
         pronta = true;
@@ -3877,7 +3985,7 @@ function c_disegna_conferma_guardiano() {
         comando = !o ? "conferma: nessun Ordine" : o === "sorveglianza"
             ? "conferma: sorveglia " + c_nome_colore(c_s.cellaOrdine)
             : "conferma: " + c_NOMI_ORDINI[o];
-        if (o === "sorveglianza") istruzione = "Puoi cliccare un'altra cella";
+        if (o === "sorveglianza") istruzione = "Per cambiare, apri un'altra cella";
     }
     $("#conferma-guardiano").attr({ "aria-disabled": String(!pronta), "aria-label": "Pulsante rosso: " + (comando || "in attesa") })
         .toggleClass("richiamo", pronta && scelto)
@@ -3891,14 +3999,11 @@ function c_disegna_conferma_guardiano() {
     $("#istruzione").prop("hidden", !istruzione).find("span").text(istruzione);
 }
 
-function c_errore_torre(testo) {
-    $("#s3 .errore").text(testo).prop("hidden", false);
-}
-
 // ---------- il pannello ingrandito (uno solo alla volta) ----------
 
 function c_apri_pannello(tipo, valore, ritorno) {
     if (c_s.ruolo !== "guardiano") return;
+    c_chiudi_zoom(true);
     if (!c_s.pannello) c_ritorno_fuoco = ritorno || null;
     c_s.pannello = { tipo: tipo, valore: valore };
     $("#s3 .errore").prop("hidden", true); // un vecchio avviso non deve coprire il pannello

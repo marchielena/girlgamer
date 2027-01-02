@@ -10,7 +10,7 @@
         <script src="js/vendor/batur-2.0.3.js"></script>
 
         <!-- link al foglio di stile (le font sono in fonts/, dichiarate nel CSS) -->
-        <link rel="stylesheet" href="css/stili.css?v=154"/>
+        <link rel="stylesheet" href="css/stili.css?v=155"/>
     </head>
     <body>
     <!-- Tutto il gioco sta in un'area fissa di 1900 x 1000, poi scalata alla finestra -->
@@ -396,7 +396,6 @@
             <div id="stanza">
                 <!-- 5 monitor (creati da client.js), uno per prigioniero -->
                 <div id="monitor"></div>
-                <div id="log-monitor" class="log" role="tooltip"></div>
                 <!-- le 13 righe della colonna: 5 detenuti e 8 round -->
                 <div id="archivio-colonna" role="group" aria-label="Archivio" aria-describedby="log-archivio">
                     <!-- sta sotto le righe, che restano cliccabili una per una -->
@@ -519,6 +518,29 @@
 
             <div id="istruzione" role="status" hidden><span></span><button type="button" class="btn">Annulla</button></div>
             <p class="errore" role="alert" hidden></p>
+
+            <!-- zoom su un monitor: la cella scelta vista da vicino (c_apri_zoom) -->
+            <div id="zoom-cella" hidden>
+                <div class="zoom-buio"></div>
+                <div id="zoom-finestra" role="dialog" aria-modal="true" tabindex="-1">
+                    <div class="mon-sfondo" aria-hidden="true"></div>
+                    <div class="zoom-testa"></div>
+                    <div class="zoom-corpo">
+                        <div class="zoom-principale">
+                            <div class="zoom-dati"></div>
+                            <p class="zoom-vuoto" hidden>Fuori dall'anello</p>
+                            <div class="zoom-piede">
+                                <div class="zoom-rapporto" hidden></div>
+                                <div class="zoom-comando" hidden>
+                                    <p class="zoom-perche" id="zoom-perche"></p>
+                                    <button type="button" class="btn zoom-osserva" aria-describedby="zoom-perche"></button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" class="zoom-chiudi" aria-label="Chiudi">X</button>
+                </div>
+            </div>
 
             <!-- pannello ingrandito: uno solo alla volta -->
             <div id="velo-torre" hidden>
@@ -702,12 +724,12 @@
     </main>
 
         <!-- carica i file javascript -->
-        <script src="js/init.js?v=154"></script>
-        <script src="js/utilities.js?v=154"></script>
-        <script src="js/master.js?v=154"></script>
-        <script src="js/client.js?v=154"></script>
-        <script src="js/connect.js?v=154"></script>
+        <script src="js/init.js?v=155"></script>
+        <script src="js/utilities.js?v=155"></script>
+        <script src="js/master.js?v=155"></script>
+        <script src="js/client.js?v=155"></script>
+        <script src="js/connect.js?v=155"></script>
         <!-- SOLO TEST: togliere prima di pubblicare -->
-        <script src="js/prova.js?v=154"></script>
+        <script src="js/prova.js?v=155"></script>
     </body>
 </html>

@@ -161,6 +161,20 @@
         t("rapporto_ispezione", 4, [{ cella: 0, quanti: 5 }, { cella: 2, quanti: 60 }, { cella: 4, quanti: 2 }]);
     }
 
+    // zoom con nomi, nota e bigliettino lunghi
+    function zoomLungo() {
+        guardiano();
+        t("inizia_vista", { numero: 5, ruolo: "guardiano", colore: null, tessereTotali: 6, roundTotali: 8,
+            vigilanzaIniziale: 14, prigionieri: prigionieriLunghi() });
+        t("aggiorna_vigilanza", 9);
+        t("aggiorna_prigionieri", [{ numero: 2, marchi: 2, ruolo: "informatore" }]);
+        datiTorre();
+        t("aggiorna_nota", 2, "convertita al round 2, non fidarsi mai", "informatore");
+        t("cambia_fase", "risoluzione", 4, null);
+        casoLungo();
+        c_apri_zoom(2);
+    }
+
     // stanza del Guardiano con un anello diverso (primo round, o meno giocatori)
     function stanzaIniziale(quanti) {
         var lista = PRIGIONIERI.slice(0, quanti);
@@ -350,6 +364,13 @@
             "S3 scelta": function () { guardiano(); datiTorre(); t("cambia_fase", "scelta", 4, 31); },
             "S3 rapporti": function () { guardiano(); datiTorre(); t("cambia_fase", "risoluzione", 4, null); rapporti(); },
             "S3 rapporti (caso lungo)": function () { guardiano(); datiTorre(); t("cambia_fase", "risoluzione", 4, null); rapporti(); casoLungo(); },
+            "S3 zoom (scelta)": function () {
+                guardiano(); datiTorre(); t("cambia_fase", "scelta", 4, 31); c_apri_zoom(0);
+            },
+            "S3 zoom (osservata)": function () {
+                guardiano(); datiTorre(); t("cambia_fase", "risoluzione", 4, null); rapporti(); c_apri_zoom(0);
+            },
+            "S3 zoom (caso lungo)": zoomLungo,
             "S3 ordine": function () { guardiano(); datiTorre(); t("cambia_fase", "ordine", 4, 7); rapporti(); },
             "S3 sorveglianza attiva": function () {
                 guardiano(); datiTorre(); t("annuncia_ordine", "sorveglianza", 1); t("cambia_fase", "scelta", 4, 31);
