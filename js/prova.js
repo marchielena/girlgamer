@@ -86,6 +86,29 @@
         t("cambia_fase", "scelta", 4, 28);
     }
 
+    // "testi" = [round, mittente, testo]: apre il pavimento con quei soli bigliettini
+    function bigliettini(testi, nomi) {
+        vista(0, "leale");
+        if (nomi) c_s.prigionieri = PRIGIONIERI.map(function (g, i) {
+            return { numero: g.numero, nome: nomi[i], colore: g.colore };
+        });
+        testi.forEach(function (m) { t("ricevi_bigliettino", m[0], m[1], m[2]); });
+        t("cambia_fase", "scelta", 5, 60);
+        if (testi.length) $("#bigliettini").click();
+        else c_apri_cella("bigliettini");
+    }
+
+    function tantiBigliettini(quanti) {
+        var frasi = ["Ricostruisci al cinque", "Aspetto il quinto", "Non fidarti di Blu", "Passami il rosso",
+            "Stanotte obbedisco", "Ci osservano alle tre", "Ho due gialli", "Rosa è una spia",
+            "Tieni duro", "Domani tocca a te"];
+        var lista = [];
+        for (var i = 0; i < quanti; i++) {
+            lista.push([1 + Math.floor(i / 2), 1 + i % 4, frasi[i % frasi.length]]);
+        }
+        bigliettini(lista);
+    }
+
     function guardiano() {
         vista(5, "guardiano");
         t("aggiorna_vigilanza", 9);
@@ -293,6 +316,19 @@
             "S2 bigliettini aperti": function () {
                 prigioniero(); t("ricevi_bigliettino", 4, 4, "Aspetto il quinto"); t("cambia_fase", "scelta", 5, 28);
                 $("#bigliettini").click();
+            },
+            "Bigliettini: uno": function () { bigliettini([[3, 1, "Ricostruisci al cinque"]]); },
+            "Bigliettini: dieci": function () { tantiBigliettini(10); },
+            "Bigliettini: sedici": function () { tantiBigliettini(16); },
+            "Bigliettini: parole lunghe": function () {
+                var lungo = "Precipitevolissimevolmente ricostruiremo incontrovertibilmente appuntamento contemporaneamente";
+                bigliettini([[2, 2, ""], [2, 4, "Supercalifragilistichespiralidosoprecipitevolissimevolmenteincontrovertibilmente"],
+                    [3, 1, lungo]], NOMI_LUNGHI);
+            },
+            "Bigliettini: nessuno": function () { bigliettini([]); },
+            "Bigliettini: arrivo tra 3 s": function () {
+                tantiBigliettini(3);
+                setTimeout(function () { t("ricevi_bigliettino", 5, 4, "Arrivo adesso, leggimi"); }, 3000);
             },
             "S2 cella vuota (round 1)": cellaVuota,
             "S2 nomi lunghi": nomiLunghi,

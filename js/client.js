@@ -87,6 +87,8 @@ function c_stato_iniziale() {
         anello: [], ordineCelle: [], spie: [], memoria: 0, memoriaPrima: 0, ordine: null,
         // prigioniero
         inventario: [], marchi: 0, lasciapassare: false, bigliettini: [], nonLetti: 0,
+        // foglietti sul pavimento: indice di quello al centro, indici dei precedenti per posto, pagina
+        bigliettinoCentro: null, bigliettiniPosti: [], paginaBigliettini: 0,
         azione: null, destinatario: null, selezione: {}, esitoTesto: "", occhi: null,
         // floppy usati in questo round, per le scene {colori, biglietto, destinatario, prima}
         usati: null,
@@ -194,6 +196,16 @@ $(document).on("keydown", function (e) {
 // si chiude con la X, con un click fuori o con Esc
 $("#velo-cella").on("click", function (e) { if (e.target === this) c_chiudi_cella(); });
 $("#finestra-cella").on("click", ".chiudi-pannello", function () { c_chiudi_cella(); });
+// i bigliettini coprono tutto il velo: chiude un click sul pavimento, fuori dai foglietti
+$("#finestra-cella").on("click", function (e) {
+    if (e.target === this && c_s.pannelloCella === "bigliettini") c_chiudi_cella();
+});
+$("#bg-sparsi").on("click", ".bg-sparso", function () { c_scambia_bigliettino(Number($(this).data("posto"))); });
+$("#bg-sparsi").on("click", ".bg-altri", function () {
+    c_s.paginaBigliettini++;
+    c_disegna_bigliettini();
+    $("#bg-sparsi .bg-altri").focus();
+});
 
 // il terminale riapre la Linea aperta, la X di O2 la chiude
 $("#terminale").on("click", function () { if ($(this).hasClass("acceso")) c_riapri_o2(); });
@@ -650,11 +662,14 @@ batur.onChangeReceived("aggiorna_lasciapassare", function (vero) {
 batur.onChangeReceived("ricevi_bigliettino", function (round, mittente, testo) {
     c_s.bigliettini.push({ round: round, mittente: mittente, testo: testo });
     c_s.nonLetti++;
-    // se il foglio è già aperto, il nuovo messaggio è subito letto
+    // se il foglio è già aperto, il nuovo messaggio è subito letto e va al centro
     if (c_s.pannelloCella === "bigliettini") {
         c_s.daLeggere++;
         c_s.nonLetti = 0;
+        if (c_s.bigliettinoCentro !== null) c_s.bigliettiniPosti.push(c_s.bigliettinoCentro);
+        c_s.bigliettinoCentro = c_s.bigliettini.length - 1;
     }
+    else c_s.bigliettinoCentro = null;
     c_disegna_bigliettini();
 });
 
@@ -2725,14 +2740,143 @@ function c_disegna_bigliettini() {
     log.find(".quanti").text(n);
     log.find(".nuovi").text(nuovi || "nessuno");
     log.find(".apertura").text("clicca il foglio per " + (nuovi ? "leggere" : "rileggere"));
-    var lista = $("#corpo-bigliettini ul").empty();
-    c_s.bigliettini.slice().reverse().forEach(function (m, i) {
-        var p = c_prigioniero(m.mittente);
-        var nuovo = i < c_s.daLeggere;
-        lista.append($("<li>").toggleClass("nuovo", nuovo).append(
-            $("<div class='etichetta'>").text("Round " + m.round + " · da " + p.nome + " (" + c_maiuscola(p.colore) + ")" +
-                (nuovo ? " · nuovo" : "")),
-            $("<div>").text(m.testo || "(nessuna parola)")));
+    c_disegna_pavimento();
+}
+
+// ---------- i foglietti sul pavimento ----------
+
+// posti fissi dei precedenti (centro x, centro y, rotazione), in ordine di riempimento:
+// attorno al foglio centrale, lontano dalla X
+var c_POSTI_BIGLIETTINI = [
+    [252, 140, 8], [1642, 585, -8], [1628, 144, 4], [250, 580, -6],
+    [268, 360, -3], [1650, 362, 3], [240, 802, 5], [1645, 804, -4],
+    [600, 116, -4], [1295, 834, 5], [1278, 114, 3], [605, 836, -5],
+    [940, 112, -2], [950, 838, 2]
+];
+var c_CENTRO_BIGLIETTINO = [950, 472, -2];
+
+function c_disegna_pavimento() {
+    if (c_s.pannelloCella !== "bigliettini") return;
+    var n = c_s.bigliettini.length;
+    if (c_s.bigliettinoCentro === null && n) {
+        c_s.bigliettinoCentro = n - 1;
+        c_s.bigliettiniPosti = [];
+        for (var i = n - 2; i >= 0; i--) c_s.bigliettiniPosti.push(i);
+        c_s.paginaBigliettini = 0;
+    }
+    // se non è cambiato niente non si ridisegna: focus e lettore di schermo restano fermi
+    var firma = JSON.stringify([n, c_s.bigliettinoCentro, c_s.bigliettiniPosti, c_s.paginaBigliettini,
+        c_s.daLeggere, c_s.prigionieri]);
+    var corpo = $("#corpo-bigliettini");
+    if (corpo.data("firma") === firma) return;
+    corpo.data("firma", firma);
+
+    var fuoco = corpo[0].contains(document.activeElement) && $(document.activeElement).attr("data-fuoco");
+    var centro = $("#bg-centro").empty(), sparsi = $("#bg-sparsi").empty();
+    $("#bg-nessuno").prop("hidden", n > 0);
+    if (!n) return;
+
+    var grande = c_foglietto_pavimento(c_s.bigliettinoCentro, true);
+    centro.append(grande);
+    c_adatta_bigliettino(grande);
+
+    // se sono più dei posti, l'ultimo posto diventa il mucchietto che li fa girare
+    var posti = c_s.bigliettiniPosti, quanti = c_POSTI_BIGLIETTINI.length;
+    var aPagine = posti.length > quanti;
+    var perPagina = aPagine ? quanti - 1 : quanti;
+    var pagine = Math.max(1, Math.ceil(posti.length / perPagina));
+    c_s.paginaBigliettini %= pagine;
+    var primo = c_s.paginaBigliettini * perPagina;
+    posti.slice(primo, primo + perPagina).forEach(function (indice, i) {
+        sparsi.append(c_foglietto_pavimento(indice, false, c_POSTI_BIGLIETTINI[i])
+            .attr({ "data-posto": primo + i, "data-fuoco": "foglio-" + i }));
+    });
+    if (aPagine) {
+        var p = c_POSTI_BIGLIETTINI[quanti - 1];
+        sparsi.append($("<button type='button' class='bg-altri' data-fuoco='altri'>")
+            .css({ left: p[0], top: p[1] })
+            .text("Altri foglietti · " + (c_s.paginaBigliettini + 1) + " di " + pagine));
+    }
+    if (fuoco) sparsi.find('[data-fuoco="' + fuoco + '"]').focus();
+}
+
+// un foglietto: quello grande al centro, o un pulsante piccolo in uno dei posti
+function c_foglietto_pavimento(indice, grande, posto) {
+    var m = c_s.bigliettini[indice];
+    var p = c_prigioniero(m.mittente);
+    var colore = c_maiuscola(p.colore);
+    var nuovo = indice >= c_s.bigliettini.length - c_s.daLeggere;
+    var dove = posto || c_CENTRO_BIGLIETTINO;
+    var el = $(grande ? "<div>" : "<button type='button'>")
+        .addClass(grande ? "bg-grande" : "bg-sparso")
+        .addClass("carta-" + (indice % 3 + 1))
+        .css({ left: dove[0], top: dove[1] }).css("--r", dove[2] + "deg");
+    var testo = $("<span class='bg-testo'>").text(m.testo || "(nessuna parola)").toggleClass("vuoto", !m.testo);
+    var piede = $("<span class='bg-piede'>").append(c_pallino(p.colore));
+    if (grande) {
+        piede.append($("<span class='bg-nome'>").text("Da " + p.nome).attr("title", p.nome),
+            $("<span>").text("· " + colore),
+            $("<span class='bg-round'>").text("Round " + m.round));
+    } else {
+        piede.append($("<span>").text(colore + " · Round " + m.round));
+        el.attr("title", "Da " + p.nome + " (" + colore + ")");
+        el.attr("aria-label", (nuovo ? "Nuovo. " : "") + "Bigliettino da " + p.nome + " (" + colore + "), round " +
+            m.round + ": " + (m.testo || "nessuna parola"));
+    }
+    el.append($("<span class='bg-carta' aria-hidden='true'>"), testo, piede);
+    if (nuovo) el.append($("<span class='bg-nuovo'>").text("nuovo"));
+    return el;
+}
+
+// il messaggio sta sempre nel foglio: il corpo scende a gradini, senza spezzare le parole
+// finché si può. Con una riga sola sta sulla riga di mezzo
+function c_adatta_bigliettino(foglio) {
+    var testo = foglio.find(".bg-testo"), el = testo[0];
+    var misure = [[92, 100], [80, 100], [68, 100], [60, 50], [50, 50], [40, 50]];
+    testo.css("overflow-wrap", "normal");
+    for (var i = 0; i < misure.length; i++) {
+        testo.css({ fontSize: misure[i][0], lineHeight: misure[i][1] + "px" });
+        if (el.scrollWidth <= el.clientWidth && el.offsetHeight <= 300) break;
+    }
+    if (i === misure.length) testo.css("overflow-wrap", "");
+    // la prima riga di scrittura si appoggia su una riga stampata (a 170, poi ogni 50)
+    var scelta = misure[Math.min(i, misure.length - 1)], corpo = scelta[0], passo = scelta[1];
+    var righe = Math.round(el.offsetHeight / passo);
+    var prima = passo === 100 ? (righe === 1 ? 270 : 170) : 270 - 50 * Math.floor(righe / 2);
+    testo.css("top", Math.round(prima - passo / 2 - corpo / 4));
+}
+
+// il foglietto cliccato va al centro e quello centrale prende il suo posto
+function c_scambia_bigliettino(posto) {
+    var scelto = c_s.bigliettiniPosti[posto];
+    var bottone = $('#bg-sparsi [data-posto="' + posto + '"]');
+    var i = Number(String(bottone.attr("data-fuoco")).split("-")[1]);
+    c_s.bigliettiniPosti[posto] = c_s.bigliettinoCentro;
+    c_s.bigliettinoCentro = scelto;
+    c_disegna_pavimento();
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var p = c_POSTI_BIGLIETTINI[i], c = c_CENTRO_BIGLIETTINO;
+    c_vola_bigliettino($("#bg-centro .bg-grande"), p, c, 340 / 860);
+    c_vola_bigliettino($('#bg-sparsi [data-posto="' + posto + '"]'), c, p, 860 / 340);
+}
+
+function c_vola_bigliettino(el, da, a, scala) {
+    if (!el[0] || !el[0].animate) return;
+    el[0].animate([
+        { transform: "translate(-50%, -50%) translate(" + (da[0] - a[0]) + "px, " + (da[1] - a[1]) +
+            "px) rotate(" + da[2] + "deg) scale(" + scala + ")" },
+        { transform: "translate(-50%, -50%) translate(0px, 0px) rotate(" + a[2] + "deg) scale(1)" }
+    ], { duration: 250, easing: "ease-out" });
+}
+
+// immagini e carattere pronti prima di aprire, per non far tremare la finestra
+["pavimento", "foglio-1", "foglio-2", "foglio-3"].forEach(function (nome) {
+    new Image().src = "img/bigliettini/" + nome + ".webp";
+});
+if (document.fonts) {
+    document.fonts.load('92px "Reenie Beanie"').then(function () {
+        $("#corpo-bigliettini").removeData("firma");
+        c_disegna_pavimento();
     });
 }
 
@@ -2874,6 +3018,11 @@ function c_apri_cella(tipo) {
     clearTimeout(c_timeout_quaderno);
     c_chiudi_mappa(false);
     c_s.pannelloCella = tipo;
+    // i bigliettini si riaprono con l'ultimo al centro
+    if (tipo === "bigliettini") {
+        c_s.bigliettinoCentro = null;
+        $("#corpo-bigliettini").removeData("firma");
+    }
     c_ritorno_cella = c_PANNELLI_CELLA[tipo].oggetto;
     $("#s2 .errore").prop("hidden", true);
     $("#finestra-cella, #velo-cella").attr("class", "p-" + tipo);

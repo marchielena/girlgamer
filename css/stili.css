@@ -30,6 +30,7 @@
 @font-face { font-family: "VT323"; src: url("../fonts/VT323-Regular.ttf"); }
 @font-face { font-family: "Share Tech Mono"; src: url("../fonts/ShareTechMono-Regular.ttf"); }
 @font-face { font-family: "Special Elite"; src: url("../fonts/SpecialElite-Regular.ttf"); }
+@font-face { font-family: "Reenie Beanie"; src: url("../fonts/ReenieBeanie.ttf"); }
 
 /* ---------------- BASE ---------------- */
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -360,10 +361,42 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 #riservata { position: absolute; left: 1690px; top: 930px; width: 190px; border-radius: 30px; background: var(--nero); }
 
 /* pannelli della cella (la cornice è la stessa di S3, più sotto) */
-#finestra-cella.p-bigliettini { width: 760px; height: 620px; }
 .corpo-cella { flex: 1; min-height: 0; overflow: auto; }
-#corpo-bigliettini li { padding: 10px; border-bottom: 1px solid var(--linea); overflow-wrap: anywhere; font-size: 22px; }
-#corpo-bigliettini li.nuovo { border-left: 6px solid var(--verde); background: var(--riquadro-alto); }
+
+/* i bigliettini: il pavimento della cella visto da vicino, a tutto velo. Immagini in img/bigliettini/ */
+#finestra-cella.p-bigliettini { position: relative; width: 1900px; height: 944px; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: #16241e url("../img/bigliettini/pavimento.webp") center / 1900px 944px no-repeat; }
+#finestra-cella.p-bigliettini > header { position: absolute; left: 1804px; top: 48px; z-index: 8; }
+/* i click fuori dai foglietti passano al pavimento e chiudono */
+#corpo-bigliettini { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.bg-grande, .bg-sparso, .bg-altri { position: absolute; transform: translate(-50%, -50%) rotate(var(--r, 0deg)); pointer-events: auto; }
+.bg-grande, .bg-sparso { display: block; padding: 0; border: 0; background: none; color: #1c2430; text-align: center; }
+.bg-grande { width: 860px; height: 487px; z-index: 2; }
+.bg-sparso { width: 340px; height: 192px; transition: transform .15s; }
+.bg-carta { position: absolute; inset: 0; background: center / 100% 100% no-repeat; filter: drop-shadow(12px 14px 0 rgba(0,0,0,.6)); }
+.carta-1 .bg-carta { background-image: url("../img/bigliettini/foglio-1.webp"); }
+.carta-2 .bg-carta { background-image: url("../img/bigliettini/foglio-2.webp"); }
+.carta-3 .bg-carta { background-image: url("../img/bigliettini/foglio-3.webp"); }
+.bg-sparso:hover, .bg-sparso:focus-visible { transform: translate(-50%, calc(-50% - 8px)) rotate(var(--r)); z-index: 3; }
+.bg-sparso:focus-visible { outline: none; }
+.bg-sparso:hover .bg-carta { filter: drop-shadow(3px 0 0 var(--verde)) drop-shadow(-3px 0 0 var(--verde)) drop-shadow(0 3px 0 var(--verde)) drop-shadow(0 -3px 0 var(--verde)) drop-shadow(12px 18px 0 rgba(0,0,0,.6)); }
+.bg-sparso:focus-visible .bg-carta { filter: drop-shadow(5px 0 0 #fff) drop-shadow(-5px 0 0 #fff) drop-shadow(0 5px 0 #fff) drop-shadow(0 -5px 0 #fff) drop-shadow(12px 18px 0 rgba(0,0,0,.6)); }
+.bg-testo { position: absolute; display: block; font-family: "Reenie Beanie", cursive; overflow-wrap: anywhere; }
+.bg-testo.vuoto { color: #6d6a5e; }
+.bg-grande .bg-testo { left: 52px; right: 52px; }
+.bg-sparso .bg-testo { left: 24px; right: 24px; top: 32px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 44px; line-height: 44px; }
+.bg-piede { position: absolute; display: flex; align-items: center; white-space: nowrap; }
+.bg-grande .bg-piede { left: 56px; right: 56px; bottom: 44px; gap: 10px; font: 44px/50px "Reenie Beanie", cursive; }
+.bg-sparso .bg-piede { left: 24px; right: 20px; bottom: 20px; justify-content: flex-start; font-size: 22px; line-height: 26px; }
+.bg-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.bg-round { margin-left: auto; padding-left: 20px; }
+/* il segno del mittente: una macchia d'inchiostro del suo colore */
+.bg-piede .pallino { width: 24px; height: 22px; margin: 0 8px 0 0; border: 3px solid #0d1116; border-radius: 55% 45% 50% 60% / 50% 60% 45% 55%; }
+.bg-grande .bg-piede .pallino { width: 34px; height: 32px; margin: 0 4px 0 0; }
+.bg-nuovo { position: absolute; left: -10px; top: -12px; padding: 2px 10px; background: var(--pannello); border: 2px solid var(--verde); color: var(--verde); font: 20px/24px var(--font-testo); text-transform: uppercase; letter-spacing: 2px; }
+.bg-grande .bg-nuovo { left: 2px; top: -2px; }
+#bg-nessuno, .bg-altri { background: #04100a; border: 2px solid var(--verde); color: var(--verde); }
+#bg-nessuno { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 18px 32px; font-size: 30px; white-space: nowrap; }
+.bg-altri { width: 300px; min-height: 60px; font-size: 22px; z-index: 3; }
 .quadrato { display: inline-block; width: 16px; height: 16px; margin-right: 6px; vertical-align: -2px; }
 
 /* il quaderno delle scelte: un dossier sulla scrivania. Tre oggetti di carta disegnati appoggiati sul quaderno;
@@ -374,14 +407,14 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 #finestra-cella.p-quaderno { position: relative; width: 1640px; height: 900px; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; }
 /* la X: sempre nello stesso punto, centro a (1452, 88), sopra ogni cosa */
 #finestra-cella.p-quaderno > header { position: absolute; left: 1428px; top: 64px; z-index: 8; }
-.p-quaderno > header h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.p-quaderno .chiudi-pannello { width: 48px; height: 48px; min-height: 0; padding: 0; background: var(--pannello); border-color: var(--verde); color: var(--verde); font-size: 24px; line-height: 1; box-shadow: 0 0 16px rgba(4,11,8,.45); }
-.p-quaderno .chiudi-pannello:hover { background: var(--riquadro-alto); }
+:is(.p-quaderno, .p-bigliettini) > header h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+:is(.p-quaderno, .p-bigliettini) .chiudi-pannello { width: 48px; height: 48px; min-height: 0; padding: 0; background: var(--pannello); border-color: var(--verde); color: var(--verde); font-size: 24px; line-height: 1; box-shadow: 0 0 16px rgba(4,11,8,.45); }
+:is(.p-quaderno, .p-bigliettini) .chiudi-pannello:hover { background: var(--riquadro-alto); }
 #corpo-quaderno { position: relative; flex: none; width: 1640px; height: 900px; }
 /* titolo: la base delle lettere sta sulla prima riga stampata del foglio */
 .titolo-scelte { position: absolute; left: 240px; top: 106px; font: 30px/36px var(--font-macchina); white-space: nowrap; color: #1c1f1a; }
 /* focus da tastiera: doppio anello, si vede sia sul foglio sia sullo scuro */
-#corpo-quaderno button:focus-visible, #corpo-quaderno input:focus-visible, .p-quaderno .chiudi-pannello:focus-visible { outline: 3px solid #fff; outline-offset: 0; box-shadow: 0 0 0 6px var(--nero); }
+#corpo-quaderno button:focus-visible, #corpo-quaderno input:focus-visible, :is(.p-quaderno, .p-bigliettini) .chiudi-pannello:focus-visible { outline: 3px solid #fff; outline-offset: 0; box-shadow: 0 0 0 6px var(--nero); }
 
 /* nel pannello scuro basta il bordo bianco: l'anello doppio coprirebbe i numeri vicini */
 #corpo-quaderno #dettagli :is(button, input):focus-visible { outline-width: 2px; box-shadow: none; }

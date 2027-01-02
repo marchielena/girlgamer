@@ -10,7 +10,7 @@
         <script src="js/vendor/batur-2.0.3.js"></script>
 
         <!-- link al foglio di stile (le font sono in fonts/, dichiarate nel CSS) -->
-        <link rel="stylesheet" href="css/stili.css?v=137"/>
+        <link rel="stylesheet" href="css/stili.css?v=138"/>
     </head>
     <body>
     <!-- Tutto il gioco sta in un'area fissa di 1900 x 1000, poi scalata alla finestra -->
@@ -368,7 +368,12 @@
                             </div>
                         </div>
                     </div>
-                    <div id="corpo-bigliettini" class="corpo-cella" hidden><ul></ul></div>
+                    <!-- il pavimento visto da vicino: l'ultimo foglietto al centro, i precedenti sparsi attorno -->
+                    <div id="corpo-bigliettini" class="corpo-cella" hidden>
+                        <div id="bg-centro" aria-live="polite"></div>
+                        <div id="bg-sparsi"></div>
+                        <p id="bg-nessuno" hidden>Nessun bigliettino.</p>
+                    </div>
                 </div>
             </div>
         </section>
@@ -684,12 +689,12 @@
     </main>
 
         <!-- carica i file javascript -->
-        <script src="js/init.js?v=137"></script>
-        <script src="js/utilities.js?v=137"></script>
-        <script src="js/master.js?v=137"></script>
-        <script src="js/client.js?v=137"></script>
-        <script src="js/connect.js?v=137"></script>
+        <script src="js/init.js?v=138"></script>
+        <script src="js/utilities.js?v=138"></script>
+        <script src="js/master.js?v=138"></script>
+        <script src="js/client.js?v=138"></script>
+        <script src="js/connect.js?v=138"></script>
         <!-- SOLO TEST: togliere prima di pubblicare -->
-        <script src="js/prova.js?v=137"></script>
+        <script src="js/prova.js?v=138"></script>
     </body>
 </html>
