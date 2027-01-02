@@ -1207,11 +1207,17 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 .com-radar:empty, .com-legenda:empty { display: none; }
 .com-radar svg { position: absolute; inset: 0; overflow: visible; filter: drop-shadow(0 0 5px rgba(40,255,120,.5)); }
 .com-radar svg * { fill: none; stroke: #43c87a; stroke-width: 2; }
-.com-radar .giro { stroke: #1f6a40; }
-.com-radar .confine { stroke: #2f9458; stroke-dasharray: 10 8; }
+.com-radar .giro { stroke: #03100a; stroke-opacity: .55; }
+.com-radar .confine { stroke: #03100a; stroke-width: 5; }
 .com-radar .bordo { stroke-width: 4; }
 .com-radar text { fill: #43c87a; stroke: none; font-size: 17px; text-anchor: middle; dominant-baseline: central; }
-.com-radar .fascio { fill: rgba(90,255,150,.11); stroke: none; }
+.com-radar .fetta { stroke: none; fill-opacity: .5; }
+.com-radar .fette { filter: none; }
+.com-radar .fetta.guardata { fill-opacity: .75; }
+/* contorno scuro: i segni si leggono su ogni colore */
+.com-radar .segni { filter: drop-shadow(0 0 1.5px #03100a) drop-shadow(0 0 1.5px #03100a) drop-shadow(0 0 2px #03100a); }
+.com-radar .segni * { stroke: #d5ffe4; }
+.com-radar .segni .eco { stroke-width: 3; }
 .com-radar .punto { fill: #b6ffd2; stroke: none; }
 .com-radar .punto { animation: com-punto 8s ease-out infinite; }
 @keyframes com-punto { from { opacity: 1; } to { opacity: .45; } }
@@ -1232,7 +1238,6 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 .com-nomi { position: absolute; inset: 0; z-index: 1; }
 .com-nomi span { position: absolute; display: flex; align-items: center; gap: 8px; max-width: 210px; padding: 3px 10px; transform: translate(-50%, -50%); font-size: 20px; line-height: 1.2; background: #010603; border: 2px solid #2b7f4e; }
 .com-nomi b { font-weight: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.com-nomi .pallino { flex: none; width: 14px; height: 14px; margin: 0; }
 .com-nomi .guardata { background: #8dffb9; border-color: #8dffb9; color: #02140a; }
 .com-resto { visibility: hidden; }
 /* il cursore non occupa posto: le righe non vanno a capo diversamente mentre si scrive */

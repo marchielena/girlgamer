@@ -1187,6 +1187,14 @@ function c_disegna_radar(guardate, sensori) {
         var p = punto(gradi, da), q = punto(gradi, a);
         return "<line class='" + classe + "' x1='" + p[0] + "' y1='" + p[1] + "' x2='" + q[0] + "' y2='" + q[1] + "'/>";
     }
+    // ogni fetta ha il colore del suo prigioniero; quella guardata è più accesa.
+    // Stanno in un disegno a parte: l'alone verde del radar sporcherebbe i colori
+    var fette = "";
+    celle.forEach(function (p, k) {
+        var da = punto((k - .5) * fetta, 300), a = punto((k + .5) * fetta, 300);
+        fette += "<path class='fetta" + (guardate.indexOf(p.numero) !== -1 ? " guardata" : "") + "' style='fill:var(--" + p.colore +
+            ")' d='M0,0L" + da + "A300,300 0 " + (fetta > 180 ? 1 : 0) + " 1 " + a + "Z'/>";
+    });
     [75, 150, 225].forEach(function (raggio) { svg += "<circle class='giro' r='" + raggio + "'/>"; });
     svg += "<circle class='bordo' r='300'/>";
     for (var g = 0; g < 360; g += 5) svg += linea(g, 300, g % 30 ? 308 : 318, "tacca");
@@ -1195,18 +1203,15 @@ function c_disegna_radar(guardate, sensori) {
         svg += "<text x='" + t[0] + "' y='" + t[1] + "'>" + ("00" + g).slice(-3) + "</text>";
     }
     celle.forEach(function (p, k) {
-        var centro = k * fetta, da = punto(centro - fetta / 2, 300), a = punto(centro + fetta / 2, 300), qui = punto(centro, 212);
+        var centro = k * fetta, qui = punto(centro, 212);
         var guardata = guardate.indexOf(p.numero) !== -1, mossa = sensori.indexOf(p.numero) !== -1;
         if (celle.length > 1) svg += linea(centro - fetta / 2, 75, 300, "confine");
-        if (guardata) {
-            svg += "<path class='fascio' d='M0,0L" + da + "A300,300 0 " + (fetta > 180 ? 1 : 0) + " 1 " + a + "Z'/>";
-        }
-        svg += "<g transform='translate(" + qui + ")'>" +
+        svg += "<g class='segni' transform='translate(" + qui + ")'>" +
             (mossa ? "<circle class='eco' r='20'/><circle class='eco' r='32'/>" : "") +
             (guardata ? "<path class='mirino' d='M-38,-24V-38H-24M24,-38H38V-24M38,24V38H24M-24,38H-38V24'/>" : "") +
             // il punto si accende quando passa la scansione, poi si affievolisce
             "<path class='punto' style='animation-delay:" + (centro / 360 * GIRO - GIRO).toFixed(2) + "s' d='M0,-10L10,0L0,10L-10,0Z'/></g>";
-        $("<span>").toggleClass("guardata", guardata).append(c_pallino(p.colore), $("<b>").text(p.nome))
+        $("<span>").toggleClass("guardata", guardata).append($("<b>").text(p.nome))
             .css({ left: 470 + Number(qui[0]), top: 502 + Number(qui[1]) + 62 }).appendTo(nomi);
     });
     // la torre di guardia: tetto, cabina con la finestra accesa, ballatoio, gambe incrociate
@@ -1214,7 +1219,7 @@ function c_disegna_radar(guardate, sensori) {
         "<path d='M-18,-28V-6H18V-28M-27,-6H27M-15,-6L-23,38M15,-6L23,38M-17,8L21,30M17,8L-21,30'/>" +
         "<path class='piena' d='M-11,-22H11V-13H-11Z'/></g><text class='nome-torre' y='47'>TORRE</text>";
     $("#comunicato .com-radar").html("<i class='scansione' style='animation-duration:" + GIRO + "s'></i>" +
-        "<svg viewBox='-350 -350 700 700'>" + svg + "</svg>");
+        "<svg class='fette' viewBox='-350 -350 700 700'>" + fette + "</svg><svg viewBox='-350 -350 700 700'>" + svg + "</svg>");
     $("#comunicato .com-legenda").html("<span><svg viewBox='-12 -12 24 24'><path class='mirino' d='M-10,-4V-10H-4M4,-10H10V-4M10,4V10H4M-4,10H-10V4'/></svg>" +
         (c_s.ruolo === "spia" ? "cella spiata" : "cella osservata") + "</span>" +
         (c_s.ruolo === "spia" ? "" : "<span><svg viewBox='-12 -12 24 24'><circle class='eco' r='5'/><circle class='eco' r='10'/></svg>movimento</span>"));
