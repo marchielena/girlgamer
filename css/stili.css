@@ -1016,6 +1016,8 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 /* Guardiano e Spia: voci più lunghe, e i nomi sopra le celle del Panopticon */
 .servizio .com-righe b { width: 310px; }
 .com-stanza.servizio { background-image: url("../img/stanza-guardiano.jpg?v=3"); }
+/* sopra il vetro: le righe dello schermo non devono coprire i nomi */
+.com-nomi { position: absolute; inset: 0; z-index: 1; }
 .com-nomi span { position: absolute; display: flex; align-items: center; gap: 8px; max-width: 210px; padding: 3px 10px; transform: translate(-50%, -50%); font-size: 20px; line-height: 1.2; background: #010603; border: 2px solid #2b7f4e; }
 .com-nomi b { font-weight: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .com-nomi .pallino { flex: none; width: 14px; height: 14px; margin: 0; }
