@@ -74,7 +74,7 @@ var c_timeout_replay = null;
 var c_timeout_titolo = null;
 var c_timeout_quaderno = null;
 var c_intervallo_comunicato = null; // il comunicato che si scrive da solo
-var c_intervallo_terminale = null;  // la pioggia di simboli e l'occhio del comunicato
+var c_intervallo_terminale = null;  // l'occhio del comunicato
 var c_ritorno_cella = null;   // oggetto della cella che ha aperto il pannello
 var c_puntatore = null;       // ultima posizione del mouse o del tocco
 var c_occhio = { x: 0, y: 0, tx: 0, ty: 0, raf: 0, prima: 0 };
@@ -1010,8 +1010,6 @@ function c_chiudi_comunicato() {
     if (!$("#comunicato .com-partito").prop("hidden") && !c_senza_movimento()) {
         uscita = $("<div id='com-uscita' aria-hidden='true'>")
             .html($("#comunicato .com-partito")[0].outerHTML);
-        // copiando l'HTML il disegno della pioggia va perso: lo si ricopia
-        uscita.find(".com-pioggia")[0].getContext("2d").drawImage($("#comunicato .com-pioggia")[0], 0, 0);
     }
     c_ferma_comunicato();
     if (!uscita) return;
@@ -1133,9 +1131,8 @@ function c_disegna_comunicato() {
     }).join(". ") + ".");
 }
 
-// ---------- il terminale del Partito: pioggia di simboli e occhio fatto di caratteri ----------
+// ---------- il terminale del Partito: l'occhio fatto di caratteri ----------
 
-var c_SIMBOLI = "01アイウエオカキクケコ#%&/<>=+ABCDEF";
 var c_occhi = null; // l'occhio già trasformato in caratteri, in ogni posizione
 
 // disegna l'occhio in piccolo e sceglie per ogni quadratino un carattere più o meno fitto.
@@ -1183,24 +1180,9 @@ function c_occhio_di_caratteri(iride, dx, dy, apertura) {
     iride.src = "img/iride.png";
 })();
 
-// un passo ogni 90 millisecondi: scende la pioggia e l'occhio si muove
+// un passo ogni 90 millisecondi: l'occhio si muove
 function c_avvia_terminale() {
-    var tela = $("#comunicato .com-pioggia")[0], g = tela.getContext("2d"), occhio = $("#comunicato .com-occhio");
-    var caso = c_generatore(1984), gocce = [], passo = 0;
-    for (var i = 0; i < 95; i++) gocce.push(Math.floor(caso() * 90) - 45);
-    g.fillStyle = "#010603";
-    g.fillRect(0, 0, tela.width, tela.height);
-    g.font = "20px 'Share Tech Mono', monospace";
-
-    function piove() {
-        g.fillStyle = "rgba(1,6,3,.09)";
-        g.fillRect(0, 0, tela.width, tela.height);
-        g.fillStyle = "#37e67c";
-        gocce.forEach(function (riga, c) {
-            g.fillText(c_SIMBOLI[Math.floor(caso() * c_SIMBOLI.length)], c * 20, riga * 22);
-            gocce[c] = riga > 46 + caso() * 30 ? -Math.floor(caso() * 20) : riga + 1;
-        });
-    }
+    var occhio = $("#comunicato .com-occhio"), caso = c_generatore(1984), passo = 0;
     function guarda() {
         if (!c_occhi) return;
         var t = passo % 78; // circa 7 secondi
@@ -1210,14 +1192,13 @@ function c_avvia_terminale() {
         var lettere = c_occhi[posa].split("");
         for (var i = 0; i < 40; i++) {
             var k = Math.floor(caso() * lettere.length);
-            if (lettere[k] !== " " && lettere[k] !== "\n") lettere[k] = c_SIMBOLI[Math.floor(caso() * 2)];
+            if (lettere[k] !== " " && lettere[k] !== "\n") lettere[k] = caso() < .5 ? "0" : "1";
         }
         occhio.text(lettere.join(""));
     }
-    for (var k = 0; k < 60; k++) piove();
     guarda();
     if (c_senza_movimento()) return;
-    c_intervallo_terminale = setInterval(function () { passo++; piove(); guarda(); }, 90);
+    c_intervallo_terminale = setInterval(function () { passo++; guarda(); }, 90);
 }
 
 // le righe compaiono lettera dopo lettera, appena il segnale si è agganciato; in 4,5 secondi è tutto scritto.

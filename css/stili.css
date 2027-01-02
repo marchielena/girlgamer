@@ -994,10 +994,9 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 /* il terminale del Partito: a tutto palco, sopra la cella che si vede mentre il segnale si aggancia.
    È tutto fatto di caratteri, anche l'occhio */
 .com-cella { position: absolute; inset: 0; background: url("../img/stanza-prigioniero.jpg?v=2") 0 0 / 100% 100%; }
-.com-partito { position: absolute; inset: 0; background: #010603; color: #8dffb9; }
-.com-pioggia { position: absolute; left: 0; top: 0; opacity: .5; mask-image: linear-gradient(90deg, #000 35%, rgba(0,0,0,.28) 52%); }
+.com-partito { position: absolute; inset: 0; background: radial-gradient(ellipse at 45% 50%, #06180f, #010603 75%); color: #8dffb9; }
 .com-occhio { position: absolute; left: 161px; top: 216px; font: 11px/11px var(--font-testo); color: #4dff90; text-shadow: 0 0 7px #19d765; }
-.com-terminale { position: absolute; left: 950px; top: 74px; width: 870px; height: 860px; display: flex; flex-direction: column; font-family: var(--font-titoli); font-size: 36px; line-height: 1.06; text-shadow: 0 0 12px rgba(40,255,120,.6); }
+.com-terminale { position: absolute; left: 950px; top: 74px; width: 870px; height: 860px; display: flex; flex-direction: column; justify-content: center; font-family: var(--font-titoli); font-size: 36px; line-height: 1.06; text-shadow: 0 0 12px rgba(40,255,120,.6); }
 /* l'avvio: tre righe che compaiono una alla volta */
 .com-avvio { color: #43c87a; font-size: 30px; line-height: 1.15; }
 .com-avvio p { display: flex; gap: 12px; animation: com-riga .2s steps(1) backwards; }
@@ -1011,7 +1010,6 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 .com-righe b { flex: none; width: 250px; font-weight: normal; text-transform: uppercase; color: #43c87a; }
 .com-testo { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 /* round tranquillo: meno voci, caratteri più grandi */
-.com-terminale.poche { justify-content: center; }
 .poche .com-righe { gap: 22px; font-size: 44px; }
 .poche .com-righe b { width: 290px; }
 .com-resto { visibility: hidden; }
@@ -1024,7 +1022,7 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 .com-disturbo { position: absolute; inset: 0; pointer-events: none; }
 .com-copia { mix-blend-mode: screen; opacity: .3; background: none; }
 /* il titolo pieno e il vetro restano fuori: sdoppiati diventerebbero un lampo colorato */
-.com-copia :is(.com-titolo, .com-vetro, .com-pioggia) { visibility: hidden; }
+.com-copia :is(.com-titolo, .com-vetro) { visibility: hidden; }
 /* nelle copie l'avvio è già finito */
 :is(.com-copia, #com-uscita) .com-avvio p { animation: none; }
 .com-copia.rossa { filter: url(#com-solo-rosso); }
