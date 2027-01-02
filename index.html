@@ -10,7 +10,7 @@
         <script src="js/vendor/batur-2.0.3.js"></script>
 
         <!-- link al foglio di stile (le font sono in fonts/, dichiarate nel CSS) -->
-        <link rel="stylesheet" href="css/stili.css?v=97"/>
+        <link rel="stylesheet" href="css/stili.css?v=100"/>
     </head>
     <body>
     <!-- Tutto il gioco sta in un'area fissa di 1900 x 1000, poi scalata alla finestra -->
@@ -50,22 +50,18 @@
             <!-- Prigioniero: la trasmissione del Partito, che irrompe nella cella -->
             <div class="com-cella" aria-hidden="true"></div>
             <div class="com-partito" aria-hidden="true">
-                <p class="com-onda"><b>TRASMISSIONE OBBLIGATORIA</b><span><i></i>IN ONDA</span></p>
-                <div class="com-manifesto">
-                    <svg viewBox="-100 -100 200 200">
-                        <defs><clipPath id="mandorla-com"><path d="M-70,0 Q0,-84 70,0 Q0,84 -70,0 Z"/></clipPath></defs>
-                        <circle class="alone" r="92"/>
-                        <path class="bianco" d="M-70,0 Q0,-84 70,0 Q0,84 -70,0 Z"/>
-                        <g clip-path="url(#mandorla-com)"><image class="iride" href="img/iride.png" x="-33" y="-33" width="66" height="66"/></g>
-                        <path class="palpebra" d="M-70,0 Q0,-84 70,0 Q0,84 -70,0 Z"/>
-                    </svg>
-                    <p>IL PARTITO VEDE</p>
-                </div>
-                <div class="com-atto">
+                <canvas class="com-pioggia" width="1900" height="1000"></canvas>
+                <pre class="com-occhio"></pre>
+                <div class="com-terminale">
+                    <div class="com-avvio">
+                        <p><span>&gt; connessione forzata</span><i></i>ok</p>
+                        <p><span class="com-identita"></span><i></i>ok</p>
+                        <p><span class="com-lettura"></span><i></i>ok</p>
+                    </div>
                     <h1 class="com-titolo"></h1>
-                    <p class="com-destinatario"></p>
                     <div class="com-righe"></div>
                 </div>
+                <div class="com-vetro"></div>
             </div>
             <!-- Guardiano e Spia: comunicazione di servizio sul monitor del terminale -->
             <div class="com-servizio" aria-hidden="true">
@@ -651,12 +647,12 @@
     </main>
 
         <!-- carica i file javascript -->
-        <script src="js/init.js?v=97"></script>
-        <script src="js/utilities.js?v=97"></script>
-        <script src="js/master.js?v=97"></script>
-        <script src="js/client.js?v=97"></script>
-        <script src="js/connect.js?v=97"></script>
+        <script src="js/init.js?v=100"></script>
+        <script src="js/utilities.js?v=100"></script>
+        <script src="js/master.js?v=100"></script>
+        <script src="js/client.js?v=100"></script>
+        <script src="js/connect.js?v=100"></script>
         <!-- SOLO TEST: togliere prima di pubblicare -->
-        <script src="js/prova.js?v=97"></script>
+        <script src="js/prova.js?v=100"></script>
     </body>
 </html>

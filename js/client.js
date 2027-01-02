@@ -74,6 +74,7 @@ var c_timeout_replay = null;
 var c_timeout_titolo = null;
 var c_timeout_quaderno = null;
 var c_intervallo_comunicato = null; // il comunicato che si scrive da solo
+var c_intervallo_terminale = null;  // la pioggia di simboli e l'occhio del comunicato
 var c_ritorno_cella = null;   // oggetto della cella che ha aperto il pannello
 var c_puntatore = null;       // ultima posizione del mouse o del tocco
 var c_occhio = { x: 0, y: 0, tx: 0, ty: 0, raf: 0, prima: 0 };
@@ -994,6 +995,7 @@ function c_copia_monitor(parte) {
 function c_ferma_comunicato() {
     clearInterval(c_intervallo_comunicato);
     c_intervallo_comunicato = null;
+    clearInterval(c_intervallo_terminale);
     $("#com-uscita, #comunicato .com-disturbo").remove();
     $("#comunicato .com-partito")[0].getAnimations().forEach(function (a) { a.cancel(); });
     $("#comunicato").removeData("chiave");
@@ -1007,7 +1009,9 @@ function c_chiudi_comunicato() {
     var uscita = null;
     if (!$("#comunicato .com-partito").prop("hidden") && !c_senza_movimento()) {
         uscita = $("<div id='com-uscita' aria-hidden='true'>")
-            .html($("#comunicato .com-partito")[0].outerHTML.replace(/mandorla-com/g, "mandorla-uscita"));
+            .html($("#comunicato .com-partito")[0].outerHTML);
+        // copiando l'HTML il disegno della pioggia va perso: lo si ricopia
+        uscita.find(".com-pioggia")[0].getContext("2d").drawImage($("#comunicato .com-pioggia")[0], 0, 0);
     }
     c_ferma_comunicato();
     if (!uscita) return;
@@ -1099,8 +1103,10 @@ function c_disegna_comunicato() {
     $("#comunicato .com-titolo").text(titolo);
     $("#comunicato .com-postazione").text(c_s.ruolo === "spia" ? "- postazione della Spia -" : "- terminale del Guardiano -");
     if (partito) {
-        var destinatario = "Round " + (c_s.round - 1) + " // Destinatario: " + c_prigioniero(c_s.numero).nome + ", cella " + c_nome_colore(c_s.numero);
-        $("#comunicato .com-destinatario").text(destinatario);
+        var destinatario = "Destinatario: " + c_prigioniero(c_s.numero).nome + ", cella " + c_nome_colore(c_s.numero) + ". Round " + (c_s.round - 1);
+        $("#comunicato .com-identita").text("> identità: " + c_prigioniero(c_s.numero).nome + ", cella " + c_nome_colore(c_s.numero));
+        $("#comunicato .com-lettura").text("> lettura condotta, round " + (c_s.round - 1));
+        c_avvia_terminale();
         c_scrivi_partito(righe);
         $("#com-voce").text(titolo + ". " + destinatario + ". " + righe.map(function (x) {
             return (x.voce ? x.voce + ": " : "") + x.testo;
@@ -1127,20 +1133,110 @@ function c_disegna_comunicato() {
     }).join(". ") + ".");
 }
 
+// ---------- il terminale del Partito: pioggia di simboli e occhio fatto di caratteri ----------
+
+var c_SIMBOLI = "01アイウエオカキクケコ#%&/<>=+ABCDEF";
+var c_occhi = null; // l'occhio già trasformato in caratteri, in ogni posizione
+
+// disegna l'occhio in piccolo e sceglie per ogni quadratino un carattere più o meno fitto.
+// dx, dy: dove guarda; apertura: 1 aperto, 0 chiuso
+function c_occhio_di_caratteri(iride, dx, dy, apertura) {
+    var COLONNE = 104, RIGHE = 52, FITTI = " .:-=+*#%@";
+    var tela = $("<canvas>").attr({ width: COLONNE * 4, height: RIGHE * 8 })[0], g = tela.getContext("2d");
+    g.scale(tela.width / 150, tela.width / 150);
+    g.translate(75, 75);
+    var sagoma = new Path2D("M-70,0 Q0," + -84 * apertura + " 70,0 Q0," + 84 * apertura + " -70,0 Z");
+    g.fillStyle = "#8a8a8a";
+    g.fill(sagoma);
+    g.save();
+    g.clip(sagoma);
+    g.drawImage(iride, dx - 36, dy - 36, 72, 72);
+    g.restore();
+    g.lineWidth = 5;
+    g.strokeStyle = "#fff";
+    g.stroke(sagoma);
+    var punti = g.getImageData(0, 0, tela.width, tela.height).data, testo = "";
+    for (var r = 0; r < RIGHE; r++) {
+        for (var c = 0; c < COLONNE; c++) {
+            var luce = 0;
+            for (var y = 0; y < 8; y++) for (var x = 0; x < 4; x++) {
+                var o = ((r * 8 + y) * tela.width + c * 4 + x) * 4;
+                luce += punti[o] * punti[o + 3] / 255;
+            }
+            testo += FITTI[Math.min(9, Math.floor(luce / (32 * 255) * 10))];
+        }
+        testo += "\n";
+    }
+    return testo;
+}
+
+(function () {
+    var iride = new Image();
+    iride.onload = function () {
+        c_occhi = {
+            centro: c_occhio_di_caratteri(iride, 0, 0, 1), alto: c_occhio_di_caratteri(iride, 17, -5, 1),
+            basso: c_occhio_di_caratteri(iride, 17, 7, 1), meta: c_occhio_di_caratteri(iride, 8, 3, .45),
+            chiuso: c_occhio_di_caratteri(iride, 0, 0, .03)
+        };
+        if (c_s.fase === "comunicato") $("#comunicato .com-occhio").text(c_occhi.centro);
+    };
+    iride.src = "img/iride.png";
+})();
+
+// un passo ogni 90 millisecondi: scende la pioggia e l'occhio si muove
+function c_avvia_terminale() {
+    var tela = $("#comunicato .com-pioggia")[0], g = tela.getContext("2d"), occhio = $("#comunicato .com-occhio");
+    var caso = c_generatore(1984), gocce = [], passo = 0;
+    for (var i = 0; i < 95; i++) gocce.push(Math.floor(caso() * 90) - 45);
+    g.fillStyle = "#010603";
+    g.fillRect(0, 0, tela.width, tela.height);
+    g.font = "20px 'Share Tech Mono', monospace";
+
+    function piove() {
+        g.fillStyle = "rgba(1,6,3,.09)";
+        g.fillRect(0, 0, tela.width, tela.height);
+        g.fillStyle = "#37e67c";
+        gocce.forEach(function (riga, c) {
+            g.fillText(c_SIMBOLI[Math.floor(caso() * c_SIMBOLI.length)], c * 20, riga * 22);
+            gocce[c] = riga > 46 + caso() * 30 ? -Math.floor(caso() * 20) : riga + 1;
+        });
+    }
+    function guarda() {
+        if (!c_occhi) return;
+        var t = passo % 78; // circa 7 secondi
+        var posa = t < 14 ? "centro" : t === 14 || t === 16 ? "meta" : t === 15 ? "chiuso" : t < 38 ? "alto" : t < 60 ? "basso"
+            : t === 60 || t === 62 ? "meta" : t === 61 ? "chiuso" : "centro";
+        // qualche carattere cambia sempre: il segnale è vivo
+        var lettere = c_occhi[posa].split("");
+        for (var i = 0; i < 40; i++) {
+            var k = Math.floor(caso() * lettere.length);
+            if (lettere[k] !== " " && lettere[k] !== "\n") lettere[k] = c_SIMBOLI[Math.floor(caso() * 2)];
+        }
+        occhio.text(lettere.join(""));
+    }
+    for (var k = 0; k < 60; k++) piove();
+    guarda();
+    if (c_senza_movimento()) return;
+    c_intervallo_terminale = setInterval(function () { passo++; piove(); guarda(); }, 90);
+}
+
 // le righe compaiono lettera dopo lettera, appena il segnale si è agganciato; in 4,5 secondi è tutto scritto.
 // La parte ancora da scrivere c'è già, invisibile: così le righe non si spostano
 function c_scrivi_partito(righe) {
+    // senza Linea aperta e senza Ordine c'è più spazio: caratteri più grandi
+    $("#comunicato .com-terminale").toggleClass("poche", !righe.some(function (x) { return x.voce === "Linea aperta" || x.voce === "Ordine"; }));
     var pezzi = righe.map(function (x) {
+        var testo = (x.segno ? x.segno + " " : "") + x.testo;
         var p = $("<p class='attesa'>").toggleClass("apertura", !x.voce)
             .append(x.voce ? $("<b>").text(x.voce) : null, $("<span class='com-testo'>")
-                .append("<span></span>", $("<span class='com-resto'>").text(x.testo)))
+                .append("<span></span>", $("<span class='com-resto'>").text(testo)))
             .appendTo("#comunicato .com-righe");
-        return { p: p, scritto: p.find(".com-testo > span").first(), resto: p.find(".com-resto"), testo: x.testo };
+        return { p: p, scritto: p.find(".com-testo > span").first(), resto: p.find(".com-resto"), testo: testo };
     });
     var cursore = $("<i class='cursore' aria-hidden='true'>");
-    var totale = righe.reduce(function (n, x) { return n + x.testo.length; }, 0);
+    var totale = pezzi.reduce(function (n, x) { return n + x.testo.length; }, 0);
     var passo = Math.min(30, 4500 / totale); // millisecondi per lettera
-    var inizio = Date.now() + 650;
+    var inizio = Date.now() + 900;
     function scrivi(lettere) {
         var restano = lettere;
         pezzi.forEach(function (x) {
@@ -1165,7 +1261,8 @@ function c_scrivi_partito(righe) {
 // L'atto letto dal Partito: prima l'azione scelta, poi che cosa ne è seguito
 function c_righe_partito(d) {
     var righe = [];
-    function riga(voce, testo) { righe.push({ voce: voce, testo: testo }); }
+    // segno: un piccolo disegno fatto di caratteri, che la voce non legge
+    function riga(voce, testo, segno) { righe.push({ voce: voce, testo: testo, segno: segno }); }
     var passati = d.frammenti > 0 ? c_testo_frammenti(d.frammenti) : "frammenti";
     if (typeof d.destinatario === "number") passati += " a " + c_prigioniero(d.destinatario).nome;
 
@@ -1186,8 +1283,10 @@ function c_righe_partito(d) {
     if (d.bigliettini > 0) arrivi.push(d.bigliettini + (d.bigliettini === 1 ? " bigliettino" : " bigliettini"));
     if (d.ricevuti > 0) arrivi.push(c_testo_frammenti(d.ricevuti));
     if (arrivi.length) riga("Arrivi in cella", arrivi.join(" e ") + ".");
-    if (typeof d.marchi === "number") riga("Marchi", d.marchi > 0 ? d.marchi + " a tuo carico." : "Nessuno a tuo carico.");
-    if (d.memoria) riga("Memoria proibita", c_testo_parti(d.memoria));
+    if (typeof d.marchi === "number") riga("Marchi", d.marchi > 0 ? d.marchi + " a tuo carico." : "Nessuno a tuo carico.",
+        "[X]".repeat(d.marchi) + "[ ]".repeat(Math.max(0, 2 - d.marchi)));
+    if (d.memoria) riga("Memoria proibita", c_testo_parti(d.memoria),
+        "[" + "#".repeat(d.memoria.dopo) + ".".repeat(Math.max(0, d.memoria.totale - d.memoria.dopo)) + "]");
     if (d.linea) {
         var chi = typeof d.linea.accusato === "number" ? c_prigioniero(d.linea.accusato).nome : null;
         riga("Linea aperta", chi === null || d.linea.esito === "nessuno" ? "Nessuna accusa. Il Partito ha ascoltato."
