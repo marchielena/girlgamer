@@ -631,13 +631,13 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 .mon-dest .pallino { flex: none; width: 13px; height: 13px; margin: 0 6px 0 0; }
 .mon-info .mon-etichetta { margin-top: auto; font-size: 18px; text-transform: uppercase; }
 .mon-sinistra > .mon-vuoto + .mon-etichetta { margin-top: 0; }
-.mon-colonna { flex: none; width: 96px; display: flex; flex-direction: column; gap: 1px; padding: 2px 9px 8px 8px; background: rgba(4,11,8,.92); border-left: 1px solid var(--verde); }
-.mon-colonna p { display: flex; align-items: center; gap: 5px; }
-.mon-colonna .floppy { width: 37px; height: 39px; object-fit: contain; filter: var(--floppy-chiaro); }
+.mon-colonna { flex: none; width: 96px; display: flex; flex-direction: column; gap: 8px; padding: 8px 9px 8px 10px; background: rgba(4,11,8,.92); border-left: 1px solid var(--verde); }
+.mon-colonna p { display: flex; align-items: center; gap: 8px; }
+.mon-colonna .floppy { width: 30px; height: 32px; object-fit: contain; filter: var(--floppy-chiaro); }
 .mon-colonna b { font-weight: normal; font-size: 19px; color: #fff; }
 .mon-colonna.vuota { justify-content: center; }
 .mon-colonna.vuota p { color: var(--testo-tenue); }
-.mon-colonna.vuota svg { width: 37px; height: 39px; stroke-width: 1.5; }
+.mon-colonna.vuota svg { width: 30px; height: 32px; stroke-width: 1.5; }
 /* il log del monitor: si sposta accanto alla cella (client.js) */
 #log-monitor { width: 450px; overflow-wrap: anywhere; }
 #log-monitor.aperto { visibility: visible; }
