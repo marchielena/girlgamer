@@ -146,10 +146,6 @@ input::placeholder { color: #8fab9c; }
 .cellina .testi { min-width: 0; text-align: left; }
 .cellina .testi span { display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cellina .testi span { max-width: 136px; }
-button.cellina:hover:not(:disabled) { background: var(--riquadro-alto); border-color: var(--verde); }
-button.cellina:disabled { cursor: default; }
-button.cellina[aria-pressed="true"] { background: var(--verde); color: var(--nero); }
-.cellina .occhio { position: absolute; right: -30px; font-size: 24px; color: var(--verde); }
 
 /* ---------------- S2 cella ---------------- */
 /* la stanza a schermo intero: stesso linguaggio di S3 */
@@ -370,46 +366,50 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 #corpo-bigliettini li.nuovo { border-left: 6px solid var(--verde); background: var(--riquadro-alto); }
 .quadrato { display: inline-block; width: 16px; height: 16px; margin-right: 6px; vertical-align: -2px; }
 
-/* il quaderno delle scelte: un dossier sulla scrivania, disegnato a fumetto. Tre oggetti di carta
-   appoggiati sul quaderno; quello scelto va sulla pagina destra e i suoi campi (#dettagli) gli stanno sopra.
-   Le immagini sono in img/quaderno/. I pezzi in css: crema piatto, contorno d'inchiostro, ombra netta */
+/* il quaderno delle scelte: un dossier sulla scrivania. Tre oggetti di carta disegnati appoggiati sul quaderno;
+   quello scelto va sulla pagina destra e sotto si apre un solo pannello scuro (#dettagli), come i log.
+   Le immagini sono in img/quaderno/ */
 #scrivania { position: absolute; inset: 0; pointer-events: none; display: none; background: url("../img/quaderno/dossier.webp") center / 1900px 950px no-repeat; }
 .p-quaderno #scrivania { display: block; }
 #finestra-cella.p-quaderno { position: relative; width: 1640px; height: 900px; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; }
-.p-quaderno > header { position: absolute; right: 170px; top: 30px; z-index: 7; }
+/* la X: sempre nello stesso punto, centro a (1452, 88), sopra ogni cosa */
+#finestra-cella.p-quaderno > header { position: absolute; left: 1428px; top: 64px; z-index: 8; }
 .p-quaderno > header h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.p-quaderno .chiudi-pannello { width: 46px; height: 46px; min-height: 0; padding: 0; border: 3px solid #1c1f1a; border-radius: 12px 9px 13px 8px; background: #e9dfbd; box-shadow: 3px 4px 0 rgba(20,22,18,.35); color: #1c1f1a; font: 26px/1 var(--font-macchina); }
-.p-quaderno .chiudi-pannello:hover { background: #fbf5de; color: #1c1f1a; }
-#corpo-quaderno { --inchiostro: #1c1f1a; --crema: #e9dfbd; --chiaro: #fbf5de; --rosso-penna: #8f2216; --ombra: 5px 6px 0 rgba(20,22,18,.35); --mano: 14px 9px 16px 8px / 9px 15px 8px 14px; position: relative; flex: none; width: 1640px; height: 900px; color: var(--inchiostro); font-family: var(--font-macchina); }
-.titolo-scelte { position: absolute; left: 255px; top: 44px; font-size: 28px; color: var(--inchiostro); }
-#corpo-quaderno button:focus-visible, #corpo-quaderno input:focus-visible, .p-quaderno .chiudi-pannello:focus-visible { outline: 4px solid #0b5cd6; outline-offset: 3px; }
-#corpo-quaderno .pallino { border: 2px solid var(--inchiostro); }
-#corpo-quaderno .btn { min-height: 0; background: none; border: 0; border-radius: 0; color: var(--inchiostro); }
+.p-quaderno .chiudi-pannello { width: 48px; height: 48px; min-height: 0; padding: 0; background: var(--pannello); border-color: var(--verde); color: var(--verde); font-size: 24px; line-height: 1; box-shadow: 0 0 16px rgba(4,11,8,.45); }
+.p-quaderno .chiudi-pannello:hover { background: var(--riquadro-alto); }
+#corpo-quaderno { position: relative; flex: none; width: 1640px; height: 900px; }
+/* titolo: la base delle lettere sta sulla prima riga stampata del foglio */
+.titolo-scelte { position: absolute; left: 240px; top: 106px; font: 30px/36px var(--font-macchina); white-space: nowrap; color: #1c1f1a; }
+/* focus da tastiera: doppio anello, si vede sia sul foglio sia sullo scuro */
+#corpo-quaderno button:focus-visible, #corpo-quaderno input:focus-visible, .p-quaderno .chiudi-pannello:focus-visible { outline: 3px solid #fff; outline-offset: 0; box-shadow: 0 0 0 6px var(--nero); }
+
+/* nel pannello scuro basta il bordo bianco: l'anello doppio coprirebbe i numeri vicini */
+#corpo-quaderno #dettagli :is(button, input):focus-visible { outline-width: 2px; box-shadow: none; }
 
 /* ---- i tre oggetti ----
    --l e --a: misura da scelto; --x e --y: centro; --s: scala; --r: rotazione */
-.reperto { --su: 1; --drizza: 1; position: absolute; left: 0; top: 0; z-index: 2; width: var(--l); height: var(--a); padding: 0; border: 0; background: none; color: var(--inchiostro); font-family: var(--font-macchina); text-align: left; cursor: pointer;
+.reperto { --su: 1; --drizza: 1; position: absolute; left: 0; top: 0; z-index: 2; width: var(--l); height: var(--a); padding: 0; border: 0; background: none; text-align: left; cursor: pointer;
     transform: translate(calc(var(--x) - var(--l) / 2), calc(var(--y) - var(--a) / 2)) rotate(calc(var(--r) * var(--drizza))) scale(calc(var(--s) * var(--su)));
     transition: transform .4s cubic-bezier(.3,.7,.3,1); }
-.reperto[data-azione="obbedire"] { --l: 540px; --a: 727px; --x: 455px; --y: 475px; --s: .925; --r: -4deg; }
-.reperto[data-azione="passare"] { --l: 625px; --a: 505px; --x: 1180px; --y: 225px; --s: .704; --r: 4deg; }
-.reperto[data-azione="ricostruire"] { --l: 625px; --a: 413px; --x: 1185px; --y: 608px; --s: .832; --r: -2.5deg; }
-/* uno è scelto: gli altri due si raccolgono a sinistra (in alto e in basso) */
+.reperto[data-azione="obbedire"] { --l: 540px; --a: 727px; --x: 480px; --y: 500px; --s: .88; --r: -4deg; }
+.reperto[data-azione="passare"] { --l: 625px; --a: 505px; --x: 1180px; --y: 322px; --s: .68; --r: 4deg; }
+.reperto[data-azione="ricostruire"] { --l: 625px; --a: 413px; --x: 1185px; --y: 690px; --s: .66; --r: -2.5deg; }
+/* uno è scelto: gli altri due si raccolgono a sinistra in colonna, fra y 145 e 860 */
 #corpo-quaderno[data-scelta="passare"] [data-azione="obbedire"],
-#corpo-quaderno[data-scelta="ricostruire"] [data-azione="obbedire"] { --x: 460px; --y: 265px; --s: .47; --r: -4deg; }
-#corpo-quaderno[data-scelta="obbedire"] [data-azione="passare"] { --x: 460px; --y: 265px; --s: .56; --r: 3deg; }
-#corpo-quaderno[data-scelta="ricostruire"] [data-azione="passare"] { --x: 460px; --y: 640px; --s: .56; --r: 3deg; }
+#corpo-quaderno[data-scelta="ricostruire"] [data-azione="obbedire"] { --x: 480px; --y: 325px; --s: .44; --r: -4deg; }
+#corpo-quaderno[data-scelta="obbedire"] [data-azione="passare"] { --x: 480px; --y: 325px; --s: .56; --r: 3deg; }
+#corpo-quaderno[data-scelta="ricostruire"] [data-azione="passare"] { --x: 480px; --y: 680px; --s: .56; --r: 3deg; }
 #corpo-quaderno[data-scelta="obbedire"] [data-azione="ricostruire"],
-#corpo-quaderno[data-scelta="passare"] [data-azione="ricostruire"] { --x: 460px; --y: 640px; --s: .6; --r: -3deg; }
-#corpo-quaderno .reperto[aria-pressed="true"] { --s: 1; --su: 1; z-index: 3; cursor: default; }
-#corpo-quaderno [data-azione="obbedire"][aria-pressed="true"] { --x: 1185px; --y: 415px; --r: -.5deg; }
-#corpo-quaderno [data-azione="passare"][aria-pressed="true"] { --x: 1185px; --y: 303px; --r: 0deg; }
-#corpo-quaderno [data-azione="ricostruire"][aria-pressed="true"] { --x: 1185px; --y: 290px; --r: 0deg; }
+#corpo-quaderno[data-scelta="passare"] [data-azione="ricostruire"] { --x: 480px; --y: 680px; --s: .6; --r: -3deg; }
+#corpo-quaderno .reperto[aria-pressed="true"] { --su: 1; --r: 0deg; z-index: 3; cursor: default; }
+#corpo-quaderno [data-azione="obbedire"][aria-pressed="true"] { --x: 1185px; --y: 394px; --s: .75; }
+#corpo-quaderno [data-azione="passare"][aria-pressed="true"] { --x: 1185px; --y: 348px; --s: .896; }
+#corpo-quaderno [data-azione="ricostruire"][aria-pressed="true"] { --x: 1175px; --y: 335px; --s: .944; }
 .reperto:disabled { cursor: default; }
 .reperto.spenta { cursor: not-allowed; }
 /* sollevato: un poco più grande e più dritto, con l'ombra lunga */
 .reperto[aria-pressed="false"]:enabled:hover, .reperto[aria-pressed="false"]:focus-visible { --su: 1.045; --drizza: .35; z-index: 4; }
-#corpo-quaderno .reperto:focus-visible { outline-width: calc(4px / var(--s)); }
+#corpo-quaderno .reperto:focus-visible { outline-width: calc(3px / var(--s)); box-shadow: 0 0 0 calc(6px / var(--s)) var(--nero); }
 
 .arte { position: absolute; inset: 0; display: block; filter: drop-shadow(6px 8px 0 rgba(20,22,18,.35)); }
 .reperto[aria-pressed="false"]:enabled:hover .arte, .reperto[aria-pressed="false"]:focus-visible .arte { filter: drop-shadow(14px 20px 0 rgba(20,22,18,.3)); }
@@ -420,113 +420,99 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 /* la busta: dietro, i floppy a ventaglio (--t è il posto di ognuno, da client.js), davanti */
 .spunta { inset: 0; }
 .spunta .floppy { position: absolute; width: 20%; left: calc(40% + var(--t) * 13%); top: calc(39% - var(--t) * var(--t) * 2.2%); transform: rotate(calc(var(--t) * 7deg)); }
-/* scelta: salgono, così restano fuori sopra l'etichetta */
-[aria-pressed="true"] .spunta .floppy { top: calc(19% - var(--t) * var(--t) * .6%); }
+/* scelta: escono quelli infilati */
+[aria-pressed="true"] .spunta .floppy { top: calc(33% - var(--t) * var(--t) * 1.6%); }
 
-/* targhetta: il nome dell'azione, compare sollevando l'oggetto. Resta dritta e della stessa misura */
+/* ---- etichette: nome dell'azione (passandoci sopra) e motivo dell'azione spenta. Dritte e della stessa misura ---- */
 .targhetta, .cartellino { position: absolute; left: 50%; display: block; transform-origin: 50% 100%; pointer-events: none; }
-.targhetta { bottom: 14px; width: 390px; padding: 10px 16px 12px; background: var(--crema); border: 3px solid var(--inchiostro); border-radius: var(--mano); box-shadow: var(--ombra); color: var(--inchiostro); text-align: center; opacity: 0;
+.targhetta { bottom: 16px; width: 384px; background: rgba(4,11,8,.96); border: 2px solid var(--verde); box-shadow: 0 0 26px rgba(125,240,168,.35); text-align: center; opacity: 0;
     transform: translateX(-50%) rotate(calc(-1 * var(--r) * var(--drizza))) scale(calc(1 / (var(--s) * var(--su)))); }
-.targhetta em { display: block; font: 32px/1.1 var(--font-macchina); color: var(--rosso-penna); text-transform: uppercase; }
-.targhetta .spiega { display: block; margin-top: 4px; font-size: 20px; line-height: 1.2; }
+.targhetta em { display: block; padding: 4px 16px; background: var(--verde); color: var(--nero); font: 32px/32px var(--font-titoli); text-transform: uppercase; letter-spacing: 1px; }
+.targhetta .spiega { display: block; padding: 8px 16px; font-size: 20px; line-height: 24px; color: var(--testo); }
 .reperto[aria-pressed="false"]:enabled:hover .targhetta, .reperto[aria-pressed="false"]:focus-visible .targhetta { opacity: 1; }
-
-/* il cartellino legato con lo spago: dice perché l'oggetto è spento */
-.cartellino { display: none; top: 40%; width: 310px; transform: translateX(-50%) rotate(calc(-6deg - var(--r))) scale(calc(1 / var(--s))); filter: drop-shadow(5px 6px 0 rgba(20,22,18,.35)); }
-.cartellino::before { content: ""; position: absolute; left: -40px; top: -28px; width: 70px; height: 56px; border: solid var(--rosso-penna); border-width: 0 0 3px 0; border-radius: 0 0 20px 70%; transform: rotate(24deg); z-index: 1; }
-.cartellino::after { content: ""; position: absolute; left: 18px; top: 50%; width: 12px; height: 12px; margin-top: -9px; border-radius: 50%; background: #7d766a; border: 3px solid var(--inchiostro); }
-.perche { display: block; padding: 14px 16px 14px 50px; background: var(--crema); border: 3px solid var(--inchiostro); border-radius: var(--mano); font: 22px/1.25 var(--font-macchina); color: var(--inchiostro); }
+.cartellino { display: none; top: 40%; width: 304px; transform: translateX(-50%) rotate(calc(-1 * var(--r))) scale(calc(1 / var(--s))); }
+.perche { display: block; padding: 8px 16px; background: rgba(4,11,8,.96); border: 2px solid var(--allarme); box-shadow: 0 8px 24px rgba(4,11,8,.6); text-align: center; font-size: 20px; line-height: 24px; color: var(--allarme); }
 .reperto.spenta .cartellino { display: block; }
 .reperto[data-azione="passare"] .cartellino { top: 60%; }
 
-/* ---- i campi sopra l'oggetto scelto (stesso posto e stessa inclinazione) ---- */
-#dettagli { position: absolute; z-index: 5; }
-[data-scelta="obbedire"] #dettagli { left: 915px; top: 51px; width: 540px; height: 727px; transform: rotate(-.5deg); }
-[data-scelta="passare"] #dettagli { left: 872px; top: 50px; width: 625px; height: 735px; }
-[data-scelta="ricostruire"] #dettagli { left: 872px; top: 84px; width: 625px; height: 674px; }
+/* ---- appoggiati sull'oggetto scelto ---- */
+/* la comparsa sta sul contenitore: il contenuto si riscrive a ogni aggiornamento e lampeggerebbe */
 @keyframes appoggia { from { opacity: 0; } to { opacity: 1; } }
+/* la firma sulla sua riga del modulo (l'area è quella del modulo scelto) */
+#dettagli-vuoto { position: absolute; left: 983px; top: 122px; width: 405px; height: 545px; z-index: 5; pointer-events: none; animation: appoggia .2s .3s both; }
+.v-firma { position: absolute; left: 56%; top: calc(89.6% - 32px); width: 32%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: center; font: italic 24px/32px var(--font-macchina); color: #172230; transform: rotate(-3deg); }
+/* i tre buchi strappati della foto (l'area è quella della foto scelta): un floppy o un + a inchiostro */
+#dettagli-ricostruire { position: absolute; left: 880px; top: 140px; width: 590px; height: 390px; z-index: 5; pointer-events: none; animation: appoggia .2s .35s both; }
+.spazi > * { position: absolute; width: 88px; height: 88px; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; }
+.spazi > :nth-child(1) { left: 7%; top: 49%; --giro: -8deg; }
+.spazi > :nth-child(2) { left: 89%; top: 11%; --giro: 7deg; }
+.spazi > :nth-child(3) { left: 51%; top: 89%; --giro: -3deg; }
+.spazi .vuoto { font: 56px/1 var(--font-macchina); color: #1c1f1a; opacity: .45; }
+.spazi button { padding: 0; border: 0; background: none; pointer-events: auto; }
+.spazi .floppy { width: 78px; transform: rotate(var(--giro)); filter: drop-shadow(4px 5px 0 rgba(20,22,18,.45)); transition: transform .15s, filter .15s; }
+.spazi button:enabled:hover .floppy { transform: translateY(-6px) rotate(var(--giro)) scale(1.06); filter: drop-shadow(6px 12px 0 rgba(20,22,18,.35)); }
+.spazi button:disabled { cursor: default; }
 
-/* il modulo: un'etichetta incollata sulla tabella centrale, e la firma sulla sua riga */
-/* la comparsa sta sul contenitore: i dati si riscrivono a ogni aggiornamento e lampeggerebbero */
-#dettagli-vuoto { animation: appoggia .2s .3s both; }
-#dettagli-vuoto .v-dati { position: absolute; left: 9%; top: 39%; width: 82%; min-height: 24%; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 12px 18px; background: var(--crema); border: 3px solid var(--inchiostro); border-radius: var(--mano); box-shadow: var(--ombra); transform: rotate(-.6deg); }
-.v-dati p { display: flex; align-items: center; gap: 10px; font-size: 22px; line-height: 1.15; overflow-wrap: anywhere; }
-.v-dati b { flex: none; font-weight: normal; color: var(--rosso-penna); }
-.v-dati span { min-width: 0; }
-.v-dati .pallino { margin: 0; width: 18px; height: 18px; }
-#dettagli-vuoto .v-riceve { font-size: 20px; }
-#dettagli-vuoto .floppy { width: 54px; flex: none; }
-#dettagli-vuoto .v-firma { position: absolute; left: 57%; top: calc(90% - 37px); width: 31%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: center; font-size: 26px; line-height: 34px; font-style: italic; color: #172230; transform: rotate(-3deg); animation: appoggia .2s .3s both; }
+/* ---- il pannello: un terminale, come i log della cella. Il bordo basso è fisso a y 856 ---- */
+#dettagli { position: absolute; left: 880px; bottom: 44px; width: 614px; z-index: 6; padding: 0 16px 12px; display: flex; flex-direction: column; gap: 8px; color: var(--testo); font-size: 20px; line-height: 24px;
+    background: repeating-linear-gradient(rgba(0,0,0,.28) 0 1px, transparent 1px 4px), rgba(4,11,8,.96);
+    border: 2px solid var(--verde); box-shadow: 0 20px 60px rgba(0,0,0,.6), 0 0 26px rgba(125,240,168,.35); animation: appoggia .25s both; }
+#dettagli .testata { display: flex; justify-content: space-between; align-items: center; height: 40px; margin: 0 -16px 4px; padding: 0 16px; background: var(--verde); color: var(--nero); font: 32px/40px var(--font-titoli); text-transform: uppercase; letter-spacing: 1px; }
+#dettagli .etichetta { font: 24px/24px var(--font-titoli); letter-spacing: 2px; color: var(--verde); }
+.campo { display: flex; align-items: center; gap: 16px; }
+.campo > .etichetta { flex: none; width: 128px; }
+#corpo-quaderno #dettagli .btn { min-height: 0; border-radius: 0; padding: 0; }
 
-/* a chi passi: l'etichetta incollata sulla busta con l'anello schizzato a mano */
-#dettagli-passare { position: absolute; left: 10px; top: 205px; width: 605px; height: 290px; padding-top: 6px; background: var(--crema); border: 3px solid var(--inchiostro); border-radius: var(--mano); box-shadow: var(--ombra); animation: appoggia .2s .3s both; }
-#dettagli-passare > .etichetta { position: absolute; left: 18px; top: 3px; font-size: 22px; color: var(--rosso-penna); }
-#anello { position: relative; height: 250px; margin-top: 8px; }
-#anello svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--inchiostro); stroke-width: 3; opacity: .55; }
-#anello .celle { position: absolute; inset: 0; }
-#anello .cellina { min-height: 0; padding-top: 2px; padding-bottom: 2px; background: #d9cda6; border: 2px solid var(--inchiostro); border-radius: var(--mano); color: var(--inchiostro); font-size: 19px; line-height: 1.1; }
-#anello .cellina.vicino { border-width: 3px; background: var(--chiaro); box-shadow: 3px 3px 0 rgba(20,22,18,.35); }
-#anello .cellina.io { border-style: dashed; }
-#anello button.cellina:hover:not(:disabled) { background: #fff; border-color: var(--inchiostro); }
-#anello button.cellina[aria-pressed="true"] { border: 5px solid var(--rosso-penna); background: var(--chiaro); color: var(--inchiostro); }
-#anello .occhio { color: var(--inchiostro); right: 7px; top: 4px; transform: none; }   /* dentro il cartellino: fuori uscirebbe dall'etichetta */
-#corpo-quaderno[data-scelta="passare"] .gruppo .aggiungi > span { padding: 0; letter-spacing: -.6px; }
-/* nomi lunghi: vanno a capo, non si tagliano */
-#anello .cellina:not(.torre) { width: 206px; }
-#anello .cellina .testi span { max-width: 166px; white-space: normal; overflow-wrap: anywhere; }
-#scelta-destinatario { position: absolute; left: 12px; right: 12px; bottom: 3px; text-align: center; font-size: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* a chi: solo i vicini, due pulsanti uguali */
+#vicini { flex: 1; min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: calc(50% - 4px); gap: 8px; }
+#corpo-quaderno #vicini .btn { display: flex; align-items: center; height: 56px; padding: 0 8px; text-align: left; min-width: 0; }
+#vicini .pallino { width: 16px; height: 16px; border: 2px solid var(--nero); }
+#vicini .testi { flex: 1; min-width: 0; }
+#vicini .testi span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#vicini .occhio { flex: none; margin-left: 4px; color: var(--verde); }
+#vicini .btn[aria-pressed="true"] .occhio { color: var(--nero); }
+#corpo-quaderno #vicini .btn[aria-pressed="true"]:disabled { background: var(--riquadro-alto); border-style: solid; border-color: var(--verde); color: var(--testo); }
+#vicini .btn[aria-pressed="true"]:disabled .occhio { color: var(--verde); }
 
-/* i floppy da infilare */
-#inventario { position: absolute; animation: appoggia .2s .3s both; background: var(--crema); border: 3px solid var(--inchiostro); border-radius: var(--mano); box-shadow: var(--ombra); padding-top: 4px; }
-#inventario > .etichetta { width: max-content; color: var(--inchiostro); margin: 0 auto; font-size: 19px; }
-#inventario .lista { display: flex; justify-content: center; align-items: flex-start; gap: 3px; margin-top: 2px; }
-#inventario .lista > p { font-size: 22px; padding: 2px 12px; }
-.gruppo { flex: 1; max-width: 140px; min-width: 0; display: flex; flex-direction: column; align-items: center; }
-#corpo-quaderno .gruppo .btn { position: relative; font-size: 19px; line-height: 1.15; }
-#corpo-quaderno .gruppo .aggiungi { width: 100%; padding: 2px 0; border: 3px solid transparent; border-radius: var(--mano); }
-#corpo-quaderno .gruppo .aggiungi > span { display: inline-block; font-size: 18px; letter-spacing: -.5px; white-space: nowrap; }
-#corpo-quaderno .gruppo .aggiungi:hover:not(:disabled) { background: var(--chiaro); border-color: var(--inchiostro); }
-#corpo-quaderno .gruppo .aggiungi[aria-pressed="true"] { background: var(--chiaro); border-color: var(--rosso-penna); }
-.gruppo .btn small { position: absolute; right: -6px; top: -8px; z-index: 1; padding: 0 5px; background: var(--rosso-penna); color: #fbf1d4; font-size: 18px; transform: rotate(5deg); }
-.gruppo .floppy { display: block; width: 54px; margin: 0 auto 2px; }
-#corpo-quaderno .gruppo .togli { margin-top: 2px; padding: 1px 0; white-space: nowrap; font-size: 18px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-#corpo-quaderno .gruppo .togli:hover { background: var(--chiaro); }
-[data-scelta="passare"] #inventario { left: 10px; top: 502px; width: 605px; height: 146px; }
-[data-scelta="passare"] .gruppo .floppy { width: 40px; }
-#corpo-quaderno[data-scelta="passare"] .gruppo .aggiungi { padding: 0; }
+/* i frammenti in fila, una scheda per colore: il floppy aggiunge, sotto il contatore */
+#inventario .etichetta { margin-bottom: 4px; }
+#inventario .lista { display: flex; gap: 8px; }
+#inventario .lista > p { line-height: 40px; }
+.gruppo { flex: 1 1 0; min-width: 0; max-width: 188px; display: flex; flex-direction: column; border: 2px solid var(--linea); }
+.gruppo:has(.aggiungi[aria-pressed="true"]) { border-color: var(--verde); background: var(--riquadro-alto); }
+#corpo-quaderno #dettagli .gruppo > .aggiungi { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 78px; padding: 0; border: 0; background: none; color: var(--testo); }
+#corpo-quaderno #dettagli .gruppo .btn:enabled:hover { background: rgba(125,240,168,.18); }
 
-/* i tre pezzi strappati della foto, e sotto la striscia con i floppy.
-   Gli spazi stanno sui buchi di foto-strappata.webp */
-/* la comparsa sta sul contenitore: i floppy si ridisegnano a ogni click e lampeggerebbero */
-.spazi { animation: appoggia .2s .35s both; }
-.spazi > * { position: absolute; width: 112px; height: 105px; }
-.spazi > :nth-child(1) { left: -6px; top: 154px; }
-.spazi > :nth-child(2) { left: 506px; top: -7px; }
-.spazi > :nth-child(3) { left: 263px; top: 320px; }
-.spazi .vuoto { display: flex; align-items: center; justify-content: center; border: 3px dashed var(--inchiostro); border-radius: var(--mano); background: var(--crema); font-size: 46px; }
-#corpo-quaderno .spazi .btn { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; border: 3px solid var(--inchiostro); border-radius: var(--mano); background: var(--crema); box-shadow: var(--ombra); font-size: 18px; line-height: 1.1; }
-#corpo-quaderno .spazi .btn:hover:not(:disabled) { background: var(--chiaro); }
-.spazi .floppy { width: 64px; }
-[data-scelta="ricostruire"] #inventario { left: 12px; top: 431px; width: 601px; height: 196px; padding-top: 8px; }
-.avviso { position: absolute; left: 40px; right: 40px; top: 642px; z-index: 1; padding: 3px 8px; background: var(--crema); border: 3px solid var(--inchiostro); border-radius: var(--mano); box-shadow: var(--ombra); text-align: center; font-size: 19px; color: var(--rosso-penna); animation: appoggia .2s .3s both; }
+.gruppo .floppy { display: block; width: 46px; height: 46px; object-fit: contain; filter: drop-shadow(0 0 3px rgba(125,240,168,.55)) brightness(1.2); }
+.contatore { display: flex; align-items: center; justify-content: space-between; border-top: 2px solid var(--linea); }
+#corpo-quaderno #dettagli .contatore .btn { flex: none; width: 36px; height: 40px; padding: 0; border: 0; background: none; font: 34px/1 var(--font-titoli); color: var(--verde); }
+#corpo-quaderno #dettagli .contatore .btn:disabled { color: #5d7568; }
+.contatore span { flex: 1; text-align: center; white-space: nowrap; }
 
-/* il bigliettino: una striscia di carta */
-#dettagli-biglietto { position: absolute; left: 10px; top: 655px; width: 605px; height: 78px; padding: 2px 16px; background: var(--crema); border: 3px solid var(--inchiostro); border-radius: var(--mano); box-shadow: var(--ombra); animation: appoggia .2s .3s both; }
-#dettagli-biglietto label { display: block; font-size: 19px; line-height: 1.2; }
-#dettagli-biglietto .riga { display: flex; align-items: center; gap: 10px; }
-#dettagli-biglietto input { flex: 1; min-width: 0; height: 40px; padding: 0 8px; background: var(--chiaro); border: 0; border-bottom: 3px solid var(--inchiostro); border-radius: 0; color: var(--inchiostro); font: 24px var(--font-macchina); }
-#conta-parole { white-space: nowrap; font-size: 19px; }
-#conta-parole.troppe { color: #8a1d10; text-decoration: underline; }
+/* il bigliettino */
+#corpo-quaderno #biglietto { flex: 1; min-width: 0; height: 48px; min-height: 0; padding: 0 8px; border-radius: 0; }
+#conta-parole { flex: none; width: 40px; text-align: right; color: var(--testo-tenue); }
+#conta-parole.troppe { color: var(--allarme); }
 
-/* conferma: un timbro rosso, con i messaggi accanto */
-.fondo-pagina { position: absolute; left: 872px; top: 794px; width: 628px; height: 70px; z-index: 6; display: flex; align-items: center; justify-content: flex-end; gap: 16px; }
-#corpo-quaderno .errore, #blocco { flex: 1; min-width: 0; padding: 5px 10px; background: var(--crema); border: 3px solid var(--inchiostro); border-radius: var(--mano); box-shadow: var(--ombra); font-size: 19px; line-height: 1.15; text-align: center; }
-#corpo-quaderno .errore { position: static; width: auto; border-color: #8a1d10; color: #8a1d10; }
-#corpo-quaderno .conferma { position: static; width: 300px; height: 64px; flex: none; padding: 0; border: 3px solid var(--inchiostro); border-radius: var(--mano); font: 32px/1 var(--font-macchina); text-transform: uppercase; letter-spacing: 2px; transform: rotate(-1.5deg); }
-#corpo-quaderno .conferma:not(:disabled) { background: var(--rosso-penna); outline-color: #0b5cd6; color: #fbf1d4; box-shadow: var(--ombra); cursor: pointer; }
-#corpo-quaderno .conferma:not(:disabled):hover { background: #b02d1d; }
-#corpo-quaderno .conferma:disabled { background: var(--crema); border-style: dashed; color: #5a3325; }
-#corpo-quaderno .conferma.inviata:disabled { border: 6px double var(--rosso-penna); color: var(--rosso-penna); }   /* il timbro è stato battuto */
+/* obbedire: cosa si riceve */
+#dettagli-ricevi { display: flex; align-items: center; gap: 16px; height: 40px; }
+#dettagli-ricevi .floppy { width: 40px; height: 40px; object-fit: contain; }
+
+/* in fondo: a sinistra un solo messaggio, a destra la conferma */
+.fondo-pagina { display: flex; align-items: center; justify-content: flex-end; gap: 16px; min-height: 48px; margin-top: 4px; }
+#blocco, #corpo-quaderno .errore { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#blocco { color: var(--testo-tenue); }
+#corpo-quaderno .errore { position: static; width: auto; padding: 0; background: none; border: 0; color: var(--allarme); font-size: 20px; }
+.errore:not([hidden]) + #blocco { display: none; }
+#corpo-quaderno #dettagli .conferma { position: static; flex: none; width: 224px; height: 48px; font: 32px/1 var(--font-titoli); text-transform: uppercase; letter-spacing: 2px; }
+#corpo-quaderno #dettagli .conferma:enabled { background: var(--verde); border-color: var(--verde); color: var(--nero); }
+#corpo-quaderno #dettagli .conferma:enabled:hover { background: var(--testo); }
+
+/* senza un'azione il pannello non c'è; resta basso, col solo messaggio, se c'è un errore o la scelta è già partita */
+#dettagli[data-contenuto="nessuno"]:not(:has(.errore:not([hidden]))) { display: none; }
+#dettagli:is([data-contenuto="nessuno"], [data-contenuto="messaggio"]) { padding-top: 12px; }
+#dettagli:is([data-contenuto="nessuno"], [data-contenuto="messaggio"]) :is(.testata, .conferma) { display: none; }
+#dettagli[data-contenuto="nessuno"] #blocco { display: none; }
 
 /* ---------------- S3 stanza del Guardiano ---------------- */
 #stanza { position: absolute; inset: 0; background: url("../img/stanza-guardiano.jpg?v=3") 0 0 / 1900px 1000px; }

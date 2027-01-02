@@ -128,24 +128,32 @@ $("#azioni").on("click", "button", function () {
     c_disegna_cella();
 });
 
-$("#anello").on("click", "button.cellina", function () {
+$("#vicini").on("click", "button", function () {
     if (!c_puo_scegliere() || c_s.azione !== "passare") return;
     c_s.destinatario = Number($(this).data("numero"));
     c_disegna_cella();
-    $('#anello button[data-numero="' + c_s.destinatario + '"]').focus();
+    $('#vicini button[data-numero="' + c_s.destinatario + '"]').focus();
 });
 
-// un click su un colore aggiunge un frammento, "togli uno" lo leva
+// un click sul floppy o su + aggiunge un frammento, − lo leva
 $("#inventario").on("click", "button", function () {
     if (!c_puo_scegliere()) return;
     var colore = $(this).data("colore");
-    var togli = $(this).hasClass("togli");
-    c_cambia_selezione(colore, togli ? -1 : 1);
-    $("#inventario button" + (togli ? ".togli" : ".aggiungi") + '[data-colore="' + colore + '"]:enabled').focus();
+    var fuoco = $(this).attr("data-fuoco");
+    c_cambia_selezione(colore, $(this).hasClass("togli") ? -1 : 1);
+    // se il pulsante è arrivato al limite, il focus passa a un vicino dello stesso colore
+    var el = $('#inventario [data-fuoco="' + fuoco + '"]:enabled');
+    if (!el.length) el = $('#inventario button[data-colore="' + colore + '"]:enabled').first();
+    el.focus();
 });
 
 $("#dettagli-ricostruire").on("click", ".spazi button", function () {
-    if (c_puo_scegliere()) c_cambia_selezione($(this).data("colore"), -1);
+    if (!c_puo_scegliere()) return;
+    var colore = $(this).data("colore");
+    c_cambia_selezione(colore, -1);
+    if (!$("#finestra-cella")[0].contains(document.activeElement)) {
+        $('#inventario [data-fuoco="agg-' + colore + '"]').focus();
+    }
 });
 
 $("#biglietto").on("input", function () { c_disegna_conferma_prigioniero(); });
@@ -2401,9 +2409,29 @@ function c_azione_valida() {
 
 function c_disegna_conferma_prigioniero() {
     var parole = conta_parole($("#biglietto").val());
-    $("#conta-parole").text(parole + "/5 parole").toggleClass("troppe", parole > 5);
+    $("#conta-parole").text(parole + "/5").toggleClass("troppe", parole > 5);
     $("#conferma-prigioniero").prop("disabled", !c_azione_valida()).toggleClass("inviata", c_s.confermato || c_s.inviato)
         .text(c_s.confermato ? "Scelta inviata" : c_s.inviato ? "Invio…" : "Conferma");
+    // si riscrive solo se cambia, per non farlo rileggere a ogni tasto
+    var testo = c_cosa_manca();
+    if ($("#blocco").text() !== testo) $("#blocco").text(testo);
+}
+
+// il messaggio accanto a Conferma: gli stessi casi di c_azione_valida
+function c_cosa_manca() {
+    if (c_bloccato()) return "Scelta inviata: non si può più cambiare.";
+    if (c_azione_valida()) return "Pronto.";
+    if (!c_puo_scegliere()) return "";
+    var lista = c_lista_selezione();
+    if (c_s.azione === "passare") {
+        if (c_vicini().indexOf(c_s.destinatario) === -1) return "Scegli a chi passare.";
+        if (!lista.length) return "Scegli almeno un frammento.";
+        return "Massimo 5 parole nel bigliettino.";
+    }
+    if (c_s.azione === "ricostruire") {
+        return lista.length !== 3 ? "Servono 3 frammenti." : "Servono almeno 2 colori.";
+    }
+    return "";
 }
 
 // ---------- la Memoria: pezzi di carta incollati sul poster ----------
@@ -2759,7 +2787,7 @@ function c_riservata(premuto) {
     $("#riservata").text(premuto ? "Premuto" : "Tieni premuto");
     c_luce_calda(premuto);
     c_disegna_osservati();
-    $("#anello .occhio").prop("hidden", !premuto);
+    $("#vicini .occhio").prop("hidden", !premuto);
 }
 
 // S2-I: luce più calda e occhio del manifesto girato altrove
@@ -3021,7 +3049,6 @@ function c_disegna_cella() {
     else c_muovi_occhio();
     $("#riservata").prop("hidden", !(informatore && c_MODALITA_RISERVATA));
     $("#s2").toggleClass("informatore", informatore);
-    $("#blocco").prop("hidden", !(c_s.confermato && scelta));
     $("#attesa-torre").prop("hidden", c_s.fase !== "ordine");
     $("#esito-cella").text(c_s.esitoTesto).prop("hidden", scelta || !c_s.esitoTesto);
 
@@ -3036,29 +3063,17 @@ function c_disegna_cella() {
     $("#log-quaderno .apertura").text(!scelta ? "il quaderno si riapre alla prossima scelta"
         : attivo ? "clicca il quaderno per aprire le azioni possibili" : "clicca il quaderno per rivedere la tua scelta");
 
-    // mini-anello
-    var box = $("#anello .celle").empty();
-    var vicini = c_vicini();
-    $("<div>").text("Torre").addClass("cellina torre").css({ left: "50%", top: "125px", width: "74px" }).appendTo(box);
-    c_posizioni_anello(c_s.anello, c_s.numero).forEach(function (pos) {
-        var p = c_prigioniero(pos.numero);
-        var vicino = vicini.indexOf(pos.numero) !== -1;
-        var el = $(vicino ? "<button type='button'>" : "<div>").addClass("cellina")
-            .css({ left: (50 + pos.x * 35) + "%", top: (125 + pos.y * 94) + "px" })
-            .attr("data-numero", pos.numero);
-        var nome = p.nome, sotto = c_maiuscola(p.colore);
-        if (pos.numero === c_s.numero) {
-            el.addClass("io");
-            nome = "Tu";
-        }
-        else if (vicino) {
-            sotto += c_s.destinatario === pos.numero ? " · scelto" : " · vicino";
-            el.addClass("vicino").prop("disabled", !(attivo && c_s.azione === "passare"))
-                .attr({ "data-fuoco": "vicino" + pos.numero, "aria-pressed": c_s.destinatario === pos.numero,
-                    title: c_s.destinatario === pos.numero ? "Destinatario" : "Vicino" });
-        }
-        el.append(c_pallino(p.colore), c_due_righe(nome, sotto));
-        if (informatore && c_s.occhi && c_s.occhi.celle.indexOf(pos.numero) !== -1) {
+    // a chi passare: solo i vicini
+    var box = $("#vicini").empty();
+    c_vicini().forEach(function (numero) {
+        var p = c_prigioniero(numero), colore = c_maiuscola(p.colore);
+        var el = $("<button type='button' class='btn'>")
+            .prop("disabled", !(attivo && c_s.azione === "passare"))
+            .attr({ "data-numero": numero, "data-fuoco": "vicino" + numero,
+                "aria-pressed": c_s.destinatario === numero, title: p.nome + " (" + colore + ")" })
+            .append(c_pallino(p.colore), c_due_righe(p.nome, colore).removeAttr("title"));
+        // l'Informatore vede se la cella è stata osservata
+        if (informatore && c_s.occhi && c_s.occhi.celle.indexOf(numero) !== -1) {
             $("<span class='occhio' role='img'>").attr({ "aria-label": "osservata nel round " + c_s.occhi.round, title: "Osservata nel round " + c_s.occhi.round })
                 .text("◉").prop("hidden", c_MODALITA_RISERVATA && !$("#s2").hasClass("caldo")).appendTo(el);
         }
@@ -3068,6 +3083,7 @@ function c_disegna_cella() {
     // frammenti da scegliere, raggruppati per colore
     var inv = $("#inventario .lista").empty();
     var usaFrammenti = attivo && (c_s.azione === "passare" || c_s.azione === "ricostruire");
+    var pieno = c_s.azione === "ricostruire" && c_lista_selezione().length >= 3;
     c_COLORI.forEach(function (colore) {
         var quanti = c_conta(colore);
         if (!quanti) return;
@@ -3076,14 +3092,17 @@ function c_disegna_cella() {
         $("<button type='button' class='btn aggiungi'>")
             .attr({ "data-colore": colore, "data-fuoco": "agg-" + colore, "aria-pressed": sel > 0 })
             .prop("disabled", !usaFrammenti)
-            .append(c_floppy(colore), $("<span>").text(c_maiuscola(colore) + " ×" + quanti),
-                sel ? $("<small>").text("scelti: " + sel) : "")
+            .append(c_floppy(colore), $("<span>").text(c_maiuscola(colore)))
             .appendTo(gruppo);
-        if (sel && usaFrammenti) {
+        $("<div class='contatore'>").append(
             $("<button type='button' class='btn togli'>")
                 .attr({ "data-colore": colore, "data-fuoco": "togli-" + colore, "aria-label": "Togli un frammento " + colore })
-                .text("− togli uno").appendTo(gruppo);
-        }
+                .prop("disabled", !usaFrammenti || !sel).text("−"),
+            $("<span>").attr("aria-label", "scelti " + sel + " di " + quanti).text(sel + "/" + quanti),
+            $("<button type='button' class='btn aggiungi'>")
+                .attr({ "data-colore": colore, "data-fuoco": "piu-" + colore, "aria-label": "Aggiungi un frammento " + colore })
+                .prop("disabled", !usaFrammenti || sel >= quanti || pieno).text("+")
+        ).appendTo(gruppo);
     });
     if (!c_s.inventario.length) inv.append($("<p>").text("Nessun frammento."));
 
@@ -3103,55 +3122,53 @@ function c_disegna_cella() {
         $(this).find(".spiega").text(c_SPIEGA_AZIONI[a]);
         $(this).find(".perche").text(scelta ? perche : "");
     });
-    // dalla busta spuntano i floppy che si hanno davvero, uno per colore, a ventaglio
-    var colori = c_COLORI.filter(c_conta);
-    $("#azioni .spunta").empty().append(colori.map(function (c, i) {
-        return c_floppy(c).attr("style", "--t:" + (i - (colori.length - 1) / 2))[0];
-    }));
-
-    // dettagli: stanno sopra l'oggetto scelto
+    // dettagli: il pannello e ciò che si appoggia sull'oggetto scelto
     var passare = scelta && c_s.azione === "passare";
     var ricostruire = scelta && c_s.azione === "ricostruire";
     var obbedire = scelta && c_s.azione === "obbedire";
+    var lista = c_lista_selezione();
+
+    // nella busta: da scelta solo i floppy infilati (al massimo 5), altrimenti uno per colore posseduto
+    var nellaBusta = passare ? lista.slice(0, 5) : c_COLORI.filter(c_conta);
+    $("#azioni .spunta").empty().append(nellaBusta.map(function (c, i) {
+        return c_floppy(c).attr("style", "--t:" + (i - (nellaBusta.length - 1) / 2))[0];
+    }));
+
     $("#corpo-quaderno").attr("data-scelta", scelta && c_s.azione || "nessuna");
     var nomeScelta = $("#azioni [data-azione='" + (scelta && c_s.azione) + "'] b").text();
     $("#corpo-quaderno .titolo-scelte").text(nomeScelta ? "Azione scelta: " + nomeScelta : "Scegli l'azione");
-    $("#dettagli").prop("hidden", !(obbedire || passare || ricostruire));
+    $("#dettagli").attr("data-contenuto", obbedire || passare || ricostruire ? c_s.azione
+        : scelta && c_bloccato() ? "messaggio" : "nessuno");
+    $("#dettagli .nome-azione").text(nomeScelta ? "> " + nomeScelta : "");
+    $("#dettagli .quante").text(ricostruire ? lista.length + " di 3" : "");
     $("#dettagli-passare, #dettagli-biglietto").prop("hidden", !passare);
     $("#dettagli-ricostruire").prop("hidden", !ricostruire);
     $("#inventario").prop("hidden", !(passare || ricostruire));
-    // il modulo si compila da solo: nome, colore, cosa si riceve e, a scelta inviata, la firma
-    var modulo = $("#dettagli-vuoto").empty().prop("hidden", !obbedire);
+    $("#dettagli-ricevi").empty().prop("hidden", !obbedire);
     if (obbedire) {
-        modulo.append($("<div class='v-dati'>").append(
-                $("<p>").append($("<b>").text("Detenuto:"), $("<span>").text(io.nome)),
-                $("<p>").append($("<b>").text("Colore:"), c_pallino(io.colore), $("<span>").text(c_maiuscola(io.colore))),
-                $("<p class='v-riceve'>").append($("<b>").text("In cambio:"), c_floppy(io.colore),
-                    $("<span>").text("Ricevi 1 frammento del tuo colore."))),
-            c_s.inviato || c_s.confermato ? $("<p class='v-firma'>").text(io.nome) : "");
+        $("#dettagli-ricevi").append(c_floppy(io.colore), $("<p>").text("Ricevi 1 frammento " + io.colore + "."));
     }
+    // a scelta inviata il modulo è firmato
+    var firma = obbedire && c_bloccato();
+    $("#dettagli-vuoto").empty().prop("hidden", !firma);
+    if (firma) $("#dettagli-vuoto").append($("<p class='v-firma'>").text(io.nome));
     $("#biglietto").prop("disabled", !attivo);
 
-    var lista = c_lista_selezione();
-    $("#scelta-destinatario").text("Destinatario: " + (c_s.destinatario === null
-        ? "clicca un vicino nel mini-anello" : c_nome_colore(c_s.destinatario) + " · " + c_prigioniero(c_s.destinatario).nome));
     var riepilogo = c_COLORI.filter(function (c) { return c_s.selezione[c]; })
         .map(function (c) { return c_maiuscola(c) + " ×" + c_s.selezione[c]; }).join(", ");
-    $("#scelta-frammenti").text("Scelti: " + (riepilogo || "clicca un colore qui sopra"));
+    $("#scelta-frammenti").text("Scelti: " + (riepilogo || "nessuno"));
 
     var spazi = $("#dettagli-ricostruire .spazi").empty();
     for (var k = 0; k < 3; k++) {
         if (lista[k]) {
-            $("<button type='button' class='btn'>")
+            $("<button type='button'>")
                 .attr({ "data-colore": lista[k], "data-fuoco": "spazio" + k, "aria-label": "Togli " + lista[k] })
                 .prop("disabled", !attivo)
-                .append(c_floppy(lista[k]), $("<span>").text(c_maiuscola(lista[k])))
+                .append(c_floppy(lista[k]))
                 .appendTo(spazi);
         }
-        else spazi.append($("<span class='vuoto'>").text("+"));
+        else spazi.append($("<span class='vuoto' aria-hidden='true'>").text("+"));
     }
-    var pronta = lista.length === 3 && !(lista[0] === lista[1] && lista[1] === lista[2]);
-    $("#dettagli-ricostruire .avviso").text(pronta ? "Pronto per ricostruire." : "⚠ Servono 3 frammenti di almeno 2 colori");
 
     c_disegna_memoria();
     c_disegna_bigliettini();

@@ -10,7 +10,7 @@
         <script src="js/vendor/batur-2.0.3.js"></script>
 
         <!-- link al foglio di stile (le font sono in fonts/, dichiarate nel CSS) -->
-        <link rel="stylesheet" href="css/stili.css?v=135"/>
+        <link rel="stylesheet" href="css/stili.css?v=137"/>
     </head>
     <body>
     <!-- Tutto il gioco sta in un'area fissa di 1900 x 1000, poi scalata alla finestra -->
@@ -305,7 +305,7 @@
                     </header>
 
                     <!-- il dossier: tre oggetti appoggiati sul quaderno. Quello scelto va a destra
-                         e i suoi campi (#dettagli) gli stanno sopra -->
+                         e sotto si apre il pannello (#dettagli) -->
                     <div id="corpo-quaderno" class="corpo-cella" data-scelta="nessuna">
                         <p class="titolo-scelte">Scegli l'azione</p>
                         <div id="azioni">
@@ -336,38 +336,36 @@
                                 <span class="targhetta"><em>Ricostruire</em><span class="spiega"></span></span>
                             </button>
                         </div>
-                        <div id="dettagli" hidden>
-                            <div id="dettagli-vuoto" hidden></div>
-                            <div id="dettagli-passare" hidden>
-                                <p class="etichetta">A chi passi</p>
-                                <div id="anello">
-                                    <svg viewBox="0 0 700 250" preserveAspectRatio="none" aria-hidden="true"><path d="M352,30 C520,26 600,70 594,126 C588,188 480,224 346,222 C206,222 104,186 106,124 C108,68 214,28 372,32"/></svg>
-                                    <div class="celle"></div>
-                                </div>
-                                <p id="scelta-destinatario"></p>
-                            </div>
-                            <div id="dettagli-ricostruire" hidden>
-                                <p class="solo-voce">I tre pezzi mancanti</p>
-                                <div class="spazi"></div>
-                                <p class="avviso"></p>
+                        <!-- appoggiati sull'oggetto scelto: i buchi della foto e la firma del modulo -->
+                        <div id="dettagli-ricostruire" hidden>
+                            <p class="solo-voce">I tre pezzi mancanti</p>
+                            <div class="spazi"></div>
+                        </div>
+                        <div id="dettagli-vuoto" hidden></div>
+                        <!-- un solo pannello, come i log della cella -->
+                        <div id="dettagli" data-contenuto="nessuno">
+                            <p class="testata"><span class="nome-azione"></span><span class="quante"></span></p>
+                            <div id="dettagli-passare" class="campo" hidden>
+                                <p class="etichetta">A chi</p>
+                                <div id="vicini"></div>
                             </div>
                             <div id="inventario" hidden>
-                                <p class="etichetta">Frammenti da scegliere</p>
+                                <p class="etichetta">Frammenti</p>
                                 <div class="lista"></div>
                                 <p id="scelta-frammenti" class="solo-voce"></p>
                             </div>
-                            <div id="dettagli-biglietto" hidden>
-                                <label for="biglietto">Bigliettino (facoltativo, max 5 parole)</label>
-                                <div class="riga">
-                                    <input id="biglietto" type="text" maxlength="80" autocomplete="off" />
-                                    <span id="conta-parole">0/5 parole</span>
-                                </div>
+                            <div id="dettagli-biglietto" class="campo" hidden>
+                                <label for="biglietto" class="etichetta">Bigliettino</label>
+                                <input id="biglietto" type="text" maxlength="80" autocomplete="off" placeholder="facoltativo, max 5 parole" />
+                                <span id="conta-parole">0/5</span>
                             </div>
-                        </div>
-                        <div class="fondo-pagina">
-                            <p class="errore" role="alert" hidden></p>
-                            <p id="blocco" role="status" hidden>Scelta inviata, non si può più cambiare</p>
-                            <button type="button" id="conferma-prigioniero" class="btn conferma" disabled>Conferma</button>
+                            <div id="dettagli-ricevi" hidden></div>
+                            <div class="fondo-pagina">
+                                <!-- l'errore del master, se c'è, prende il posto del messaggio -->
+                                <p class="errore" role="alert" hidden></p>
+                                <p id="blocco" role="status"></p>
+                                <button type="button" id="conferma-prigioniero" class="btn conferma" disabled>Conferma</button>
+                            </div>
                         </div>
                     </div>
                     <div id="corpo-bigliettini" class="corpo-cella" hidden><ul></ul></div>
@@ -686,12 +684,12 @@
     </main>
 
         <!-- carica i file javascript -->
-        <script src="js/init.js?v=135"></script>
-        <script src="js/utilities.js?v=135"></script>
-        <script src="js/master.js?v=135"></script>
-        <script src="js/client.js?v=135"></script>
-        <script src="js/connect.js?v=135"></script>
+        <script src="js/init.js?v=137"></script>
+        <script src="js/utilities.js?v=137"></script>
+        <script src="js/master.js?v=137"></script>
+        <script src="js/client.js?v=137"></script>
+        <script src="js/connect.js?v=137"></script>
         <!-- SOLO TEST: togliere prima di pubblicare -->
-        <script src="js/prova.js?v=135"></script>
+        <script src="js/prova.js?v=137"></script>
     </body>
 </html>
