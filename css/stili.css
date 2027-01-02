@@ -1026,15 +1026,18 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 .com-radar .bordo { stroke-width: 4; }
 .com-radar text { fill: #43c87a; stroke: none; font-size: 17px; text-anchor: middle; dominant-baseline: central; }
 .com-radar .fascio { fill: rgba(90,255,150,.11); stroke: none; }
-.com-radar .punto, .com-radar .centro { fill: #b6ffd2; stroke: none; }
+.com-radar .punto { fill: #b6ffd2; stroke: none; }
 .com-radar .punto { animation: com-punto 8s ease-out infinite; }
 @keyframes com-punto { from { opacity: 1; } to { opacity: .45; } }
-.com-radar .torre { stroke: #b6ffd2; stroke-width: 3; }
+.com-radar .base { fill: #03100a; stroke: #2f9458; }
+.com-radar .torre * { stroke: #b6ffd2; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.com-radar .torre .piena { fill: #b6ffd2; }
+.com-radar .nome-torre { fill: #d5ffe4; font-size: 20px; letter-spacing: 2px; }
 .com-schermo .mirino { fill: none; stroke: #d5ffe4; stroke-width: 4; }
 .com-schermo .eco { fill: none; stroke: #8dffb9; stroke-width: 2.5; }
 .com-legenda .mirino, .com-legenda .eco { stroke-width: 2; }
-.scansione { position: absolute; inset: 50px; border-radius: 50%; background: conic-gradient(transparent 280deg, rgba(90,255,150,.3)); animation: com-scansione 8s linear infinite; }
-.scansione::after { content: ""; position: absolute; left: 50%; top: 0; width: 3px; height: 50%; margin-left: -3px; background: #b6ffd2; }
+.scansione { position: absolute; inset: 50px; border-radius: 50%; background: conic-gradient(transparent 290deg, rgba(90,255,150,.1)); animation: com-scansione 8s linear infinite; }
+.scansione::after { content: ""; position: absolute; left: 50%; top: 0; width: 2px; height: 50%; margin-left: -2px; background: rgba(125,240,168,.28); }
 @keyframes com-scansione { to { transform: rotate(360deg); } }
 .com-legenda { position: absolute; left: 120px; top: 874px; width: 700px; display: flex; justify-content: center; gap: 44px; font-size: 24px; color: #8dffb9; }
 .com-legenda span { display: flex; align-items: center; gap: 12px; }

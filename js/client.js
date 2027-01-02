@@ -1161,7 +1161,7 @@ function c_disegna_radar(guardate, sensori) {
         return "<line class='" + classe + "' x1='" + p[0] + "' y1='" + p[1] + "' x2='" + q[0] + "' y2='" + q[1] + "'/>";
     }
     [75, 150, 225].forEach(function (raggio) { svg += "<circle class='giro' r='" + raggio + "'/>"; });
-    svg += "<circle class='bordo' r='300'/><path class='giro' d='M-300,0H300M0,-300V300'/>";
+    svg += "<circle class='bordo' r='300'/>";
     for (var g = 0; g < 360; g += 5) svg += linea(g, 300, g % 30 ? 308 : 318, "tacca");
     for (g = 0; g < 360; g += 30) {
         var t = punto(g, 337);
@@ -1182,7 +1182,10 @@ function c_disegna_radar(guardate, sensori) {
         $("<span>").toggleClass("guardata", guardata).append(c_pallino(p.colore), $("<b>").text(p.nome))
             .css({ left: 470 + Number(qui[0]), top: 502 + Number(qui[1]) + 62 }).appendTo(nomi);
     });
-    svg += "<circle class='torre' r='13'/><circle class='centro' r='4'/>";
+    // la torre di guardia: tetto, cabina con la finestra accesa, ballatoio, gambe incrociate
+    svg += "<circle class='base' r='75'/><g class='torre' transform='translate(0,-12)'><path class='piena' d='M-25,-28L0,-46L25,-28Z'/>" +
+        "<path d='M-18,-28V-6H18V-28M-27,-6H27M-15,-6L-23,38M15,-6L23,38M-17,8L21,30M17,8L-21,30'/>" +
+        "<path class='piena' d='M-11,-22H11V-13H-11Z'/></g><text class='nome-torre' y='47'>TORRE</text>";
     $("#comunicato .com-radar").html("<i class='scansione' style='animation-duration:" + GIRO + "s'></i>" +
         "<svg viewBox='-350 -350 700 700'>" + svg + "</svg>");
     $("#comunicato .com-legenda").html("<span><svg viewBox='-12 -12 24 24'><path class='mirino' d='M-10,-4V-10H-4M4,-10H10V-4M10,4V10H4M-4,10H-10V4'/></svg>" +
