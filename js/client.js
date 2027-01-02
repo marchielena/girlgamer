@@ -583,9 +583,8 @@ batur.onChangeReceived("annuncia_ordine", function (ordine, cella) {
     var testo = c_NOMI_ORDINI[ordine] + (cella !== null ? " sulla cella " + c_nome_colore(cella) : "");
     if (c_s.fase === "comunicato") return; // l'ordine è già scritto nel comunicato
     $(".banner-piccolo").text("Ordine: " + testo).prop("hidden", false);
-    // nella cella e nella torre l'Ordine arriva come avviso, e resta un po' di più
-    if ((c_e_prigioniero() && $("#s2").hasClass("attiva") || c_s.ruolo === "guardiano" && $("#s3").hasClass("attiva")) &&
-        $("#o2").prop("hidden")) {
+    // nella stanza di ognuno l'Ordine arriva come avviso, e resta un po' di più
+    if ($("#s2, #s3, #s4").hasClass("attiva") && $("#o2").prop("hidden")) {
         c_s.ordineAvviso = testo + ".";
         c_disegna_avviso();
         clearTimeout(c_timeout_banner);
@@ -3183,20 +3182,21 @@ function c_disegna_marchi() {
 }
 
 // Gli avvisi, uno alla volta. Prigioniero: l'Ordine appena emanato, l'attesa della Torre, l'esito dell'azione.
-// Guardiano: solo la conferma dell'Ordine. La finestra è la stessa, appesa nella stanza di chi guarda.
+// Guardiano: solo la conferma dell'Ordine; Spia: solo l'Ordine. La finestra è la stessa, appesa nella stanza di chi guarda.
 // Chiuso con il pulsante non torna, finché non ce n'è uno diverso
 function c_disegna_avviso() {
     var a = null, esito = c_s.fase === "scelta" ? "" : c_s.esitoTesto;
-    var guardiano = c_s.ruolo === "guardiano";
+    var guardiano = c_s.ruolo === "guardiano", spia = c_s.ruolo === "spia";
     if (guardiano) a = c_s.ordineAvviso && { oggetto: "Ordine trasmesso", da: "a tutte le celle", testo: c_s.ordineAvviso };
     else if (c_s.ordineAvviso) a = { oggetto: "Nuovo Ordine", da: "dalla Torre", testo: c_s.ordineAvviso };
+    else if (spia) a = null;
     else if (c_s.fase === "ordine") a = { oggetto: "Avviso", da: "dalla Torre", testo: "La Torre sta decidendo. Resta in cella.", nota: esito };
     else if (esito) a = { oggetto: "Esito dell'azione", da: "dal Ministero", testo: esito };
     var box = $("#avviso-partito"), firma = a ? JSON.stringify([c_s.round, a]) : "";
     if (!a || firma === c_s.avvisoChiuso) return box.prop("hidden", true).removeData("firma");
     if (box.data("firma") === firma) return;
     box.prop("hidden", true).data("firma", firma);
-    var stanza = $(guardiano ? "#stanza" : "#cella");
+    var stanza = $(guardiano ? "#stanza" : spia ? "#s4" : "#cella");
     if (!box.parent().is(stanza)) box.appendTo(stanza);
     box.find(".oggetto-avviso").text(a.oggetto);
     box.find(".da").text(a.da);
@@ -4120,6 +4120,7 @@ function c_salva_traduzioni() {
 
 function c_disegna_spia() {
     if (c_s.ruolo !== "spia") return;
+    c_disegna_avviso();
     var scelta = c_s.fase === "scelta", ordine = c_s.fase === "ordine", bloccato = c_bloccato();
     $("#spia-chi").empty().append(c_pallino(c_s.colore), $("<span>").text("Spia · " + c_maiuscola(c_s.colore) + " — fuori dall'anello"));
     $("#spia-tu").empty().append(c_pallino(c_s.colore), $("<span>").text("Tu · " + c_maiuscola(c_s.colore)));

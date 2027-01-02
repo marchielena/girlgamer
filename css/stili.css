@@ -155,7 +155,7 @@ input::placeholder { color: #8fab9c; }
 /* S2-I, l'Informatore: luce più calda */
 #s2.caldo #cella-sfondo { filter: sepia(.55) saturate(1.15) brightness(1.08); }
 #s2.caldo #manifesto .foglio { fill: #140e08; }
-#s2 .striscia .banner-piccolo { left: 1320px; width: 560px; }
+#s2 .striscia .banner-piccolo { left: 1320px; width: 560px; font-size: 16px; }
 
 #manifesto { position: absolute; left: 0; top: 0; width: 1900px; height: 1000px; pointer-events: none; }
 #manifesto .foglio { fill: #000; stroke: var(--linea); stroke-width: 2; }
@@ -358,6 +358,8 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 /* gli avvisi del Partito, per prigioniero e Guardiano: una finestra di posta in alto a destra */
 #avviso-partito { position: absolute; z-index: 4; left: 1330px; top: 74px; width: 546px; background: rgba(4,11,8,.96); border: 2px solid var(--verde); color: var(--verde); font-size: 22px; line-height: 1.3; animation: avviso-arriva .25s ease-out; }
 #avviso-partito[hidden] { display: none; }
+/* Spia: nell'angolo della mappa, così non copre la legenda dei glifi */
+#s4 > #avviso-partito { left: 780px; top: 100px; width: 500px; }
 #avviso-partito .testata { padding: 4px 20px; background: var(--verde); color: var(--nero); font-size: 20px; text-align: right; }
 #avviso-partito .corpo { display: grid; gap: 10px; padding: 14px 28px 4px; overflow-wrap: anywhere; }
 #avviso-partito .oggetto-avviso { font-weight: normal; color: #fff; }
@@ -565,7 +567,7 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 /* striscia in alto */
 .striscia { position: absolute; left: 0; top: 0; width: 1900px; height: 56px; background: rgba(4,11,8,.86); z-index: 12; }
 .striscia .testo-round { top: 8px; font-size: 18px; }
-.striscia .banner-piccolo { left: 420px; top: 8px; width: 420px; height: 40px; line-height: 36px; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.striscia .banner-piccolo { left: 406px; top: 8px; width: 442px; height: 40px; line-height: 36px; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .striscia .timer { position: absolute; left: 860px; top: 4px; width: 180px; height: 48px; display: flex; align-items: center; justify-content: center; gap: 12px; border: 2px solid var(--verde); border-radius: 8px; }
 .striscia .timer .tempo { font-size: 42px; }
 .striscia .timer.urgente { border-color: var(--allarme); }
@@ -964,6 +966,7 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 .tastiera { display: flex; gap: 6px; }
 .tastiera .btn { width: 61px; height: 66px; padding: 0; display: flex; align-items: center; justify-content: center; }
 #s4 .errore { top: 882px; }
+#s4 .banner-piccolo { left: 406px; top: 20px; width: 442px; height: 40px; line-height: 36px; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #invia-spia { width: 274px; }
 #salta-spia { left: 1606px; width: 274px; }
 #salta-spia:not(:disabled) { background: var(--riquadro); color: var(--testo); }

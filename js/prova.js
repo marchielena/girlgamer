@@ -410,6 +410,7 @@
             },
             "Stanza 101": function () { evento(); t("diventa_informatore"); },
             "Ordine (prigioniero)": function () { evento(); t("annuncia_ordine", "sorveglianza", 1); },
+            "Ordine (spia)": function () { spia(); t("cambia_fase", "aggiornamento", 5, null); t("annuncia_ordine", "sorveglianza", 2); },
             "Ordine (guardiano)": function () { guardiano(); t("cambia_fase", "aggiornamento", 4, null); t("annuncia_ordine", "sorveglianza", 1); },
             "Smascheramento": function () { evento(); t("smascheramento", 2); },
             "Sei smascherato": function () { prigioniero("informatore"); t("cambia_fase", "oraAria_esito", 6, null); t("diventa_spia", LEGENDA, [0, 1, 4]); },
