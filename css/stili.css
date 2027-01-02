@@ -592,10 +592,11 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 .monitor.chiaro .mon-sfondo::after { display: none; }
 /* Spia e cella vuota: schermo senza segnale */
 .monitor.spia .mon-sfondo, .monitor.spento .mon-sfondo { background: radial-gradient(ellipse at center, #10201a, #050807 75%); filter: none; }
-/* il pulsante sta sopra le scritte, così i bordi di scelta si vedono anche su barra e fascia */
+/* il pulsante sta sopra le scritte, così i bordi di scelta si vedono anche su barra e colonna */
 .monitor .seleziona { position: absolute; inset: 0; width: 100%; background: transparent; border: 0; z-index: 3; }
 .monitor .seleziona:hover:not(:disabled) { box-shadow: inset 0 0 0 4px var(--verde); }
-.monitor .seleziona:disabled { cursor: default; }
+/* spento lascia passare il mouse al monitor, che apre il suo log */
+.monitor .seleziona:disabled { cursor: default; pointer-events: none; }
 .monitor .seleziona:focus-visible { outline-offset: -8px; }
 .monitor.puntabile .seleziona { box-shadow: inset 0 0 0 3px var(--testo); }
 .monitor.scelta .seleziona { box-shadow: inset 0 0 0 4px #fff, inset 0 0 0 7px var(--verde); }
@@ -613,14 +614,41 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 .nome-tuo { white-space: nowrap; }
 .mon-nascosto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .mon-info .mon-vuoto { margin: auto; padding: 3px 12px; font-size: 24px; text-transform: uppercase; background: rgba(4,11,8,.9); color: var(--testo-tenue); }
-.mon-fascia { margin-top: auto; flex: none; padding: 4px 10px 8px; background: rgba(4,11,8,.9); border-top: 1px solid var(--verde); overflow-wrap: anywhere; }
-.mon-riga::before, .mon-fascia .mon-colori::before { content: "> "; color: var(--verde); }
-.mon-riga.allarme { color: var(--allarme); }
-.mon-nota { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.mon-azione { font-size: 20px; color: #fff; text-transform: uppercase; }
-/* cella osservata: le informazioni brevi stanno affiancate */
-.rapporto-cella { display: flex; flex-wrap: wrap; column-gap: 14px; }
-.rapporto-cella > .mon-azione, .rapporto-cella > .mon-colori, .rapporto-cella > .mon-biglietto { width: 100%; }
+/* floppy piccoli: più chiari e con un filo di bordo, così la sagoma si stacca dal fondo scuro */
+.monitor, #log-monitor { --floppy-chiaro: brightness(1.7) drop-shadow(1px 0 0 #b8d8c4) drop-shadow(-1px 0 0 #b8d8c4) drop-shadow(0 -1px 0 #b8d8c4) drop-shadow(0 1px 0 #b8d8c4); }
+/* sotto la barra: a sinistra icone e azione, a destra i frammenti posseduti */
+.mon-corpo { flex: 1; min-height: 0; display: flex; }
+.mon-sinistra { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; padding: 6px 8px 9px 9px; }
+.mon-icone { display: flex; gap: 4px; flex: none; }
+.mon-icona { display: flex; align-items: center; gap: 4px; height: 36px; padding: 0 5px; background: rgba(4,11,8,.92); color: var(--testo); }
+.mon-icona b { font-weight: normal; font-size: 20px; }
+.mon-icona.sirena { color: var(--allarme); }
+.mon-riquadro { margin-top: auto; max-width: 100%; padding: 6px 10px; background: rgba(4,11,8,.92); border: 1px solid var(--verde); }
+.mon-azione { font-size: 24px; color: #fff; text-transform: uppercase; }
+.mon-riquadro .mon-dest { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 19px; }
+.mon-dest .nome { display: flex; align-items: center; min-width: 0; }
+.mon-dest .nome > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mon-dest .pallino { flex: none; width: 13px; height: 13px; margin: 0 6px 0 0; }
+.mon-info .mon-etichetta { margin-top: auto; font-size: 18px; text-transform: uppercase; }
+.mon-sinistra > .mon-vuoto + .mon-etichetta { margin-top: 0; }
+.mon-colonna { flex: none; width: 96px; display: flex; flex-direction: column; gap: 1px; padding: 2px 9px 8px 8px; background: rgba(4,11,8,.92); border-left: 1px solid var(--verde); }
+.mon-colonna p { display: flex; align-items: center; gap: 5px; }
+.mon-colonna .floppy { width: 37px; height: 39px; object-fit: contain; filter: var(--floppy-chiaro); }
+.mon-colonna b { font-weight: normal; font-size: 19px; color: #fff; }
+.mon-colonna.vuota { justify-content: center; }
+.mon-colonna.vuota p { color: var(--testo-tenue); }
+.mon-colonna.vuota svg { width: 37px; height: 39px; stroke-width: 1.5; }
+/* il log del monitor: si sposta accanto alla cella (client.js) */
+#log-monitor { width: 450px; overflow-wrap: anywhere; }
+#log-monitor.aperto { visibility: visible; }
+#log-monitor.aperto p { animation: riga-log .16s steps(12) backwards; }
+#log-monitor .testata { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#log-monitor .mon-dest .nome, #log-monitor .mon-dest { display: inline; }
+#log-monitor .mon-dest .pallino { display: inline-block; margin: 0 6px; }
+.mon-fila { display: block; margin: 3px 0; padding-left: 18px; }
+.mon-pezzo { display: inline-block; margin-right: 10px; white-space: nowrap; }
+.mon-pezzo .floppy { width: 24px; height: 25px; object-fit: contain; vertical-align: -6px; margin-right: 3px; filter: var(--floppy-chiaro); }
+#stanza:has(button:hover) #log-monitor.da-fuoco { visibility: hidden; }
 .mon-colori span { white-space: nowrap; }
 .mon-colori b { font-weight: normal; color: var(--testo-tenue); }
 .mon-colori .quadrato { width: 11px; height: 11px; margin-right: 3px; vertical-align: 0; }
@@ -666,7 +694,7 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 #schermo-chat, #schermo-log, #schermo-ordini { overflow: visible; }
 /* un log alla volta: quello sotto il mouse vince su quello dell'oggetto selezionato */
 #stanza:has(#archivio-colonna:hover) button:focus-visible + .log,
-#stanza:has(button:hover) button:focus-visible:not(:hover) + .log, #cella:has(button:hover) button:focus-visible:not(:hover) + .log { visibility: hidden; }
+#stanza:has(button:hover, .monitor:hover) button:focus-visible:not(:hover) + .log, #cella:has(button:hover) button:focus-visible:not(:hover) + .log { visibility: hidden; }
 /* a sinistra degli schermi, per non coprirli */
 #log-chat { right: 318px; top: 74px; width: 460px; }
 #log-sensori { right: 322px; top: 231px; width: 450px; }

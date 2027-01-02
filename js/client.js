@@ -3377,6 +3377,9 @@ c_MONITOR.forEach(function (m, k) {
         $("<div class='mon-info' id='mon-info-" + k + "'>"));
     $("#monitor").append(el);
 });
+// il log del monitor si apre passando sopra (anche se il pulsante è spento) o con il fuoco da tastiera
+$("#monitor").on("mouseenter mouseleave focusin", ".monitor", function () { c_disegna_log_monitor(); })
+    .on("focusout", ".monitor", function () { setTimeout(c_disegna_log_monitor, 0); });
 // le 13 righe della colonna dell'archivio
 for (var c_i = 0; c_i < 13; c_i++) {
     $("<button type='button' class='riga-archivio'>").attr("data-riga", c_i)
@@ -3515,6 +3518,87 @@ function c_barra_monitor(p, stato, marchi, attiva) {
     return barra;
 }
 
+// icone dei monitor (disegni a tratto in un quadrato 24x24; la sirena è quella dell'archivio)
+var c_ICONE_MONITOR = {
+    busta: "<path d='M3 6h18v12H3z M3 7l9 7 9-7'/>",
+    occhio: "<path d='M2 12q10-11 20 0-10 11-20 0Z'/><circle cx='12' cy='12' r='2.5'/>",
+    floppy: "<path d='M4 4h13l3 3v13H4z M8 4v5h8V4 M7 20v-7h10v7'/>",
+    matita: "<path d='M4 20l1-5L16 4l4 4L9 19z M14 6l4 4'/>"
+};
+var c_VERBI_AZIONI = { obbedire: "Obbedisce", passare: "Passa", ricostruire: "Ricostruisce" };
+
+function c_svg_monitor(nome) {
+    return "<svg viewBox='0 0 24 24' width='26' height='26' fill='none' stroke='currentColor' stroke-width='2' aria-hidden='true'>" +
+        c_ICONE_MONITOR[nome] + "</svg>";
+}
+
+function c_icona_monitor(nome, testo) {
+    return $("<span class='mon-icona' role='img'>").addClass(nome).attr("aria-label", testo)
+        .html(nome === "sirena" ? c_icona("sirena") : c_svg_monitor(nome));
+}
+
+// colonna a destra della cella osservata: un floppy per colore posseduto, con la quantità
+function c_colonna_frammenti(inventario) {
+    var el = $("<div class='mon-colonna'>");
+    c_COLORI.forEach(function (c) {
+        var q = inventario[c];
+        if (!q) return;
+        el.append($("<p>").append(c_floppy(c), $("<b aria-hidden='true'>").text("×" + q),
+            $("<span class='mon-nascosto'>").text(c_testo_frammenti(q) + " " + c)));
+    });
+    if (!el.children().length) {
+        el.addClass("vuota").append($("<p>").html(c_svg_monitor("floppy")).append(
+            $("<b aria-hidden='true'>").text("0"), $("<span class='mon-nascosto'>").text("nessun frammento")));
+    }
+    return el;
+}
+
+// "Passa → ● Gio": il colore lo dice il pallino
+function c_destinatario(numero) {
+    return $("<span class='mon-dest'>").append($("<span aria-hidden='true'>").text("→"),
+        $("<span class='mon-nascosto'>").text(" a "), c_nome_pallino(numero));
+}
+
+function c_ha_destinatario(r) { return r.destinatario !== null && r.destinatario !== undefined; }
+
+// una riga del log del monitor: "voce: valore" (il valore è testo o elementi)
+function c_riga_log(voce, valore) {
+    var v = $("<b>");
+    if (typeof valore === "string") v.text(valore);
+    else v.addClass(valore[0].className === "mon-pezzo" ? "mon-fila" : "").append(valore);
+    return $("<p>").append(document.createTextNode("> " + voce + ": "), v);
+}
+
+function c_floppy_in_fila(conteggio) {
+    return c_COLORI.filter(function (c) { return conteggio[c]; }).map(function (c) {
+        return $("<span class='mon-pezzo'>").append(c_floppy(c), document.createTextNode("×" + conteggio[c]),
+            $("<span class='mon-nascosto'>").text(" " + c))[0];
+    });
+}
+
+// il log del monitor sotto il mouse, oppure di quello con il fuoco da tastiera
+function c_disegna_log_monitor() {
+    var log = $("#log-monitor"), sopra = $("#monitor .monitor:hover");
+    var fuoco = $("#monitor .seleziona:enabled").filter(function () { return this.matches(":focus-visible"); }).parent();
+    var el = sopra.length ? sopra : fuoco;
+    var dati = el.length ? el.data("log") : null;
+    if (!dati) {
+        log.removeClass("aperto da-fuoco").removeData("scritto");
+        return;
+    }
+    var nuovo = $("<div>").append($("<p class='testata'>").text("CELLA // " + dati.nome),
+        dati.righe.map(function (r) { return r.clone()[0]; }));
+    nuovo.children().last().append("<span class='cursore' aria-hidden='true'></span>");
+    // si riscrive solo se cambia qualcosa, così le righe non ripartono da capo
+    var scritto = el.index() + nuovo.html();
+    if (log.data("scritto") !== scritto) log.data("scritto", scritto).empty().append(nuovo.contents());
+    log.addClass("aperto").toggleClass("da-fuoco", !sopra.length);
+    // di fianco al monitor, verso il centro dello schermo: lontano dal pulsante rosso
+    var m = c_MONITOR[el.index()];
+    var sinistra = m[0] + m[2] / 2 < 950 ? m[0] + m[2] + 12 : m[0] - log.outerWidth() - 12;
+    log.css({ left: sinistra, top: Math.max(64, Math.min(m[1], 988 - log.outerHeight())) });
+}
+
 function c_disegna_monitor() {
     var scelta = c_s.fase === "scelta", ordine = c_s.fase === "ordine", bloccato = c_bloccato();
     var puntando = ordine && !bloccato && c_s.sceltaOrdine === "sorveglianza";
@@ -3523,33 +3607,32 @@ function c_disegna_monitor() {
         var info = el.find(".mon-info").empty();
         var sel = el.find(".seleziona");
         if (!p) {
-            el.attr("class", "monitor spento").removeAttr("data-numero");
-            sel.prop("disabled", true).attr("aria-label", "Cella vuota").removeAttr("data-numero title");
+            el.attr("class", "monitor spento").removeAttr("data-numero").removeData("log");
+            sel.prop("disabled", true).attr("aria-label", "Cella vuota").removeAttr("data-numero");
             info.append($("<p class='mon-vuoto'>").text("Cella vuota"));
             return;
         }
         var n = p.numero;
         var stato = c_s.stato[n] || { marchi: 0, ruolo: "leale" };
-        var nota = c_s.note[n];
+        var nota = c_s.note[n] || { testo: "", etichetta: null };
         var spia = c_s.spie.indexOf(n) !== -1;
         var gratis = !spia && c_cella_sorvegliata() === n;
         var scelto = (scelta && c_s.celle.indexOf(n) !== -1) || (ordine && c_s.cellaOrdine === n);
-        var rapporto = c_s.rapporti && c_s.rapporti.round === c_s.round &&
+        var rapporto = !spia && c_s.rapporti && c_s.rapporti.round === c_s.round &&
             c_s.rapporti.lista.find(function (r) { return r.cella === n; });
         var voce = c_voce_round(c_s.round);
-        var log = c_s.log && c_s.log.round >= c_s.round - 1 && c_s.log.celle.indexOf(n) !== -1;
-        var ispezionata = voce.ispezione && voce.ispezione.find(function (v) { return v.cella === n; });
+        var allarme = !spia && c_s.log && c_s.log.round >= c_s.round - 1 && c_s.log.celle.indexOf(n) !== -1;
+        var ispezionata = !spia && voce.ispezione && voce.ispezione.find(function (v) { return v.cella === n; });
+        var informatore = stato.ruolo === "informatore";
         var selezionabile = !spia && !bloccato && ((scelta && !gratis) || puntando);
         var osservata = c_s.osservate.indexOf(n) !== -1;
 
         el.attr({ "class": "monitor", "data-numero": n })
             .toggleClass("spia", spia).toggleClass("scelta", scelto)
-            .toggleClass("chiaro", !!rapporto && !spia)
+            .toggleClass("chiaro", !!rapporto)
             .toggleClass("sorvegliata", gratis).toggleClass("puntabile", puntando && !spia);
-        // il testo intero di nome e nota si legge passando il mouse sul monitor
         sel.attr({ "data-numero": n, "aria-pressed": scelto, "aria-describedby": "mon-info-" + k,
-            "aria-label": "Cella " + p.colore + " di " + p.nome,
-            "title": p.nome + (nota && nota.testo ? "\nNota: " + nota.testo : "") })
+            "aria-label": "Cella " + p.colore + " di " + p.nome })
             .prop("disabled", !selezionabile);
 
         // un solo stato breve, il più importante
@@ -3562,37 +3645,65 @@ function c_disegna_monitor() {
         info.append(c_barra_monitor(p, segno, spia ? null : stato.marchi,
             scelto || gratis || (!spia && (osservata || !!rapporto))));
 
-        var fascia = $("<div class='mon-fascia'>");
-        var riga = function (testo, classe) {
-            return $("<p class='mon-riga'>").addClass(classe || "").text(testo).appendTo(fascia);
-        };
+        var corpo = $("<div class='mon-corpo'>").appendTo(info);
+        var sinistra = $("<div class='mon-sinistra'>").appendTo(corpo);
+        var icone = $("<div class='mon-icone'>").appendTo(sinistra);
+        var nascosto = function (testo) { sinistra.append($("<span class='mon-nascosto'>").text(testo)); };
+        if (spia) sinistra.append($("<p class='mon-vuoto'>").text("Fuori dall'anello"));
 
-        if (spia) info.append($("<p class='mon-vuoto'>").text("Fuori dall'anello"));
-        else if (rapporto) {
-            fascia.addClass("rapporto-cella");
-            riga(c_testo_azione(rapporto), "mon-azione");
-            if (rapporto.frammenti && rapporto.frammenti.length) {
-                fascia.append(c_conteggio_colori("usa", c_conta_lista(rapporto.frammenti)));
-            }
-            fascia.append(c_conteggio_colori("ha", rapporto.inventario || {}));
-            if (rapporto.azione === "passare") {
-                riga(rapporto.bigliettino ? "“" + rapporto.bigliettino + "”" : "nessun bigliettino", "mon-biglietto");
-            }
+        var etichetta = nota.etichetta ? c_NOMI_ETICHETTE[nota.etichetta] : "";
+        if (rapporto && rapporto.bigliettino) {
+            icone.append(c_icona_monitor("busta", "ha mandato un bigliettino: “" + rapporto.bigliettino + "”"));
         }
-        if (log && !spia) riga("allarme sensori", "allarme");
-        if (stato.ruolo === "informatore") riga("informatore, lo sai solo tu");
-        // etichetta e nota: con il rapporto si nascondono
-        if ((!rapporto || spia) && nota && (nota.etichetta || nota.testo)) {
-            var etichetta = nota.etichetta ? c_NOMI_ETICHETTE[nota.etichetta].toLowerCase() : "";
-            // "informatore" è già scritto nella riga sopra: non si ripete
-            if (stato.ruolo === "informatore" && nota.etichetta === "informatore") etichetta = "";
-            var testo = !nota.testo ? (etichetta ? "etichetta: " + etichetta : "")
-                : ((etichetta || "nota") + ": ").replace("?:", "?") + nota.testo;
-            if (testo) riga(testo, "mon-nota").attr("title", testo);
+        if (informatore) icone.append(c_icona_monitor("occhio", "informatore, lo sai solo tu"));
+        if (allarme) icone.append(c_icona_monitor("sirena", "allarme sensori"));
+        if (ispezionata && !rapporto) {
+            icone.append(c_icona_monitor("floppy", "ispezione: " + c_testo_frammenti(ispezionata.quanti))
+                .append($("<b aria-hidden='true'>").text(ispezionata.quanti)));
         }
-        if (ispezionata) riga(c_testo_frammenti(ispezionata.quanti));
-        if (fascia.children().length) info.append(fascia);
+
+        if (rapporto) {
+            var riquadro = $("<div class='mon-riquadro'>").appendTo(sinistra);
+            riquadro.append($("<p class='mon-azione'>").text(c_VERBI_AZIONI[rapporto.azione]));
+            if (rapporto.azione === "passare" && c_ha_destinatario(rapporto)) {
+                riquadro.append(c_destinatario(rapporto.destinatario));
+            }
+            corpo.append(c_colonna_frammenti(rapporto.inventario || {}));
+        }
+        else {
+            // "Informatore" è già detto dall'occhio: non si ripete
+            var aVista = informatore && nota.etichetta === "informatore" ? "" : etichetta;
+            if (aVista) {
+                sinistra.append($("<p class='mon-riquadro mon-etichetta'>").text(aVista));
+                if (nota.testo) nascosto("nota: " + nota.testo);
+            }
+            else if (nota.testo) icone.append(c_icona_monitor("matita", "nota: " + nota.testo));
+        }
+
+        // il log del monitor: solo le righe che hanno un dato
+        var righe = [];
+        var riga = function (voce, valore) { righe.push(c_riga_log(voce, valore)); };
+        if (spia) righe.push($("<p>").text("> fuori dall'anello"));
+        if (rapporto) {
+            var azione = [document.createTextNode(c_VERBI_AZIONI[rapporto.azione] + " ")];
+            if (rapporto.azione === "passare" && c_ha_destinatario(rapporto)) {
+                azione.push(c_destinatario(rapporto.destinatario)[0]);
+            }
+            riga("azione", azione);
+            var usati = c_floppy_in_fila(c_conta_lista(rapporto.frammenti));
+            if (usati.length) riga("frammenti usati", usati);
+            if (rapporto.bigliettino) riga("bigliettino", "“" + rapporto.bigliettino + "”");
+        }
+        if (allarme) riga("sensori", "allarme");
+        if (informatore && !spia) riga("informatore", "lo sai solo tu");
+        // con la cella osservata i frammenti si leggono già nella colonna
+        if (ispezionata && !rapporto) riga("ispezione", c_testo_frammenti(ispezionata.quanti));
+        if (etichetta) riga("etichetta", etichetta);
+        if (nota.testo) riga("nota", nota.testo);
+        if (!righe.length) righe.push($("<p>").text(osservata ? "> nessun dato" : "> nessun dato, non osservata"));
+        el.data("log", { nome: p.nome, righe: righe });
     });
+    c_disegna_log_monitor();
 }
 
 function c_disegna_colonna() {

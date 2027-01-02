@@ -10,7 +10,7 @@
         <script src="js/vendor/batur-2.0.3.js"></script>
 
         <!-- link al foglio di stile (le font sono in fonts/, dichiarate nel CSS) -->
-        <link rel="stylesheet" href="css/stili.css?v=150"/>
+        <link rel="stylesheet" href="css/stili.css?v=151"/>
     </head>
     <body>
     <!-- Tutto il gioco sta in un'area fissa di 1900 x 1000, poi scalata alla finestra -->
@@ -396,6 +396,7 @@
             <div id="stanza">
                 <!-- 5 monitor (creati da client.js), uno per prigioniero -->
                 <div id="monitor"></div>
+                <div id="log-monitor" class="log" role="tooltip"></div>
                 <!-- le 13 righe della colonna: 5 detenuti e 8 round -->
                 <div id="archivio-colonna" role="group" aria-label="Archivio" aria-describedby="log-archivio">
                     <!-- sta sotto le righe, che restano cliccabili una per una -->
@@ -701,12 +702,12 @@
     </main>
 
         <!-- carica i file javascript -->
-        <script src="js/init.js?v=150"></script>
-        <script src="js/utilities.js?v=150"></script>
-        <script src="js/master.js?v=150"></script>
-        <script src="js/client.js?v=150"></script>
-        <script src="js/connect.js?v=150"></script>
+        <script src="js/init.js?v=151"></script>
+        <script src="js/utilities.js?v=151"></script>
+        <script src="js/master.js?v=151"></script>
+        <script src="js/client.js?v=151"></script>
+        <script src="js/connect.js?v=151"></script>
         <!-- SOLO TEST: togliere prima di pubblicare -->
-        <script src="js/prova.js?v=150"></script>
+        <script src="js/prova.js?v=151"></script>
     </body>
 </html>
