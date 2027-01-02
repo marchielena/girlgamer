@@ -322,13 +322,14 @@ button:hover + .log p, button:focus-visible + .log p, #archivio-colonna:has(.con
 .targa .nome { display: block; overflow: hidden; text-overflow: ellipsis; }
 .targa .pallino { width: 10px; height: 10px; margin: 0 5px 0 0; vertical-align: 0; }
 #finestra-mappa .targa { max-width: 190px; padding: 4px 10px; font-size: 20px; }
-.targa .colore { display: block; font-size: 16px; color: var(--testo-tenue); }
+.targa .posto { display: block; font-size: 16px; color: var(--testo-tenue); }
 #finestra-mappa .targa.vuota { padding: 1px 8px; background: rgba(4,11,8,.6); font-size: 16px; color: var(--testo-tenue); }
 
 /* Informatore: chi è stato osservato, scritto sul muro */
 #osservati { position: absolute; left: 1030px; top: 612px; width: 205px; padding: 6px 10px; background: rgba(20,14,8,.92); border: 2px solid var(--giallo); border-radius: 6px; font-size: 18px; }
 #osservati .etichetta { font-size: 15px; letter-spacing: 0; }
 #osservati p { display: flex; align-items: center; }
+#osservati .nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Memoria: pezzi di carta incollati sul poster */
 #manifesto .pezzo { transform-box: fill-box; transform-origin: center; filter: drop-shadow(0 2px 2px rgba(0,0,0,.75)); }

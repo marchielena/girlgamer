@@ -611,7 +611,7 @@ batur.onChangeReceived("smascheramento", function (giocatore) {
         disegna: function (el) {
             var p = c_prigioniero(giocatore);
             el.append($("<h2>").append(c_pallino(p.colore), $("<span>").text(p.nome + " lavorava per il Partito.")),
-                $("<p>").text(c_maiuscola(p.colore) + " ora è la Spia."));
+                $("<p>").text("Ora è la Spia."));
         }
     });
 });
@@ -744,7 +744,7 @@ batur.onChangeReceived("aggiorna_prigionieri", function (lista) {
                     var chi = c_prigioniero(p.numero);
                     $("<div class='riquadro-o1'>").append($("<p class='etichetta'>").text("Nuovo Informatore"),
                         $("<h2>").append(c_pallino(chi.colore), $("<span>").text(chi.nome + " ora è dalla tua parte")),
-                        $("<p>").text(c_maiuscola(chi.colore) + " · Stanza 101, round " + c_s.round +
+                        $("<p>").text("Stanza 101, round " + c_s.round +
                             ". Da ora produce frammenti falsi.")).appendTo(el);
                 }
             });
@@ -911,13 +911,6 @@ function c_nome_colore(numero) { return c_maiuscola(c_prigioniero(numero).colore
 
 function c_pallino(colore) {
     return $("<i class='pallino' aria-hidden='true'>").addClass(c_COLORI.indexOf(colore) !== -1 ? "c-" + colore : "");
-}
-
-// pallino + "Rosso · Marta"
-function c_nome_completo(numero) {
-    var p = c_prigioniero(numero);
-    return $("<span class='nome'>").append(c_pallino(p.colore),
-        $("<span>").text(c_maiuscola(p.colore) + " · " + p.nome));
 }
 
 // pallino + "Marta": il colore lo dice il pallino
@@ -1134,7 +1127,7 @@ function c_disegna_comunicato() {
     $("#comunicato").data("chiave", chiave);
     $("#comunicato").find(".com-schermo, .com-stanza").toggleClass("servizio", !partito);
     $("#comunicato .com-titolo").text(titolo);
-    var chi = partito ? c_prigioniero(c_s.numero).nome + ", cella " + c_nome_colore(c_s.numero)
+    var chi = partito ? c_prigioniero(c_s.numero).nome
         : spia ? "postazione della Spia" : "terminale del Guardiano";
     $("#comunicato .com-connessione").text(partito ? "> connessione forzata" : "> Ministero, canale riservato");
     $("#comunicato .com-identita").text((partito ? "> identità: " : "> accesso: ") + chi);
@@ -1670,7 +1663,7 @@ function c_scena_passare(destinatario, quanti) {
         });
 
         var testo = $("<span>").append(quanti + (quanti === 1 ? " frammento a " : " frammenti a "),
-            c_nome_completo(destinatario));
+            c_nome_pallino(destinatario));
         c_riga_scena(scena, testo, ferma ? .6 : 3.4);
     }, true);
 }
@@ -2244,7 +2237,7 @@ function c_scena_visto(azione) {
         var rimasti = Math.min(4, camera.data("pila"));
         camera.data("pila", rimasti);
         var nome = $("<p class='torre-nome' aria-hidden='true'>").append(c_pallino(chi.colore),
-            $("<span>").text(chi.nome + " · " + c_maiuscola(chi.colore)))
+            $("<span>").text(chi.nome))
             .css({ fontSize: 17 / scala, left: 9 / scala, top: 9 / scala }).appendTo(schermo);
 
         // dove stanno stanza e monitor con la cinepresa a ingrandimento z, centrata sul mio monitor.
@@ -2361,7 +2354,7 @@ function c_disegna_ruolo() {
     $("#carta-foto").attr({ src: foto, alt: torre ? "Tessera di servizio del Guardiano" : "Scheda segnaletica del prigioniero" });
     $("#carta-ruolo").text(torre ? "Guardiano" : "Prigioniero");
     var chi = $("#carta-chi").empty();
-    if (!torre) chi.append(c_nome_completo(c_s.numero));
+    if (!torre) chi.append(c_nome_pallino(c_s.numero));
     $("#carta-obiettivo").text(torre
         ? "Impedisci che il ricordo venga ricostruito. Hai " + c_s.vigilanzaIniziale + " punti di Vigilanza."
         : "Ricostruisci il ricordo insieme agli altri. Non farti vedere.");
@@ -2370,7 +2363,7 @@ function c_disegna_ruolo() {
     c_posizioni_anello(c_s.anello, torre ? null : c_s.numero).forEach(function (pos) {
         var p = c_prigioniero(pos.numero);
         var nome = pos.numero === c_s.numero ? "Tu" : p.nome;
-        var sotto = c_maiuscola(p.colore) + (vicini.indexOf(pos.numero) !== -1 ? " · vicino" : "");
+        var sotto = vicini.indexOf(pos.numero) !== -1 ? "vicino" : "";
         $("<div class='cellina'>").css({ left: (50 + pos.x * 33) + "%", top: (50 + pos.y * 37) + "%" })
             .toggleClass("io", pos.numero === c_s.numero)
             .toggleClass("vicino", vicini.indexOf(pos.numero) !== -1)
@@ -2378,9 +2371,9 @@ function c_disegna_ruolo() {
     });
 }
 
-// nome sopra, colore sotto (i nomi lunghi vengono troncati con i puntini)
+// nome sopra, una parola sotto se serve (i nomi lunghi vengono troncati con i puntini)
 function c_due_righe(nome, sotto) {
-    return $("<span class='testi'>").attr("title", nome).append($("<span>").text(nome), $("<span>").text(sotto));
+    return $("<span class='testi'>").attr("title", nome).append($("<span>").text(nome), sotto ? $("<span>").text(sotto) : "");
 }
 
 // posizioni su un cerchio (x e y tra -1 e 1), con "io" in basso
@@ -2812,7 +2805,6 @@ function c_foglietto_pavimento(indice, sotto) {
         $("<span class='bg-testo'>").text(m.testo || "(nessuna parola)").toggleClass("vuoto", !m.testo),
         $("<span class='bg-piede'>").append(c_pallino(p.colore),
             $("<span class='bg-nome'>").text("Da " + p.nome).attr("title", p.nome),
-            $("<span>").text("· " + c_maiuscola(p.colore)),
             $("<span class='bg-round'>").text("Round " + m.round)));
     if (!sotto && indice >= c_s.bigliettini.length - c_s.daLeggere) el.append($("<span class='bg-nuovo'>").text("nuovo"));
     return el;
@@ -2895,7 +2887,7 @@ function c_disegna_frammenti() {
         .find("polygon").attr("points", [[309, 455 + giu], [360, 470.5 + giu], [362, 473 + giu],
             [362, Math.max(489, 473 + giu)], [360, 491.5], [354.5, 494.8], [294.5, 511], [244, 495], [242.3, 493],
             [242.3, Math.max(489, 471.5 + giu)], [243.4, 471.5 + giu], [246, 469.3 + giu]].join(" "));
-    log.find(".chi").text(io.nome + " (" + c_maiuscola(io.colore) + ")");
+    log.find(".chi").text(io.nome);
     log.find(".quanti").text(n || "nessuno");
     log.find(".stato").text(c_si_puo_ricostruire() ? "possibile" : n < 3 ? "servono 3 frammenti" : "serve un altro colore");
     // una riga di floppy, uno per colore, con sotto la quantità
@@ -2918,7 +2910,7 @@ function c_disegna_osservati() {
     }
     box.append($("<p class='etichetta'>").text("◉ Osservati, round " + c_s.occhi.round));
     c_s.occhi.celle.forEach(function (n) {
-        box.append($("<p>").append(c_pallino(c_prigioniero(n).colore), $("<span>").text(c_nome_colore(n))));
+        box.append($("<p>").append(c_nome_pallino(n).attr("title", c_prigioniero(n).nome)));
     });
     if (!c_s.occhi.celle.length) box.append($("<p>").text("Nessuno"));
 }
@@ -3057,10 +3049,7 @@ function c_chiudi_mappa(torna_fuoco) {
     if (torna_fuoco) $("#mappa").focus();
 }
 
-// "Marta (Rosso)"
-function c_nome_mappa(numero) {
-    return c_prigioniero(numero).nome + " (" + c_nome_colore(numero) + ")";
-}
+function c_nome_mappa(numero) { return c_prigioniero(numero).nome; }
 
 // il Panopticon visto dall'alto (immagini in img/mappa): contorni e centri delle 5 celle, in pixel.
 // "g" è la mappa ingrandita, "p" quella nell'angolo. La cella 0 è in basso, poi in senso orario.
@@ -3141,8 +3130,7 @@ function c_disegna_giro(box, vista, grande) {
             .toggleClass("vuota", cella.vuota).css({ left: centro.x, top: centro.y }).appendTo(box);
         if (cella.vuota) return el.text("vuota");
         $("<span class='nome'>").attr("title", cella.p.nome).append(c_pallino(cella.p.colore), document.createTextNode(cella.p.nome)).appendTo(el);
-        if (grande) $("<span class='colore'>").text(c_maiuscola(cella.p.colore) +
-            (cella.io ? " · tu" : cella.vicino ? " · vicino" : "")).appendTo(el);
+        if (grande && (cella.io || cella.vicino)) $("<span class='posto'>").text(cella.io ? "tu" : "vicino").appendTo(el);
     });
 }
 
@@ -3177,7 +3165,7 @@ function c_disegna_marchi() {
     $("#marchi i").prop("hidden", n === 0).toggleClass("due", n === 2);
     $("#marchi button").attr("aria-label", "Marchi: " + n + " di 2");
     var log = $("#log-marchi").toggleClass("colpa", n > 0);
-    log.find(".chi").text(io.nome + " (" + c_maiuscola(io.colore) + ")");
+    log.find(".chi").text(io.nome);
     log.find(".quanti").text(["[ ][ ]", "[X][ ]", "[X][X]"][n] + " " + n + " di 2");
     log.find(".stato").text(["nessuna colpa", "ultimo avviso", "Stanza 101"][n]);
     log.find(".pass").prop("hidden", !c_s.lasciapassare);
@@ -3237,12 +3225,12 @@ function c_disegna_cella() {
     // a chi passare: solo i vicini
     var box = $("#vicini").empty();
     c_vicini().forEach(function (numero) {
-        var p = c_prigioniero(numero), colore = c_maiuscola(p.colore);
+        var p = c_prigioniero(numero);
         var el = $("<button type='button' class='btn'>")
             .prop("disabled", !(attivo && c_s.azione === "passare"))
             .attr({ "data-numero": numero, "data-fuoco": "vicino" + numero,
-                "aria-pressed": c_s.destinatario === numero, title: p.nome + " (" + colore + ")" })
-            .append(c_pallino(p.colore), c_due_righe(p.nome, colore).removeAttr("title"));
+                "aria-pressed": c_s.destinatario === numero, title: p.nome })
+            .append(c_pallino(p.colore), c_due_righe(p.nome, "").removeAttr("title"));
         // l'Informatore vede se la cella è stata osservata
         if (informatore && c_s.occhi && c_s.occhi.celle.indexOf(numero) !== -1) {
             $("<span class='occhio' role='img'>").attr({ "aria-label": "osservata nel round " + c_s.occhi.round, title: "Osservata nel round " + c_s.occhi.round })
@@ -3281,7 +3269,7 @@ function c_disegna_cella() {
     c_disegna_marchi();
     $("#lasciapassare").prop("hidden", !c_s.lasciapassare);
     var io = c_prigioniero(c_s.numero);
-    $("#log-lasciapassare .chi").text(io.nome + " (" + c_maiuscola(io.colore) + ")");
+    $("#log-lasciapassare .chi").text(io.nome);
     $("#log-lasciapassare .durata").text("solo round " + c_s.round);
 
     // gli oggetti: ognuno con la sua spiegazione, o il perché è spento (sul cartellino)
@@ -3561,7 +3549,7 @@ function c_disegna_monitor() {
         // il testo intero di nome e nota si legge passando il mouse sul monitor
         sel.attr({ "data-numero": n, "aria-pressed": scelto, "aria-describedby": "mon-info-" + k,
             "aria-label": "Cella " + p.colore + " di " + p.nome,
-            "title": p.nome + " · " + c_maiuscola(p.colore) + (nota && nota.testo ? "\nNota: " + nota.testo : "") })
+            "title": p.nome + (nota && nota.testo ? "\nNota: " + nota.testo : "") })
             .prop("disabled", !selezionabile);
 
         // un solo stato breve, il più importante
@@ -4007,7 +3995,7 @@ function c_pannello_round(corpo, r) {
         v.chat.forEach(function (m) { ora.append(c_messaggio(m.autore, m.testo)); });
         if (v.voto) {
             var ul = $("<ul class='voti-piccoli'>").appendTo(ora);
-            if (v.voto.voti.length) c_elenco_voti(ul, v.voto.voti, true);
+            if (v.voto.voti.length) c_elenco_voti(ul, v.voto.voti);
             ora.append($("<p>").text(c_testo_verdetto(v.voto.accusato, v.voto.esito)));
         }
     }
@@ -4143,8 +4131,8 @@ function c_disegna_spia() {
     if (c_s.ruolo !== "spia") return;
     c_disegna_avviso();
     var scelta = c_s.fase === "scelta", ordine = c_s.fase === "ordine", bloccato = c_bloccato();
-    $("#spia-chi").empty().append(c_pallino(c_s.colore), $("<span>").text("Spia · " + c_maiuscola(c_s.colore) + " — fuori dall'anello"));
-    $("#spia-tu").empty().append(c_pallino(c_s.colore), $("<span>").text("Tu · " + c_maiuscola(c_s.colore)));
+    $("#spia-chi").empty().append(c_pallino(c_s.colore), $("<span>").text("Spia · " + c_prigioniero(c_s.numero).nome + " — fuori dall'anello"));
+    $("#spia-tu").empty().append(c_pallino(c_s.colore), $("<span>").text("Tu"));
 
     var box = $("#celle-spia").empty();
     c_posizioni_anello(c_s.anello, null).forEach(function (pos) {
@@ -4152,7 +4140,7 @@ function c_disegna_spia() {
             .css({ left: 650 + pos.x * 420, top: 540 + pos.y * 320 })
             .attr({ "data-numero": pos.numero, "aria-pressed": (scelta && c_s.bersaglio === pos.numero) || c_s.spiato === pos.numero })
             .prop("disabled", !scelta || bloccato)
-            .append(c_nome_completo(pos.numero));
+            .append(c_nome_pallino(pos.numero));
         if (c_s.votatoDa.indexOf(pos.numero) !== -1) el.append($("<span class='tag'>").text("ha votato contro di te"));
         if (c_s.spiato === pos.numero) el.append($("<span class='tag forte'>").text("SPIATA"));
         else if (scelta && c_s.bersaglio === pos.numero) el.append($("<span class='tag forte'>").text("BERSAGLIO"));
@@ -4164,18 +4152,20 @@ function c_disegna_spia() {
     ["cella", "azione"].forEach(function (tipo) {
         var ul = $("<ul>");
         c_s.legenda.filter(function (v) { return v.tipo === tipo; }).forEach(function (v) {
-            ul.append($("<li>").append(c_riquadro_glifo(v.glifo), $("<span>").text("= " +
-                (tipo === "cella" ? c_nome_colore(v.valore) : c_NOMI_AZIONI[v.valore]))));
+            // il pallino lega il nome del colore alle celle, dove il colore non è scritto
+            ul.append($("<li>").append(c_riquadro_glifo(v.glifo), $("<span>").append("= ",
+                tipo === "cella" ? c_pallino(c_prigioniero(v.valore).colore) : "",
+                document.createTextNode(tipo === "cella" ? c_nome_colore(v.valore) : c_NOMI_AZIONI[v.valore]))));
         });
         colonne.append($("<div>").append($("<b>").text(tipo === "cella" ? "Glifi-cella" : "Glifi-azione"), ul));
     });
 
     var esito = "Scegli una cella da spiare";
     if (c_s.esitoSpia) {
-        esito = "Hai visto " + c_nome_colore(c_s.esitoSpia.cella) + " · " + c_prigioniero(c_s.esitoSpia.cella).nome +
+        esito = "Hai visto " + c_prigioniero(c_s.esitoSpia.cella).nome +
             ": " + c_NOMI_AZIONI[c_s.esitoSpia.azione];
     }
-    else if (c_s.spiato !== null) esito = "Bersaglio: " + c_nome_colore(c_s.spiato) + ". L'esito arriva nella Fase 2.";
+    else if (c_s.spiato !== null) esito = "Bersaglio: " + c_prigioniero(c_s.spiato).nome + ". L'esito arriva nella Fase 2.";
     else if (!scelta) esito = "In questo round non hai spiato nessuno.";
     $("#esito-spia .testo").text(esito);
 
@@ -4324,17 +4314,16 @@ function c_disegna_voto() {
         .text(c_s.confermato ? "Voto inviato" : "Conferma voto");
 }
 
-function c_elenco_voti(ul, voti, solo_nome) {
-    var nome = function (p) { return p.nome + (solo_nome ? "" : " (" + c_maiuscola(p.colore) + ")"); };
+function c_elenco_voti(ul, voti) {
     ul.empty();
     voti.forEach(function (v) {
         var da = c_prigioniero(v.da);
         var contro = v.contro === null ? null : c_prigioniero(v.contro);
         ul.append($("<li>").append(
-            $("<span>").append(c_pallino(da.colore), $("<span>").text(nome(da))),
+            $("<span>").append(c_pallino(da.colore), $("<span>").text(da.nome)),
             $("<span class='freccia'>").text("⟶"),
             $("<span>").append(c_pallino(contro ? contro.colore : ""),
-                $("<b>").text(contro ? nome(contro) : "nessuno"))));
+                $("<b>").text(contro ? contro.nome : "nessuno"))));
     });
 }
 
@@ -4347,7 +4336,7 @@ function c_testo_verdetto(accusato, esito) {
 
 function c_disegna_risultato() {
     var r = c_s.risultato;
-    c_elenco_voti($("#o2-risultato ul"), r.voti, true);
+    c_elenco_voti($("#o2-risultato ul"), r.voti);
     $("#o2-risultato .verdetto").text(c_testo_verdetto(r.accusato, r.esito));
     var mio = r.voti.find(function (v) { return v.da === c_s.numero; });
     var nota = "";
@@ -4468,7 +4457,7 @@ function c_vai_a(i) {
         if (vista) linee += "<line x1='650' y1='340' x2='" + x + "' y2='" + y + "'/>";
         var el = $("<div class='cella-replay'>").css({ left: x, top: y })
             .toggleClass("osservata", vista).toggleClass("spia", spia)
-            .append($("<div>").append(c_nome_completo(n)),
+            .append($("<div>").append(c_nome_pallino(n)),
                 $("<div>").text(spia ? "Spia" : informatore ? "Informatore" : "Leale"));
         if (spia) {
             var bersaglio = v.spie[n];
